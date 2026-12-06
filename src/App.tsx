@@ -116,9 +116,9 @@ const RoutedExperience = () => {
           <Route path="/Main.dc.html" element={<HashRedirect to="/" />} />
           <Route path="/About.dc.html" element={<HashRedirect to="/about" />} />
           <Route path="/Book.dc.html" element={<ExternalRedirect to={BOOKING_URL} />} />
-          {/* Older Tailwind pages: their CSS reset is scoped to `.twl` (src/legacy-preflight.css). */}
-          <Route path="/privacy" element={<div className="twl tw-page"><Privacy /></div>} />
-          <Route path="/terms" element={<div className="twl tw-page"><Terms /></div>} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          {/* The older Tailwind page: its CSS reset is scoped to `.twl` (src/legacy-preflight.css). */}
           <Route path="*" element={<div className="twl tw-page"><NotFound /></div>} />
         </Routes>
       </Suspense>
