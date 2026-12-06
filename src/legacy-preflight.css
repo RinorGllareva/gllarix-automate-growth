@@ -1,0 +1,83 @@
+/*
+ * Tailwind's preflight (v3.4), scoped to `.tw`: the reset the older Tailwind pages (privacy, terms, not found) were
+ * built on. It is off globally (tailwind.config.ts) because the main site is the design's own pages, made against
+ * plain browser defaults. :where() keeps every rule at zero specificity, exactly like the original.
+ */
+:where(.tw) *,
+:where(.tw) ::before,
+:where(.tw) ::after,
+:where(.tw) {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  border-color: #e5e7eb;
+}
+:where(.tw) ::before,
+:where(.tw) ::after {
+  --tw-content: "";
+}
+:where(.tw) {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  -moz-tab-size: 4;
+  tab-size: 4;
+  font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.tw) hr { height: 0; color: inherit; border-top-width: 1px; }
+:where(.tw) abbr:where([title]) { text-decoration: underline dotted; }
+:where(.tw) :is(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+:where(.tw) a { color: inherit; text-decoration: inherit; }
+:where(.tw) :is(b, strong) { font-weight: bolder; }
+:where(.tw) :is(code, kbd, samp, pre) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  font-size: 1em;
+}
+:where(.tw) small { font-size: 80%; }
+:where(.tw) :is(sub, sup) { font-size: 75%; line-height: 0; position: relative; vertical-align: baseline; }
+:where(.tw) sub { bottom: -0.25em; }
+:where(.tw) sup { top: -0.5em; }
+:where(.tw) table { text-indent: 0; border-color: inherit; border-collapse: collapse; }
+:where(.tw) :is(button, input, optgroup, select, textarea) {
+  font-family: inherit;
+  font-feature-settings: inherit;
+  font-variation-settings: inherit;
+  font-size: 100%;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+:where(.tw) :is(button, select) { text-transform: none; }
+:where(.tw) :is(button, input:where([type="button"]), input:where([type="reset"]), input:where([type="submit"])) {
+  -webkit-appearance: button;
+  background-color: transparent;
+  background-image: none;
+}
+:where(.tw) :-moz-focusring { outline: auto; }
+:where(.tw) :-moz-ui-invalid { box-shadow: none; }
+:where(.tw) progress { vertical-align: baseline; }
+:where(.tw) ::-webkit-inner-spin-button,
+:where(.tw) ::-webkit-outer-spin-button { height: auto; }
+:where(.tw) [type="search"] { -webkit-appearance: textfield; outline-offset: -2px; }
+:where(.tw) ::-webkit-search-decoration { -webkit-appearance: none; }
+:where(.tw) ::-webkit-file-upload-button { -webkit-appearance: button; font: inherit; }
+:where(.tw) summary { display: list-item; }
+:where(.tw) :is(blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre) { margin: 0; }
+:where(.tw) fieldset { margin: 0; padding: 0; }
+:where(.tw) legend { padding: 0; }
+:where(.tw) :is(ol, ul, menu) { list-style: none; margin: 0; padding: 0; }
+:where(.tw) dialog { padding: 0; }
+:where(.tw) textarea { resize: vertical; }
+:where(.tw) :is(input, textarea)::placeholder { opacity: 1; color: #9ca3af; }
+:where(.tw) :is(button, [role="button"]) { cursor: pointer; }
+:where(.tw) :disabled { cursor: default; }
+:where(.tw) :is(img, svg, video, canvas, audio, iframe, embed, object) { display: block; vertical-align: middle; }
+:where(.tw) :is(img, video) { max-width: 100%; height: auto; }
+:where(.tw) [hidden]:where(:not([hidden="until-found"])) { display: none; }

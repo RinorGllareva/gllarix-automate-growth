@@ -4,36 +4,26 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   BrowserRouter,
+  Navigate,
   Routes,
   Route,
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
-import { IntroProvider, type IntroPhase } from "@/contexts/IntroContext";
+import { Suspense, lazy, useEffect } from "react";
+import { IntroProvider } from "@/contexts/IntroContext";
+import { BOOKING_URL } from "@/site/booking";
 
 const queryClient = new QueryClient();
-const INTRO_SESSION_KEY = "gllarix-intro-complete";
 
-const GlassIntro = lazy(() => import("@/components/intro/GlassIntro"));
 const Index = lazy(() => import("./pages/Index"));
-const Contact = lazy(() => import("./pages/Contact"));
 const About = lazy(() => import("./pages/About"));
-const Demo = lazy(() => import("./pages/Demo"));
-const BookMeeting = lazy(() => import("./pages/BookMeeting"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-const RouteFallback = () => (
-  <div className="min-h-screen bg-black flex items-center justify-center">
-    <img
-      src="/Gllarix_LogoPNG.png"
-      alt="Gllarix"
-      className="h-20 w-auto animate-pulse"
-    />
-  </div>
-);
+// While a page's code loads: the design's background, so its own loader is the first thing anyone sees.
+const RouteFallback = () => <div style={{ minHeight: "100vh", background: "#030407" }} aria-hidden="true" />;
 
 // Scroll to top component
 const ScrollToTop = () => {
@@ -93,53 +83,46 @@ const CanonicalizeUrl = () => {
   return null;
 };
 
+/** Keep the #section when redirecting a design file URL (e.g. /Main.dc.html#contact → /#contact). */
+const HashRedirect = ({ to }: { to: string }) => {
+  const { hash } = useLocation();
+  return <Navigate to={`${to}${hash}`} replace />;
+};
+
+/** Leave the site for an external page (replacing this history entry, so Back returns to where you were). */
+const ExternalRedirect = ({ to }: { to: string }) => {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+  return <RouteFallback />;
+};
+
 const RoutedExperience = () => {
-  const { pathname } = useLocation();
-  const [introPhase, setIntroPhase] = useState<IntroPhase>(() => {
-    if (typeof window === "undefined") {
-      return "done";
-    }
-
-    return sessionStorage.getItem(INTRO_SESSION_KEY) === "true"
-      ? "done"
-      : "playing";
-  });
-  const isIntroActive = pathname === "/" && introPhase !== "done";
-
-  const handleIntroComplete = useCallback(() => {
-    sessionStorage.setItem(INTRO_SESSION_KEY, "true");
-    setIntroPhase("done");
-  }, []);
-
+  // The landing page brings its own loader, so the old glass intro no longer runs.
   return (
-    <IntroProvider value={isIntroActive ? introPhase : "done"}>
+    <IntroProvider value="done">
       <CanonicalizeUrl />
       <ScrollToTop />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<Index />} />
-          <Route path="/contact" element={<Contact />} />
           <Route path="/about" element={<About />} />
-          <Route path="/demo" element={<Demo />} />
-          <Route path="/book-meeting" element={<BookMeeting />} />
-          <Route path="/privacy" element={<Privacy />} />
-          <Route path="/terms" element={<Terms />} />
-          <Route path="*" element={<NotFound />} />
+          {/* Booking happens on the live scheduler; old /book-meeting links go straight there. */}
+          <Route path="/book-meeting" element={<ExternalRedirect to={BOOKING_URL} />} />
+          {/* The old Contact and Demo pages are sections of the new landing page. */}
+          <Route path="/contact" element={<Navigate to="/#contact" replace />} />
+          <Route path="/demo" element={<Navigate to="/#demo" replace />} />
+          {/* The design links its screens by file name; those URLs land on the right page too. */}
+          <Route path="/Main.dc.html" element={<HashRedirect to="/" />} />
+          <Route path="/About.dc.html" element={<HashRedirect to="/about" />} />
+          <Route path="/Book.dc.html" element={<ExternalRedirect to={BOOKING_URL} />} />
+          {/* Older Tailwind pages: their CSS reset is scoped to `.tw` (src/legacy-preflight.css). */}
+          <Route path="/privacy" element={<div className="tw tw-page"><Privacy /></div>} />
+          <Route path="/terms" element={<div className="tw tw-page"><Terms /></div>} />
+          <Route path="*" element={<div className="tw tw-page"><NotFound /></div>} />
         </Routes>
       </Suspense>
 
-      {isIntroActive ? (
-        <Suspense
-          fallback={
-            <div className="fixed inset-0 z-[100] bg-[#030208]" aria-hidden="true" />
-          }
-        >
-          <GlassIntro
-            onPhase={setIntroPhase}
-            onComplete={handleIntroComplete}
-          />
-        </Suspense>
-      ) : null}
     </IntroProvider>
   );
 };
@@ -147,8 +130,11 @@ const RoutedExperience = () => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
+      {/* Tailwind UI only styles inside `.tw` (tailwind.config.ts). */}
+      <div className="tw">
+        <Toaster />
+        <Sonner />
+      </div>
 
       <BrowserRouter
         future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
