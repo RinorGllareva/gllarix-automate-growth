@@ -6,10 +6,10 @@ export default {
   content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
   prefix: "",
   // The main site is the design's own pages, made against plain browser defaults; the older Tailwind pages get the
-  // same reset scoped to `.tw` (src/legacy-preflight.css).
+  // same reset scoped to `.twl` (src/legacy-preflight.css).
   corePlugins: { preflight: false },
-  // Utilities apply only inside `.tw`, so a design class that shares a name with a utility (e.g. `grow`) is untouched.
-  important: ".tw",
+  // Utilities apply only inside `.twl`, so a design class that shares a name with a utility (e.g. `grow`, or the footer stars' `tw`) is untouched.
+  important: ".twl",
   theme: {
     container: {
       center: true,

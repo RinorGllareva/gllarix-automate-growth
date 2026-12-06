@@ -10,8 +10,12 @@ const SCREENS: Record<string, string> = {
   "Book.dc.html": "/book-meeting",
 };
 
-/** "About.dc.html" → "/about", "Main.dc.html#contact" → "/#contact"; anything else stays a normal link. */
-const routeFor =(href: string): string | null => {
+/**
+ * "About.dc.html" → "/about", "Main.dc.html#contact" → "/#contact"; site paths ("/privacy") route in-app too.
+ * Anything else stays a normal link.
+ */
+const routeFor = (href: string): string | null => {
+  if (/^\/(?!\/)[^.]*$/.test(href)) return href;
   const [file, hash] = href.replace(/^\.?\//, "").split("#");
   const path = SCREENS[file];
   if (path === undefined) return null;

@@ -116,10 +116,10 @@ const RoutedExperience = () => {
           <Route path="/Main.dc.html" element={<HashRedirect to="/" />} />
           <Route path="/About.dc.html" element={<HashRedirect to="/about" />} />
           <Route path="/Book.dc.html" element={<ExternalRedirect to={BOOKING_URL} />} />
-          {/* Older Tailwind pages: their CSS reset is scoped to `.tw` (src/legacy-preflight.css). */}
-          <Route path="/privacy" element={<div className="tw tw-page"><Privacy /></div>} />
-          <Route path="/terms" element={<div className="tw tw-page"><Terms /></div>} />
-          <Route path="*" element={<div className="tw tw-page"><NotFound /></div>} />
+          {/* Older Tailwind pages: their CSS reset is scoped to `.twl` (src/legacy-preflight.css). */}
+          <Route path="/privacy" element={<div className="twl tw-page"><Privacy /></div>} />
+          <Route path="/terms" element={<div className="twl tw-page"><Terms /></div>} />
+          <Route path="*" element={<div className="twl tw-page"><NotFound /></div>} />
         </Routes>
       </Suspense>
 
@@ -130,8 +130,8 @@ const RoutedExperience = () => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      {/* Tailwind UI only styles inside `.tw` (tailwind.config.ts). */}
-      <div className="tw">
+      {/* Tailwind UI only styles inside `.twl` (tailwind.config.ts). */}
+      <div className="twl">
         <Toaster />
         <Sonner />
       </div>
