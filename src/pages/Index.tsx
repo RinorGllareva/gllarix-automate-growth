@@ -1,42 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import Navigation from "@/components/Navigation";
-import { useIntroActive } from "@/contexts/IntroContext";
+import * as main from "@/site/Main.dc.html?dc";
+import DcScreen from "@/site/DcScreen";
 
-const Hero = lazy(() => import("@/components/Hero"));
-const HomepageSections = lazy(() => import("@/components/HomepageSections"));
-
-const Index = () => {
-  const isIntroActive = useIntroActive();
-  const [showHomepageSections, setShowHomepageSections] = useState(false);
-
-  useEffect(() => {
-    if (isIntroActive) {
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      setShowHomepageSections(true);
-    }, 500);
-
-    return () => window.clearTimeout(timer);
-  }, [isIntroActive]);
-
-  return (
-    <main className="min-h-screen bg-black">
-      <Navigation />
-
-      {/* The hero renders behind the intro so the glass mark lands on the live page. */}
-      <Suspense fallback={<div className="min-h-screen bg-black" aria-hidden="true" />}>
-        <Hero />
-      </Suspense>
-
-      {showHomepageSections ? (
-        <Suspense fallback={null}>
-          <HomepageSections />
-        </Suspense>
-      ) : null}
-    </main>
-  );
-};
+/** The landing page: the "Gllarix.com redesign mockups" design, Main screen. */
+const Index = () => <DcScreen mod={main} />;
 
 export default Index;

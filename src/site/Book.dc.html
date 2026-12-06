@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gllarix — book a meeting</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&amp;family=Instrument+Serif:ital@1&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+/* VOICE calm and confident · IDEA a real scheduling desk · PICTURE the calendar itself · COLOUR night with orange-to-blue aurora, mint for confirmed · TYPE Inter Tight + one italic serif accent */
+body{margin:0}
+.bk{--bg:#030407;--fg:#EEF3FF;--mute:#B4BACA;--dim:#8C93A3;--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.2);--mint:#3EE6B0;--blue:#8EC2FF;--coral:#FF9A55;min-height:100vh;background:var(--bg);color:var(--fg);font-family:'Inter Tight',system-ui,sans-serif;position:relative;overflow:hidden}
+.bk a{color:inherit}.mono{font-family:'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase}.serif{font-family:'Instrument Serif',serif;font-style:italic;font-weight:400}
+.glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(40% 50% at 12% 100%,rgba(255,138,61,.28),transparent 70%),radial-gradient(40% 55% at 92% 100%,rgba(75,130,255,.28),transparent 70%),radial-gradient(50% 40% at 50% 0%,rgba(142,194,255,.10),transparent 70%)}
+.wrap{position:relative;max-width:1180px;margin:0 auto;padding:0 28px}
+.shell{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);border:1px solid var(--line2);border-radius:28px;overflow:hidden;background:rgba(10,12,18,.75);backdrop-filter:blur(18px);box-shadow:0 40px 120px rgba(0,0,0,.5)}
+.side{padding:34px;border-right:1px solid var(--line);background:radial-gradient(70% 60% at 0% 100%,rgba(30,63,138,.45),transparent 70%)}
+.main{padding:30px 32px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dw{text-align:center;font-size:11px;color:var(--dim);padding-bottom:6px}
+.day{aspect-ratio:1;border-radius:12px;border:1px solid transparent;background:none;color:var(--fg);font:inherit;font-size:15px;cursor:pointer;transition:background .2s,border-color .2s}
+.day:hover{border-color:var(--line2)}
+.slot{min-height:46px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--fg);font:inherit;font-size:15px;cursor:pointer;transition:all .2s}
+.slot:hover{border-color:rgba(142,194,255,.7);background:rgba(142,194,255,.08)}
+.cin:focus,.day:focus-visible,.slot:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #8EC2FF;outline-offset:2px}
+.cta{min-height:52px;padding:0 26px;border-radius:14px;border:0;background:#F2F5FF;color:#05060A;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:10px}
+.cta:hover{background:linear-gradient(110deg,#FF9A55,#FFE2C4 45%,#8EC2FF)}
+.fade{animation:fade .45s cubic-bezier(.2,.8,.2,1) both}@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (max-width:860px){.shell{grid-template-columns:1fr}.side{border-right:0;border-bottom:1px solid var(--line)}.pick{grid-template-columns:1fr!important}}
+@media (max-width:860px){.pick>div:first-child{max-width:520px}.cal{gap:5px}.day{font-size:14px}}
+@media (max-width:600px){.wrap{padding:0 18px!important}.shell{border-radius:22px}.side{padding:22px 20px}.main{padding:22px 18px}.cal{gap:4px}.day{border-radius:10px}form.fade{grid-template-columns:minmax(0,1fr)!important}form.fade>*{grid-column:1/-1!important}.cta{width:100%;justify-content:center}h1{font-size:clamp(36px,10vw,48px)!important}}
+@media (max-width:360px){.dw{font-size:9px}.day{font-size:13px;border-radius:8px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="bk">
+<svg aria-hidden="true" width="0" height="0" style="position: absolute"><defs><path id="gxm" fill="currentColor" d="M189.9 319.7L173.9 318.9L158.9 316.9L158.5 315.7L160.0 313.8L224.4 240.5L259.2 236.2L260.7 236.7L261.8 239.6L275.2 282.4L276.1 287.7L262.3 297.3L248.2 304.7L247.1 303.6L239.1 278.5L238.2 277.3L200.2 319.5L189.9 319.7ZM138.4 310.4L116.0 299.7L111.2 296.9L110.3 295.7L131.0 271.3L131.8 269.9L131.3 269.3L73.7 260.7L69.1 254.2L63.5 244.5L55.5 226.2L60.1 226.0L100.6 231.2L156.7 239.1L160.5 240.3L176.3 260.4L179.9 266.4L144.7 305.8L140.1 310.3L138.7 310.6ZM290.4 272.2L264.0 191.7L263.4 191.2L209.1 190.8L206.7 190.6L206.3 190.0L226.4 156.4L289.5 156.3L290.7 158.4L315.0 239.5L310.4 247.9L303.2 258.5L293.5 270.2L291.9 271.9L290.5 272.4ZM107.5 213.8L50.5 205.9L49.3 205.1L47.6 199.0L45.2 184.8L44.6 173.0L79.5 176.9L80.6 176.2L56.1 117.1L59.2 110.7L65.8 100.7L74.5 89.2L76.9 87.3L88.1 110.3L120.8 183.2L112.8 213.3L108.2 213.9ZM115.5 127.1L91.5 73.9L91.0 72.3L92.1 70.3L103.5 61.5L116.2 53.3L118.3 55.6L134.3 82.4L165.7 34.3L175.2 33.3L206.3 33.3L205.6 35.4L186.8 64.3L150.5 122.7L115.7 127.3ZM261.0 112.5L214.6 112.3L194.5 88.6L194.6 87.1L220.8 45.9L225.8 38.7L227.2 38.0L244.5 44.2L254.6 49.1L257.7 51.5L241.5 77.1L246.9 77.9L292.5 78.4L301.8 91.3L312.8 110.8L313.2 112.3L312.5 112.6L261.3 112.5Z"></path></defs></svg>
+<div class="glow" aria-hidden="true"></div>
+<header class="wrap" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 24px; padding-bottom: 24px">
+<a href="Main.dc.html" aria-label="Gllarix home" style="display: flex; align-items: center; gap: 11px; text-decoration: none"><svg aria-hidden="true" viewBox="44 33 271 287" width="34" height="36" fill="#EEF3FF"><use href="#gxm"></use></svg><span style="font-weight: 600; font-size: 22px; letter-spacing: -.03em">Gllarix</span></a>
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line2); text-decoration: none; font-size: 14px; color: var(--mute)"><span aria-hidden="true">←</span> Back to site</a>
+</header>
+<main class="wrap" style="padding-bottom: 80px">
+<div style="max-width: 760px; margin: 30px 0 40px">
+<h1 style="margin: 0; font-weight: 500; font-size: clamp(40px, 5.6vw, 72px); line-height: 1; letter-spacing: -.045em">Book your <span class="serif" style="background: linear-gradient(90deg, #FF9A55, #FFE2C4 45%, #8EC2FF); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em">discovery call.</span></h1>
+<p style="margin: 18px 0 0; max-width: 560px; font-size: 18px; line-height: 1.6; color: var(--mute)">Thirty minutes with the Gllarix team. We map your calls, bookings and follow-ups, then send you a clear scope.</p>
+</div>
+<div class="shell">
+<aside class="side">
+<p class="mono" style="margin: 0 0 18px; font-size: 10px; color: var(--dim)">Discovery call</p>
+<div style="display: flex; flex-direction: column; gap: 14px; font-size: 15px">
+<div style="display: flex; gap: 12px; align-items: center"><span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.07)">⏱</span>30 minutes</div>
+<div style="display: flex; gap: 12px; align-items: center"><span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.07)">◎</span>Video call, link sent by email</div>
+<div style="display: flex; gap: 12px; align-items: center"><span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.07)">⌖</span>{{tzLabel}}</div>
+</div>
+<p class="mono" style="margin: 34px 0 14px; font-size: 10px; color: var(--dim)">What we'll cover</p>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; color: var(--mute); line-height: 1.5">
+<li>✓ How calls and leads reach you today</li><li>✓ Where bookings get lost</li><li>✓ Which tools Gllarix connects to</li><li>✓ A scope and timeline for your agent</li>
+</ul>
+<sc-if value="{{hasPick}}" hint-placeholder-val="{{ false }}"><div class="fade" style="margin-top: 30px; padding: 16px; border-radius: 16px; border: 1px solid rgba(62,230,176,.4); background: rgba(62,230,176,.08)"><p class="mono" style="margin: 0 0 6px; font-size: 9px; color: var(--mint)">Selected</p><p style="margin: 0; font-size: 17px; font-weight: 500">{{pickLabel}}</p></div></sc-if>
+</aside>
+<section class="main" aria-label="Choose a time">
+<sc-if value="{{stepPick}}" hint-placeholder-val="{{ true }}">
+<div class="pick fade" style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px">
+<div>
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px"><p style="margin: 0; font-size: 18px; font-weight: 500">{{monthLabel}}</p><span class="mono" style="font-size: 9px; color: var(--dim)">Weekdays only</span></div>
+<div class="cal" role="grid" aria-label="{{monthLabel}}">
+<span class="dw">Mon</span><span class="dw">Tue</span><span class="dw">Wed</span><span class="dw">Thu</span><span class="dw">Fri</span><span class="dw">Sat</span><span class="dw">Sun</span>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="35"><button type="button" class="day" onClick="{{d.pick}}" aria-label="{{d.aria}}" aria-disabled="{{d.off}}" aria-pressed="{{d.on}}" style="opacity: {{d.op}}; background: {{d.bg}}; border-color: {{d.bd}}; color: {{d.fg}}; cursor: {{d.cur}}; visibility: {{d.vis}}">{{d.n}}</button></sc-for>
+</div>
+</div>
+<div>
+<p style="margin: 0 0 16px; font-size: 18px; font-weight: 500">{{dayLabel}}</p>
+<sc-if value="{{hasDay}}" hint-placeholder-val="{{ true }}"><div class="fade" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{slots}}" as="t" hint-placeholder-count="6"><button type="button" class="slot" onClick="{{t.pick}}" style="background: {{t.bg}}; border-color: {{t.bd}}; color: {{t.fg}}">{{t.label}}</button></sc-for></div></sc-if>
+<sc-if value="{{noDay}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--dim); line-height: 1.6">Pick a day on the calendar to see open times.</p></sc-if>
+<sc-if value="{{hasPick}}" hint-placeholder-val="{{ false }}"><button type="button" class="cta fade" onClick="{{toDetails}}" style="margin-top: 20px; width: 100%; justify-content: center">Continue <span aria-hidden="true">→</span></button></sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{stepDetails}}" hint-placeholder-val="{{ false }}">
+<form class="fade" ref="{{formRef}}" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<button type="button" onClick="{{back}}" style="grid-column: 1 / -1; justify-self: start; background: none; border: 0; padding: 0; color: var(--mute); font: inherit; cursor: pointer">← Change time</button>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #B4BACA">Your name<input class="cin" name="name" required autocomplete="name" style="width: 100%; min-height: 50px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: rgba(8,10,16,.6); border: 1px solid rgba(255,255,255,.2); color: #EEF3FF; font: inherit; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #B4BACA">Work email<input class="cin" name="email" type="email" required autocomplete="email" style="width: 100%; min-height: 50px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: rgba(8,10,16,.6); border: 1px solid rgba(255,255,255,.2); color: #EEF3FF; font: inherit; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #B4BACA">Company<input class="cin" name="company" autocomplete="organization" style="width: 100%; min-height: 50px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: rgba(8,10,16,.6); border: 1px solid rgba(255,255,255,.2); color: #EEF3FF; font: inherit; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #B4BACA">Phone (optional)<input class="cin" name="phone" type="tel" autocomplete="tel" style="width: 100%; min-height: 50px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: rgba(8,10,16,.6); border: 1px solid rgba(255,255,255,.2); color: #EEF3FF; font: inherit; font-size: 16px"></label>
+<label style="display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: #B4BACA; grid-column: 1 / -1">Anything we should know?<textarea class="cin" name="notes" rows="3" style="width: 100%; min-height: 50px; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; background: rgba(8,10,16,.6); border: 1px solid rgba(255,255,255,.2); color: #EEF3FF; font: inherit; font-size: 16px; resize: vertical"></textarea></label>
+<div style="grid-column: 1 / -1; display: flex; justify-content: flex-end"><button type="button" class="cta" onClick="{{confirm}}">Confirm booking</button></div>
+</form>
+</sc-if>
+<sc-if value="{{stepDone}}" hint-placeholder-val="{{ false }}">
+<div class="fade" role="status" style="min-height: 380px; display: flex; flex-direction: column; justify-content: center; gap: 14px">
+<span style="width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: rgba(62,230,176,.15); color: var(--mint); font-size: 24px">✓</span>
+<p style="margin: 0; font-size: 30px; font-weight: 500; letter-spacing: -.02em">You're booked, {{firstName}}.</p>
+<p style="margin: 0; font-size: 18px; color: var(--mute)">{{pickLabel}} · 30 minutes</p>
+<p style="margin: 0; max-width: 460px; color: var(--dim); line-height: 1.6">On the live site this step runs through Cal.com, which sends the calendar invite and video link by email.</p>
+<a class="cta" href="https://cal.com" style="align-self: flex-start; margin-top: 8px">Open Cal.com <span aria-hidden="true">↗</span></a>
+</div>
+</sc-if>
+</section>
+</div>
+<p class="mono" style="margin: 16px 0 0; font-size: 10px; color: var(--dim)">Booking powered by Cal.com · demo availability</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1120}}'>
+class Component extends DCLogic {
+  state = { day: null, slot: null, step: 'pick', name: '' };
+  formRef = (el) => { this.formEl = el; };
+  pgxInit(entry) {
+    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+    if (!document.getElementById('pgx-css')) {
+      const st = document.createElement('style');
+      st.id = 'pgx-css';
+      st.textContent = '.pgx{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:grid;place-items:center;background:radial-gradient(60% 50% at 22% 100%,rgba(255,154,85,.42),transparent 70%),radial-gradient(60% 50% at 80% 100%,rgba(90,169,255,.42),transparent 70%),#030407;transform:translateY(101%)}'
+        + '.pgx::before,.pgx::after{content:"";position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,#FF9A55,#FFE2C4 50%,#5AA9FF);box-shadow:0 0 34px 8px rgba(255,190,140,.35)}.pgx::before{top:0}.pgx::after{bottom:0}'
+        + '.pgx svg{opacity:0;transform:scale(.85);transition:opacity .3s,transform .5s cubic-bezier(.2,.8,.2,1)}'
+        + '.pgx.go{animation:pgxup .55s cubic-bezier(.75,0,.25,1) forwards}.pgx.go svg{opacity:1;transform:none;transition-delay:.28s}'
+        + '.pgx.enter{transform:none;animation:pgxaway .75s cubic-bezier(.75,0,.25,1) .15s forwards}.pgx.enter svg{opacity:1;transform:none;animation:pgxfade .3s ease forwards}'
+        + '@keyframes pgxup{from{transform:translateY(101%)}to{transform:none}}@keyframes pgxaway{to{transform:translateY(-101%)}}@keyframes pgxfade{to{opacity:0}}';
+      document.head.appendChild(st);
+    }
+    const ov = document.createElement('div');
+    ov.className = 'pgx';
+    ov.setAttribute('aria-hidden', 'true');
+    ov.innerHTML = '<svg viewBox="44 33 271 287" width="46" height="48" fill="#FFFFFF"><use href="#gxm"></use></svg>';
+    document.body.appendChild(ov);
+    this.pgxEl = ov;
+    if (entry) {
+      let came = false;
+      try { const t = +sessionStorage.getItem('gx-pgx') || 0; came = Date.now() - t < 4000; sessionStorage.removeItem('gx-pgx'); } catch (e) {}
+      if (came) ov.classList.add('enter');
+    }
+    this.onNav = (e) => {
+      const a = e.target && e.target.closest && e.target.closest('a[href]');
+      if (!a) return;
+      if (a.__go) { a.__go = 0; return; }
+      const h = a.getAttribute('href') || '';
+      if (!/\.dc\.html/.test(h) || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      ov.classList.remove('enter', 'go');
+      void ov.offsetWidth;
+      ov.classList.add('go');
+      try { sessionStorage.setItem('gx-pgx', String(Date.now())); } catch (err) {}
+      clearTimeout(this.pgxT);
+      this.pgxT = setTimeout(() => {
+        a.__go = 1;
+        a.click();
+        this.pgxT = setTimeout(() => { ov.classList.remove('go'); void ov.offsetWidth; ov.classList.add('enter'); }, 250);
+      }, 560);
+    };
+    document.addEventListener('click', this.onNav, true);
+  }
+  pgxStop() {
+    if (this.onNav) document.removeEventListener('click', this.onNav, true);
+    clearTimeout(this.pgxT);
+    if (this.pgxEl && this.pgxEl.parentNode) this.pgxEl.parentNode.removeChild(this.pgxEl);
+  }
+  componentDidMount() { this.pgxInit(true); }
+  componentWillUnmount() { this.pgxStop(); }
+  renderVals() {
+    const Y = 2026, M = 11, TODAY = 6;
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const first = new Date(Y, M, 1).getDay(), lead = (first + 6) % 7, count = new Date(Y, M + 1, 0).getDate();
+    const closed = [24, 25, 26, 31];
+    const open = (n) => { const w = new Date(Y, M, n).getDay(); return n > TODAY && w !== 0 && w !== 6 && closed.indexOf(n) < 0; };
+    const days = [];
+    for (let i = 0; i < lead; i++) days.push({ n: '', vis: 'hidden', off: 'true', on: 'false', op: 0, bg: 'none', bd: 'transparent', fg: 'inherit', cur: 'default', aria: '', pick: () => {} });
+    for (let n = 1; n <= count; n++) {
+      const ok = open(n), on = this.state.day === n;
+      days.push({ n: String(n), vis: 'visible', off: ok ? 'false' : 'true', on: on ? 'true' : 'false', op: ok ? 1 : .3,
+        bg: on ? 'linear-gradient(160deg, #4B93FF, #2F6BFF)' : (ok ? 'rgba(255,255,255,.05)' : 'none'),
+        bd: on ? 'transparent' : (ok ? 'rgba(255,255,255,.12)' : 'transparent'), fg: on ? '#FFFFFF' : 'inherit', cur: ok ? 'pointer' : 'not-allowed',
+        aria: DOW[new Date(Y, M, n).getDay()] + ' ' + n + ' ' + MONTHS[M] + (ok ? '' : ', unavailable'),
+        pick: () => { if (ok) this.setState({ day: n, slot: null }); } });
+    }
+    while (days.length % 7) days.push({ n: '', vis: 'hidden', off: 'true', on: 'false', op: 0, bg: 'none', bd: 'transparent', fg: 'inherit', cur: 'default', aria: '', pick: () => {} });
+    const ALL = ['09:00', '09:30', '10:30', '11:00', '13:30', '14:00', '15:30', '16:00'];
+    const d = this.state.day;
+    const times = d ? ALL.filter((t, i) => (i + d) % 3 !== 0) : [];
+    const dl = d ? DOW[new Date(Y, M, d).getDay()] + ', ' + MONTHS[M] + ' ' + d : 'Choose a day';
+    const pickLabel = d && this.state.slot ? dl + ' at ' + this.state.slot : '';
+    let tz = 'Your local time zone';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone.replace(/_/g, ' '); } catch (e) {}
+    return {
+      tzLabel: tz, monthLabel: MONTHS[M] + ' ' + Y, days: days, dayLabel: dl,
+      hasDay: !!d, noDay: !d, hasPick: !!pickLabel, pickLabel: pickLabel,
+      slots: times.map((t) => { const on = this.state.slot === t; return { label: t, bg: on ? 'rgba(62,230,176,.16)' : 'rgba(255,255,255,.03)', bd: on ? 'rgba(62,230,176,.7)' : 'rgba(255,255,255,.2)', fg: on ? '#B8FFE6' : 'inherit', pick: () => this.setState({ slot: t }) }; }),
+      stepPick: this.state.step === 'pick', stepDetails: this.state.step === 'details', stepDone: this.state.step === 'done',
+      toDetails: () => this.setState({ step: 'details' }), back: () => this.setState({ step: 'pick' }),
+      formRef: this.formRef, firstName: this.state.name || 'see you soon',
+      confirm: () => { const f = this.formEl; if (f && !f.checkValidity()) { f.reportValidity(); return; } const n = f && f.elements.name ? String(f.elements.name.value).trim().split(' ')[0] : ''; this.setState({ step: 'done', name: n }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
