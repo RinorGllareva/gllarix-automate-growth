@@ -1,7 +1,6 @@
 /*
- * Tailwind's preflight (v3.4), scoped to `.twl`: the reset the older Tailwind pages (privacy, terms, not found) were
- * built on. It is off globally (tailwind.config.ts) because the main site is the design's own pages, made against
- * plain browser defaults. :where() keeps every rule at zero specificity, exactly like the original.
+ * Tailwind's preflight (v3.4), scoped to `.twl`: the reset the Tailwind UI components (the toasts) were built on.
+ * It is off globally (tailwind.config.ts) because every page is a design page, made against plain browser defaults. :where() keeps every rule at zero specificity, exactly like the original.
  */
 :where(.twl) *,
 :where(.twl) ::before,

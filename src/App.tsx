@@ -118,8 +118,7 @@ const RoutedExperience = () => {
           <Route path="/Book.dc.html" element={<ExternalRedirect to={BOOKING_URL} />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/terms" element={<Terms />} />
-          {/* The older Tailwind page: its CSS reset is scoped to `.twl` (src/legacy-preflight.css). */}
-          <Route path="*" element={<div className="twl tw-page"><NotFound /></div>} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
 
@@ -130,7 +129,7 @@ const RoutedExperience = () => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      {/* Tailwind UI only styles inside `.twl` (tailwind.config.ts). */}
+      {/* Tailwind UI (the toasts) only styles inside `.twl` (tailwind.config.ts, src/legacy-preflight.css). */}
       <div className="twl">
         <Toaster />
         <Sonner />
