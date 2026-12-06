@@ -356,34 +356,13 @@
 }
 
 /*
- * Base styles for the older Tailwind pages only (wrapped in `.tw`, see legacy-preflight.css). The main site is the
- * design's own pages, which bring their own body, borders and scrollbar.
+ * Base styles for the Tailwind UI (the toasts, wrapped in `.twl`, see legacy-preflight.css). Every page is a design
+ * page, which brings its own body, borders and scrollbar.
  */
 @layer base {
-  .tw,
-  .tw * {
+  .twl,
+  .twl * {
     @apply border-border;
-  }
-
-  .tw-page {
-    @apply min-h-screen bg-background text-foreground font-sans antialiased;
-  }
-
-  /* Custom Scrollbar */
-  html:has(.tw) ::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  html:has(.tw) ::-webkit-scrollbar-track {
-    @apply bg-muted;
-  }
-
-  html:has(.tw) ::-webkit-scrollbar-thumb {
-    @apply bg-muted-foreground/20 rounded-full;
-  }
-
-  html:has(.tw) ::-webkit-scrollbar-thumb:hover {
-    @apply bg-muted-foreground/30;
   }
 }
 
