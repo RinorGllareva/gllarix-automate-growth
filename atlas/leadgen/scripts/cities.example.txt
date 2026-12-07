@@ -1,0 +1,8 @@
+# industry | city      (industry: home_services, law_firms, dental_medspa, realtors, or free text like "roofers")
+home_services | Austin, TX
+home_services | San Antonio, TX
+law_firms | Dallas, TX
+dental_medspa | Houston, TX
+realtors | Phoenix, AZ
+# Europe: write the country out ("Berlin, DE" would be read as Delaware)
+dental_medspa | Zurich, Switzerland
