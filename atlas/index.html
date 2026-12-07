@@ -7,8 +7,13 @@
     <link rel="icon" type="image/svg+xml" href="/atlas-mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
     <title>Atlas · Gllarix</title>
+    <style>
+      /* First paint matches the theme, before the app's CSS loads. */
+      html { background: #0E0E0E; }
+      html[data-theme="light"] { background: #ECE9E4; }
+    </style>
     <script>
       // Theme before first paint (src/lib/theme.ts): saved choice, else the system setting.
       (function () {

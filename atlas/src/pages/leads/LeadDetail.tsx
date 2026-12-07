@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useUser } from "@/auth/AuthContext";
 import { usePageChrome } from "@/components/shell/PageChrome";
 import { Modal, useToast } from "@/components/ui/overlay";
-import { BrandChip, EmptyState, SkeletonRows } from "@/components/ui/primitives";
+import { EmptyState, SkeletonRows, type Brand } from "@/components/ui/primitives";
+import { rv } from "@/lib/motion";
 import { COUNTRY_RULES } from "@/config/countryRules";
 import { countryLabel, industryLabel, LIST_LABEL, STAGE_LABEL, STAGES, type Stage } from "@/config/leads";
 import { SCORING, SIGNAL_LABEL } from "@/config/scoring";
@@ -21,6 +22,13 @@ import { CustomFieldsPanel } from "@/components/CustomFields";
 import { ActivityTimeline, InlineSelect, NextStepCard, PropertyRow, RecordPage } from "@/components/record/Record";
 import { canAccess } from "@/lib/nav";
 
+/** Brand chip as in the mockups: Gllarix solid lime, Arcadian solid blue (dark ink on both themes). */
+const BrandChip = ({ brand }: { brand: Brand }) => (
+  <span className="chip" style={{ background: brand === "gllarix" ? "var(--lime)" : "var(--blue)", color: "#141311" }}>
+    {brand === "gllarix" ? "Gllarix" : "Arcadian"}
+  </span>
+);
+
 /** Deals tab: this lead's deals, linking into the deal builder. */
 const LeadDeals = ({ leadId }: { leadId: string }) => {
   const [rows, setRows] = useState<DealRow[] | null>(null);
@@ -33,8 +41,8 @@ const LeadDeals = ({ leadId }: { leadId: string }) => {
   if (!rows) return <SkeletonRows rows={2} />;
   return (
     <div className="flex flex-col gap-3">
-      {rows.map((r) => (
-        <Link key={r.deal.id} to={`/deals/${r.deal.id}`} className="card flex items-center justify-between gap-4 px-4 py-3 text-[13px] hover:bg-surface-2">
+      {rows.map((r, i) => (
+        <Link key={r.deal.id} to={`/deals/${r.deal.id}`} className="card hov rv flex items-center justify-between gap-4 !rounded-[18px] px-4 py-3.5 text-[13px] text-text" style={rv(i)}>
           <span className="flex items-center gap-3">
             <BrandChip brand={r.deal.brand} />
             {DEAL_STAGE_LABEL[r.deal.stage]}
@@ -47,7 +55,7 @@ const LeadDeals = ({ leadId }: { leadId: string }) => {
         </Link>
       ))}
       {rows.length ? null : <EmptyState title="No deals for this lead yet." />}
-      <Link to={`/deals/new?lead=${leadId}`} className="btn-outline self-start text-[11px]">
+      <Link to={`/deals/new?lead=${leadId}`} className="btn-outline btn-sm self-start">
         Create deal
       </Link>
     </div>
@@ -55,18 +63,19 @@ const LeadDeals = ({ leadId }: { leadId: string }) => {
 };
 
 
+/** Timeline dots (the mockups' .tl i): blue by default, a hue per kind. */
 const DOT: Record<ActivityType, string> = {
-  call: "bg-cyan",
-  email: "bg-cyan",
-  linkedin: "bg-cyan",
-  meeting: "bg-ice",
-  sms: "bg-cyan",
-  note: "bg-text-2",
-  stage_change: "bg-lavender",
-  owner_change: "bg-lavender",
+  call: "bg-lime",
+  email: "bg-blue",
+  linkedin: "bg-lilac",
+  meeting: "bg-blue",
+  sms: "bg-lime",
+  note: "bg-cream",
+  stage_change: "bg-lilac",
+  owner_change: "bg-lilac",
   score_change: "bg-mint",
-  signal: "bg-amber",
-  created: "bg-text-3",
+  signal: "bg-gold",
+  created: "bg-dim",
 };
 
 const TYPE_FILTERS: { label: string; types: ActivityType[] }[] = [
@@ -80,8 +89,8 @@ const TYPE_FILTERS: { label: string; types: ActivityType[] }[] = [
 ];
 
 const SideCard = ({ title, children, surface }: { title: string; children: ReactNode; surface?: boolean }) => (
-  <section aria-label={title} className={`flex flex-col gap-2.5 border border-line rounded-lg px-[18px] py-4 ${surface ? "bg-surface" : ""}`}>
-    <span className="label-caps">{title}</span>
+  <section aria-label={title} className={`card flex flex-col gap-2.5 p-[22px] ${surface ? "!bg-glass-2" : ""}`}>
+    <h2 className="m-0 text-[16px]">{title}</h2>
     {children}
   </section>
 );
@@ -109,10 +118,10 @@ const NoteActions = ({ a, me, onChanged }: { a: Activity; me: User; onChanged: (
       >
         <textarea aria-label="Edit note" className="input h-auto min-h-[60px] py-2" value={editing} onChange={(e) => setEditing(e.target.value)} autoFocus />
         <span className="flex gap-2">
-          <button type="submit" className="btn-primary h-8 text-[12px]">
+          <button type="submit" className="btn-primary btn-sm">
             Save
           </button>
-          <button type="button" className="btn-ghost h-8 text-[12px]" onClick={() => setEditing(null)}>
+          <button type="button" className="btn-ghost" onClick={() => setEditing(null)}>
             Cancel
           </button>
         </span>
@@ -140,7 +149,7 @@ const Timeline = ({ detail, users, tz, onNote, me, onChanged }: { detail: Detail
   return (
     <section aria-label="Timeline" className="flex flex-col">
       <form
-        className="flex flex-col gap-2 pb-4"
+        className="flex flex-col gap-3 pb-4"
         onSubmit={async (e) => {
           e.preventDefault();
           if (!note.trim()) return;
@@ -159,34 +168,31 @@ const Timeline = ({ detail, users, tz, onNote, me, onChanged }: { detail: Detail
           placeholder="Add a note"
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          className="input h-auto min-h-[60px] resize-y py-2.5"
+          className="input h-auto min-h-[60px] resize-y !rounded-[16px] py-2.5"
         />
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by type">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="seg" role="group" aria-label="Filter by type">
             {TYPE_FILTERS.map((f, i) => (
-              <button
-                key={f.label}
-                type="button"
-                aria-pressed={filter === i}
-                onClick={() => setFilter(i)}
-                className={`h-7 rounded-full border px-2.5 text-[12px] ${filter === i ? "border-ice bg-ice text-ice-ink" : "border-line-strong text-text-2 hover:text-text"}`}
-              >
+              <button key={f.label} type="button" aria-pressed={filter === i} onClick={() => setFilter(i)} className="!h-[30px] !px-3 !text-[12.5px]">
                 {f.label}
               </button>
             ))}
           </div>
-          <button type="submit" className="btn-outline h-9 text-[11px]" disabled={busy || !note.trim()}>
+          <button type="submit" className="btn-outline btn-sm" disabled={busy || !note.trim()}>
             Add note
           </button>
         </div>
       </form>
       {items.length ? (
-        items.map((a) => (
-          <div key={a.id} className="grid grid-cols-[70px_18px_1fr_auto] gap-3 border-b border-line-soft py-3">
-            <span className="font-mono text-[12px] text-text-3">{timelineDate(a.at, tz)}</span>
-            <span className={`mt-[5px] h-2 w-2 rounded-full ${DOT[a.type]}`} aria-hidden="true" />
+        items.map((a, i) => (
+          <div key={a.id} className="rv grid grid-cols-[70px_14px_1fr_auto] gap-3 rounded-[14px] px-2 py-3 transition-colors duration-200 hover:bg-glass" style={rv(Math.min(i, 12) * 0.5)}>
+            <span className="num pt-px text-[12px] text-text-3">{timelineDate(a.at, tz)}</span>
+            <span className="relative flex justify-center" aria-hidden="true">
+              <span className={`mt-[6px] h-2 w-2 rounded-full ${DOT[a.type]}`} />
+              {i < items.length - 1 ? <span className="absolute bottom-[-14px] top-[18px] w-px bg-line" /> : null}
+            </span>
             <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-[14px]">{a.title}</span>
+              <span className="text-[13.5px]">{a.title}</span>
               {a.detail || who(a) ? (
                 <span className="whitespace-pre-line text-[12px] text-text-2">
                   {[a.detail, a.type !== "note" ? who(a) : null].filter(Boolean).join(" · ")}
@@ -197,7 +203,7 @@ const Timeline = ({ detail, users, tz, onNote, me, onChanged }: { detail: Detail
           </div>
         ))
       ) : (
-        <p className="m-0 py-4 text-[14px] text-text-2">Nothing of this type yet.</p>
+        <p className="m-0 py-4 text-[14px] text-text-3">Nothing of this type yet.</p>
       )}
     </section>
   );
@@ -274,7 +280,7 @@ const LeadTags = ({ detail, canEdit, onChanged }: { detail: Detail; canEdit: boo
   return (
     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Tags">
       {tags.map((t) => (
-        <span key={t} className="inline-flex h-6 items-center gap-1 rounded-full border border-line-strong bg-surface px-2.5 text-[12px] text-text-2">
+        <span key={t} className="pop-in inline-flex h-6 items-center gap-1 rounded-full border border-line bg-glass-2 px-2.5 text-[12px] text-text-2">
           #{t}
           {canEdit ? (
             <button type="button" aria-label={`Remove tag ${t}`} className="-mr-1 px-1 text-text-3 hover:text-coral" onClick={() => save(tags.filter((x) => x !== t))}>
@@ -286,7 +292,7 @@ const LeadTags = ({ detail, canEdit, onChanged }: { detail: Detail; canEdit: boo
       {canEdit ? (
         <input
           aria-label="Add a tag"
-          className="h-6 w-28 rounded-full border border-dashed border-line-strong bg-transparent px-2.5 text-[12px] text-text outline-none placeholder:text-text-3 focus:border-cyan"
+          className="h-6 w-28 rounded-full border border-dashed border-line-strong bg-transparent px-2.5 text-[12px] text-text outline-none placeholder:text-text-3 focus:border-lime/50"
           placeholder="+ tag"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -329,7 +335,7 @@ const Contacts = ({ detail, onChanged, canEdit }: { detail: Detail; onChanged: (
       />
     ) : null;
   const add = canEdit ? (
-    <button type="button" className="btn-outline h-9 self-start" onClick={() => setEditing(null)}>
+    <button type="button" className="btn-outline btn-sm self-start" onClick={() => setEditing(null)}>
       + Add contact
     </button>
   ) : null;
@@ -346,7 +352,7 @@ const Contacts = ({ detail, onChanged, canEdit }: { detail: Detail; onChanged: (
       {add}
       {form}
       <div className="card overflow-x-auto">
-      <div className={`grid ${cols} min-w-[820px] gap-3 border-b border-line px-4 py-3 text-[12px] font-medium text-text-3 bg-surface-2`}>
+      <div className={`grid ${cols} min-w-[820px] gap-3 border-b border-line px-4 py-3 text-[12px] font-medium text-text-3`}>
         <span>Name</span>
         <span>Role</span>
         <span>Email</span>
@@ -357,10 +363,10 @@ const Contacts = ({ detail, onChanged, canEdit }: { detail: Detail; onChanged: (
       {detail.contacts.map((c) => {
         const primary = c.id === detail.lead.primaryContactId;
         return (
-          <div key={c.id} className={`grid ${cols} min-w-[820px] items-center gap-3 border-b border-line-soft px-4 py-3 text-[13px] last:border-b-0`}>
+          <div key={c.id} className={`grid ${cols} min-w-[820px] items-center gap-3 border-b border-line-soft px-4 py-3 text-[13px] transition-colors duration-200 last:border-b-0 hover:bg-glass`}>
             <span>
               {c.firstName} {c.lastName}
-              {primary ? <span className="ml-2 text-[12px] font-medium text-cyan">Primary</span> : null}
+              {primary ? <span className="chip ml-2 bg-lime/15 text-lime">Primary</span> : null}
               {detail.lead.suppressed ? <span className="ml-2 text-[12px] font-medium text-coral">Opt-out</span> : null}
             </span>
             <span className="text-text-2">{c.title ?? "—"}</span>
@@ -445,11 +451,11 @@ const GdprActions = ({ leadId, erased, onDone }: { leadId: string; erased: boole
   };
   return (
     <div className="flex flex-wrap gap-2 pt-1">
-      <button type="button" className="btn-ghost h-8 text-[12px]" onClick={exportData}>
+      <button type="button" className="btn-ghost text-[12.5px]" onClick={exportData}>
         Export personal data
       </button>
       {!erased ? (
-        <button type="button" className="btn-ghost h-8 text-[12px] text-coral" onClick={erase}>
+        <button type="button" className="btn-ghost text-[12.5px] !text-peach-2 hover:!text-text" onClick={erase}>
           Erase personal data
         </button>
       ) : null}
@@ -465,7 +471,7 @@ const ReEnrich = ({ detail, onChanged }: { detail: Detail; onChanged: () => void
   return (
     <button
       type="button"
-      className="btn-outline h-9 self-start text-[11px]"
+      className="btn-outline btn-sm self-start"
       disabled={busy}
       onClick={async () => {
         setBusy(true);
@@ -499,7 +505,7 @@ const SignalsTable = ({ detail }: { detail: Detail }) => {
   const cols = "grid-cols-[1.8fr_80px_1fr_100px_100px_60px]";
   return (
     <div className="card overflow-x-auto">
-      <div className={`grid ${cols} min-w-[680px] gap-3 border-b border-line px-4 py-3 text-[12px] font-medium text-text-3 bg-surface-2`}>
+      <div className={`grid ${cols} min-w-[680px] gap-3 border-b border-line px-4 py-3 text-[12px] font-medium text-text-3`}>
         <span>Signal</span>
         <span>Value</span>
         <span>Source</span>
@@ -513,7 +519,7 @@ const SignalsTable = ({ detail }: { detail: Detail }) => {
         const expired = expiresAt ? new Date(expiresAt) < new Date() : false;
         const counts = rule && fired.has(rule.id);
         return (
-          <div key={g.id} className={`grid ${cols} min-w-[680px] items-center gap-3 border-b border-line-soft px-4 py-3 text-[13px] last:border-b-0 ${expired ? "opacity-50" : ""}`}>
+          <div key={g.id} className={`grid ${cols} min-w-[680px] items-center gap-3 border-b border-line-soft px-4 py-3 text-[13px] transition-colors duration-200 last:border-b-0 hover:bg-glass ${expired ? "opacity-50" : ""}`}>
             <span>{SIGNAL_LABEL[g.key] ?? g.key}</span>
             <span className="font-mono text-[12px]">{typeof g.value === "boolean" ? (g.value ? "Yes" : "No") : String(g.value)}</span>
             <span className="text-text-2">{g.source}</span>
@@ -570,7 +576,7 @@ const LeadDetailPage = () => {
     return (
       <div className="flex items-center gap-4 text-[14px] text-coral">
         {error.message}
-        <button type="button" className="btn-outline h-9" onClick={load}>
+        <button type="button" className="btn-outline btn-sm" onClick={load}>
           Retry
         </button>
       </div>
@@ -596,16 +602,16 @@ const LeadDetailPage = () => {
   const next = nextActionText(lead.nextActionType, lead.nextActionAt, user.timezone);
 
   const score = (
-    <section aria-label="Score" className="card flex flex-col gap-2.5 p-4">
-      <div className="flex items-baseline justify-between">
-        <span className="text-[12px] font-medium text-text-3">Score · {lead.listType === "trades" ? "trades" : "developer"} model</span>
-        <span className={`font-mono text-[22px] ${lead.tier === "A" ? "text-mint" : lead.tier === "B" ? "text-cyan" : lead.tier === "C" ? "text-lavender" : "text-text-3"}`}>
+    <section aria-label="Score" className="card flex flex-col gap-2.5 p-[22px]">
+      <div className="flex items-end justify-between gap-3">
+        <span className="text-[12.5px] text-text-3">Score · {lead.listType === "trades" ? "trades" : "developer"} model</span>
+        <span className={`font-display text-[38px] font-medium leading-none tracking-[-0.03em] tabular-nums ${lead.tier === "A" ? "text-lime" : lead.tier === "B" ? "text-blue" : lead.tier === "C" ? "text-lavender" : "text-text-3"}`}>
           {lead.tier} {lead.score}
         </span>
       </div>
       {lead.scoreBreakdown.length ? (
-        lead.scoreBreakdown.map((l) => (
-          <div key={l.ruleId} className="flex justify-between border-b border-line-soft py-1.5 text-[13px]">
+        lead.scoreBreakdown.map((l, i) => (
+          <div key={l.ruleId} className="rv flex justify-between border-b border-line-soft py-1.5 text-[13px]" style={rv(i * 0.5)}>
             <span className="text-text-2">{l.label}</span>
             <span className={`num ${l.points < 0 ? "text-coral" : "text-mint"}`}>
               {l.points > 0 ? "+" : ""}
@@ -647,20 +653,20 @@ const LeadDetailPage = () => {
             {company.brandInterest.map((b) => (
               <BrandChip key={b} brand={b} />
             ))}
-            <span className="chip border-line-strong text-text-2">List · {LIST_LABEL[lead.listType]}</span>
-            {lead.suppressed ? <span className="chip border-coral text-coral">Opt-out · never queued</span> : null}
+            <span className="chip bg-glass-2 text-text-2">List · {LIST_LABEL[lead.listType]}</span>
+            {lead.suppressed ? <span className="chip bg-peach/20 text-peach-2">Opt-out · never queued</span> : null}
           </>
         }
         title={company.name}
         actions={
           <>
-            <Link to={`/call/${lead.id}`} className="btn-primary h-9">
+            <Link to={`/call/${lead.id}`} className="btn-primary btn-sm">
               Call
             </Link>
-            <button type="button" className="btn-outline h-9" onClick={() => setComposing(true)}>
+            <button type="button" className="btn-outline btn-sm" onClick={() => setComposing(true)}>
               Email
             </button>
-            <Link to={`/call/${lead.id}?book=1`} className="btn-outline h-9">
+            <Link to={`/call/${lead.id}?book=1`} className="btn-outline btn-sm">
               Book meeting
             </Link>
             <RowMenu
@@ -740,7 +746,7 @@ const LeadDetailPage = () => {
               <NextStepCard
                 text={next.charAt(0).toUpperCase() + next.slice(1)}
                 action={
-                  <Link to={`/call/${lead.id}`} className="btn-outline h-8 self-start text-[12px]">
+                  <Link to={`/call/${lead.id}`} className="btn-outline btn-sm self-start">
                     Open in the call workspace
                   </Link>
                 }
@@ -771,7 +777,7 @@ const LeadDetailPage = () => {
             </SideCard>
             <SideCard title="Suggested offer" surface>
               <OfferPrices listType={lead.listType} country={company.country} />
-              <Link to={`/deals/new?lead=${lead.id}`} className="btn-outline h-9 justify-between text-[11px]">
+              <Link to={`/deals/new?lead=${lead.id}`} className="btn-outline btn-sm justify-between">
                 <span>Create quote</span>
                 <span aria-hidden="true">→</span>
               </Link>

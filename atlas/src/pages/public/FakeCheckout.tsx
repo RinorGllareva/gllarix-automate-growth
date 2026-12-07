@@ -16,21 +16,31 @@ const FakeCheckout = () => {
     load();
   }, [load]);
 
-  if (state === undefined) return <div className="min-h-screen bg-bg-deep" />;
-  if (state === null) return <div className="min-h-screen bg-bg-deep p-10 text-text-2">This checkout link isn't valid.</div>;
+  if (state === undefined) return <div className="min-h-screen" />;
+  if (state === null)
+    return (
+      <div className="flex min-h-screen items-center justify-center px-4 text-text">
+        <p className="card fade-up m-0 p-7 text-[15px] text-text-2">This checkout link isn't valid.</p>
+      </div>
+    );
   const { session, companyName } = state;
   const amount = `${session.currency === "USD" ? "$" : "€"}${(session.amountMinor / 100).toLocaleString("en-US")}`;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg-deep px-6 text-text">
-      <div className="flex w-full max-w-md flex-col gap-5 border border-line-strong rounded-lg bg-surface p-7">
-        <span className="chip self-start border-amber text-amber">Test mode · no real payment</span>
-        <span className="label-caps">{companyName}</span>
-        <span className="num text-[40px] font-light">{amount}</span>
-        <span className="text-[14px] text-text-2">{session.description}</span>
+    <div className="flex min-h-screen items-center justify-center px-4 py-10 text-text">
+      <div className="card fade-up flex w-full max-w-[460px] flex-col gap-5 p-7 sm:p-8">
+        <span className="chip self-start bg-gold/15 text-gold">Test mode · no real payment</span>
+        <span className="text-[13px] font-medium text-text-3">{companyName}</span>
+        <span className="num -mt-2 font-display text-[48px] font-medium leading-none tracking-[-0.035em]">{amount}</span>
+        <span className="text-[14px] leading-[1.55] text-text-2">{session.description}</span>
         {session.status === "complete" ? (
           <>
-            <span className="text-[15px] text-mint">Payment complete.</span>
+            <span className="pop-in flex items-center gap-2.5 text-[15px] font-medium text-mint">
+              <span className="grid h-7 w-7 place-items-center rounded-full bg-mint text-[13px] font-bold text-[#141311]" aria-hidden="true">
+                ✓
+              </span>
+              Payment complete.
+            </span>
             <a className="btn-outline self-start" href={document.referrer || "/"}>
               Back to the quote
             </a>
@@ -38,7 +48,7 @@ const FakeCheckout = () => {
         ) : (
           <button
             type="button"
-            className="btn-primary justify-between"
+            className="btn-primary h-12 justify-between px-6"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
@@ -51,7 +61,7 @@ const FakeCheckout = () => {
             <span aria-hidden="true">→</span>
           </button>
         )}
-        <span className="text-[12px] text-text-3">Session {session.id}</span>
+        <span className="break-all text-[12px] text-text-3">Session {session.id}</span>
       </div>
     </div>
   );

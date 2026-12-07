@@ -72,7 +72,7 @@ export const NewLeadModal = ({ open, onClose, onCreated }: { open: boolean; onCl
           <input className="input" value={f.city} onChange={set("city")} />
         </Field>
         <Field label="List">
-          <select className="input" value={f.listType} onChange={(e) => setF({ ...f, listType: e.target.value as ListType, brand: e.target.value === "trades" ? "gllarix" : "arcadian", industry: "" })}>
+          <select className="input" value={f.listType} onChange={(e) => setF({ ...f, listType: e.target.value as ListType, brand: e.target.value === "developers" ? "arcadian" : "gllarix", industry: "" })}>
             {Object.entries(LIST_LABEL).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -92,8 +92,8 @@ export const NewLeadModal = ({ open, onClose, onCreated }: { open: boolean; onCl
               ))}
           </select>
         </Field>
-        <fieldset className="m-0 grid gap-4 rounded-lg border border-line p-3 sm:col-span-2 sm:grid-cols-2">
-          <legend className="px-1 text-[12px] text-text-3">Contact (optional)</legend>
+        <fieldset className="m-0 grid gap-4 rounded-[18px] border border-line-soft bg-glass-2 p-4 sm:col-span-2 sm:grid-cols-2">
+          <legend className="px-1.5 text-[12.5px] font-medium text-text-3">Contact (optional)</legend>
           <Field label="First name">
             <input className="input" value={f.firstName} onChange={set("firstName")} />
           </Field>
@@ -202,11 +202,16 @@ export const CompanyEditModal = ({ leadId, company, onClose, onSaved }: { leadId
             ))}
           </select>
         </Field>
-        <fieldset className="m-0 flex items-center gap-4 border-0 p-0 text-[13px]">
+        <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0 text-[13px]">
           <legend className="field-label mb-1.5">Interested in</legend>
           {(["gllarix", "arcadian"] as const).map((b) => (
-            <label key={b} className="flex items-center gap-2">
-              <input type="checkbox" checked={f.brands.includes(b)} onChange={(e) => setF({ ...f, brands: e.target.checked ? [...f.brands, b] : f.brands.filter((x) => x !== b) })} />
+            <label
+              key={b}
+              className={`flex h-9 cursor-pointer items-center gap-2 rounded-full border px-3.5 font-medium transition-colors duration-200 ${
+                f.brands.includes(b) ? (b === "gllarix" ? "border-lime/45 bg-lime/15 text-lime" : "border-blue/45 bg-blue/15 text-blue") : "border-line-strong bg-glass text-text-2 hover:text-text"
+              }`}
+            >
+              <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={f.brands.includes(b)} onChange={(e) => setF({ ...f, brands: e.target.checked ? [...f.brands, b] : f.brands.filter((x) => x !== b) })} />
               {b === "gllarix" ? "Gllarix" : "Arcadian"}
             </label>
           ))}

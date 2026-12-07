@@ -1,31 +1,14 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useUser } from "@/auth/AuthContext";
-import { Icon, ICONS } from "@/components/ui/primitives";
+import { Icon } from "@/components/ui/primitives";
 import { navForRole, navItemForPath, type PageId } from "@/lib/nav";
 
 /** Phone order: what each person reaches for first away from the desk. */
 const PHONE_ORDER: PageId[] = ["today", "meetings", "tasks", "inbound", "support", "docs", "team", "advisor"];
 const TABS = 4;
 
-/** Phones: a slim top bar (page, search, notifications) and a bottom tab bar with the phone-ready pages. */
-export const MobileTopBar = ({ unread, onSearch, onNotifications }: { unread: number; onSearch: () => void; onNotifications: () => void }) => {
-  const { pathname } = useLocation();
-  const item = navItemForPath(pathname);
-  return (
-    <header className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-line bg-bg/90 px-4 backdrop-blur lg:hidden">
-      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{item?.label ?? "Atlas"}</span>
-      <button type="button" aria-label="Search" onClick={onSearch} className="flex h-9 w-9 items-center justify-center rounded-lg text-text-2 hover:bg-surface-2 hover:text-text">
-        <Icon d={ICONS.search} size={18} />
-      </button>
-      <button type="button" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} onClick={onNotifications} className="relative flex h-9 w-9 items-center justify-center rounded-lg text-text-2 hover:bg-surface-2 hover:text-text">
-        <Icon d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4" size={18} />
-        {unread ? <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-coral" aria-hidden="true" /> : null}
-      </button>
-    </header>
-  );
-};
-
+/** Phones: a floating glass tab bar with the phone-ready pages (the sidebar opens as a drawer from the top bar). */
 export const MobileTabBar = () => {
   const user = useUser();
   const { pathname } = useLocation();
@@ -37,14 +20,14 @@ export const MobileTabBar = () => {
   const tabs = pages.length > TABS + 1 ? pages.slice(0, TABS) : pages;
   const rest = pages.length > TABS + 1 ? pages.slice(TABS) : [];
   const current = navItemForPath(pathname)?.id;
-  const tab = (active: boolean) => `flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${active ? "text-text" : "text-text-3"}`;
+  const tab = (active: boolean) => `flex flex-1 flex-col items-center justify-center gap-0.5 rounded-[18px] text-[11px] transition-colors ${active ? "bg-glass-3 text-text" : "text-text-3"}`;
   return (
     <>
       {more ? (
-        <div className="fixed inset-0 z-40 bg-bg-deep/70 lg:hidden" onClick={() => setMore(false)}>
-          <nav aria-label="More pages" className="absolute inset-x-3 bottom-[76px] flex flex-col rounded-xl border border-line-strong bg-surface p-1.5 shadow-pop" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm lg:hidden" onClick={() => setMore(false)}>
+          <nav aria-label="More pages" className="pop-surface pop-in absolute inset-x-3 bottom-[88px] flex flex-col rounded-xl border border-line-strong p-2" onClick={(e) => e.stopPropagation()}>
             {rest.map((n) => (
-              <Link key={n.id} to={n.path} onClick={() => setMore(false)} className={`flex h-11 items-center gap-3 rounded-lg px-3 text-[14px] ${current === n.id ? "bg-surface-2 text-text" : "text-text-2"}`}>
+              <Link key={n.id} to={n.path} onClick={() => setMore(false)} className={`flex h-11 items-center gap-3 rounded-[14px] px-3 text-[14px] ${current === n.id ? "bg-glass-2 text-text" : "text-text-2"}`}>
                 <Icon d={n.icon} size={18} />
                 {n.label}
               </Link>
@@ -52,7 +35,7 @@ export const MobileTabBar = () => {
           </nav>
         </div>
       ) : null}
-      <nav aria-label="Phone navigation" className="fixed inset-x-0 bottom-0 z-40 flex h-16 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav aria-label="Phone navigation" className="pop-surface fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex h-[68px] gap-1 rounded-3xl border border-line-strong p-1.5 lg:hidden">
         {tabs.map((n) => (
           <Link key={n.id} to={n.path} aria-current={current === n.id ? "page" : undefined} className={tab(current === n.id)}>
             <Icon d={n.icon} size={20} />

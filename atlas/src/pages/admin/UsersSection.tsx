@@ -38,9 +38,12 @@ const UsersSection = () => {
   const zones = (current: string) => (ZONES.includes(current) ? ZONES : [current, ...ZONES]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-end justify-between gap-4">
-        <h1 className="page-title m-0">Users and roles</h1>
+    <div className="flex flex-col gap-[18px]">
+      <header className="flex flex-wrap items-end gap-x-6 gap-y-3.5 px-1">
+        <div className="min-w-0 flex-[1_1_480px]">
+          <h1 className="page-title m-0">Users and roles</h1>
+          <p className="mb-0 mt-2 max-w-[660px] text-[14px] text-text-3">Demo mode adds the person straight away (they sign in with the demo password). With Supabase, they get an invite email.</p>
+        </div>
         <button
           type="button"
           className="btn-primary"
@@ -56,9 +59,9 @@ const UsersSection = () => {
         >
           + Invite user
         </button>
-      </div>
-      <div className="card overflow-x-auto">
-        <div className={`grid min-w-[760px] ${cols} gap-2.5 border-b border-line bg-surface-2 px-4 py-3 text-[12px] font-medium text-text-3`}>
+      </header>
+      <div className="card overflow-x-auto px-3.5 pb-2.5 pt-2">
+        <div className={`grid min-w-[760px] ${cols} gap-2.5 px-2 py-3 text-[12px] font-medium text-text-3`}>
           <span>Name</span>
           <span>Email</span>
           <span>Role</span>
@@ -68,14 +71,20 @@ const UsersSection = () => {
           <span />
         </div>
         {users ? (
-          users.map((u) => (
-            <div key={u.id} className={`grid min-w-[760px] ${cols} h-[46px] items-center gap-2.5 border-b border-line-soft px-4 text-[13px] last:border-b-0 ${u.active ? "" : "opacity-60"}`}>
-              <span className="truncate">{u.name}</span>
+          users.map((u, i) => (
+            <div
+              key={u.id}
+              className={`fade-up grid min-w-[760px] ${cols} h-[52px] items-center gap-2.5 border-t border-line-soft px-2 text-[13.5px] transition-colors hover:bg-glass ${u.active ? "" : "opacity-60"}`}
+              style={{ animationDelay: `${150 + i * 35}ms` }}
+            >
+              <span className="truncate font-medium">{u.name}</span>
               <span className="truncate text-text-2">{u.email}</span>
               <span>{ROLE_LABEL[u.role]}</span>
               <span className="truncate font-mono text-[12px] text-text-2">{u.timezone}</span>
               <span className="num">{u.dailyCapacity ?? "—"}</span>
-              <span className={`text-[12px] font-medium ${u.active ? "text-mint" : "text-amber"}`}>{u.active ? "Active" : "Paused"}</span>
+              <span>
+                <span className={`chip ${u.active ? "bg-lime/15 text-lime" : "bg-gold/[0.18] text-gold"}`}>{u.active ? "Active" : "Paused"}</span>
+              </span>
               <RowMenu
                 label={`Actions for ${u.name}`}
                 items={[
@@ -114,7 +123,6 @@ const UsersSection = () => {
           <SkeletonRows rows={4} />
         )}
       </div>
-      <span className="text-[12px] text-text-3">Demo mode adds the person straight away (they sign in with the demo password). With Supabase, they get an invite email.</span>
 
       <Modal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? `Edit · ${draft.name}` : "Invite a user"}>
         {draft ? (

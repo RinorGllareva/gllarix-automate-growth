@@ -70,8 +70,44 @@ export const SCORING: { modelVersion: string; tiers: { A: number; B: number; C: 
       { id: "single_house_builder", label: "Fewer than 5 units", points: -10, when: { signal: "project_units", lt: 5 } },
       { id: "suppressed", label: "On the opt-out list", exclude: true, when: { field: "lead.suppressed", eq: true } },
     ],
+    // v1 (2026-11-01) for the Gllarix Lead Gen lists. Industry is the Google Maps category, so it matches by pattern.
+    law: [
+      { id: "target_practice", label: "Target practice (PI, family, criminal)", points: 15, when: { field: "company.industry", matches: "lawyer|attorney|law firm|legal|solicitor|rechtsanwalt|avocat|abogado" } },
+      { id: "reviews_established", label: "Established (20–400 reviews)", points: 10, when: { field: "company.reviews_count", between: [20, 400] } },
+      ...smbCommon(),
+    ],
+    dental: [
+      { id: "target_practice", label: "Dental or med spa", points: 15, when: { field: "company.industry", matches: "dent|orthodont|med ?spa|aesthetic|cosmetic|zahn" } },
+      { id: "reviews_established", label: "Established (50–800 reviews)", points: 10, when: { field: "company.reviews_count", between: [50, 800] } },
+      ...smbCommon(),
+    ],
+    realtors: [
+      { id: "target_practice", label: "Agent or brokerage", points: 15, when: { field: "company.industry", matches: "real estate|realtor|realty|broker|immobilien|estate agent" } },
+      { id: "reviews_established", label: "Established (10–300 reviews)", points: 10, when: { field: "company.reviews_count", between: [10, 300] } },
+      ...smbCommon(),
+    ],
   },
 };
+
+/** Rules every small-business list shares (law, dental, realtors). */
+function smbCommon(): Rule[] {
+  return [
+    { id: "callable_market", label: "Callable market (US, CA)", points: 5, when: { field: "company.country", in: ["US", "CA"] } },
+    { id: "english_market", label: "English-speaking market", points: 5, when: { field: "company.country", in: ["US", "CA", "GB", "IE", "AU"] } },
+    { id: "has_website", label: "Has website", points: 5, when: { field: "company.domain", exists: true } },
+    { id: "reviews_missed_calls", label: "Reviews mention missed calls", points: 10, when: { signal: "reviews_missed_calls", eq: true }, expiresDays: 180 },
+    { id: "no_online_booking", label: "No online booking", points: 5, when: { signal: "no_online_booking", eq: true }, expiresDays: 180 },
+    { id: "after_hours_gap", label: "No answer after hours", points: 5, when: { signal: "no_answer_after_hours", eq: true }, expiresDays: 90 },
+    { id: "direct_phone", label: "Verified direct phone", points: 5, when: { field: "contact.phone_verified", eq: true } },
+    { id: "owner_named", label: "Owner or decision-maker named", points: 5, when: { field: "contact.is_decision_maker", eq: true } },
+    { id: "valid_email", label: "Valid email", points: 5, when: { field: "contact.email_status", eq: "valid" } },
+    { id: "franchise_chain", label: "Franchise or chain", points: -20, when: { signal: "is_franchise_or_chain", eq: true } },
+    { id: "has_ai_receptionist", label: "Already uses an AI receptionist", points: -10, when: { signal: "uses_ai_receptionist", eq: true } },
+    { id: "low_rating", label: "Rating under 3.5", points: -5, when: { field: "company.rating", lt: 3.5 } },
+    { id: "stale_data", label: "Data older than 90 days", points: -5, when: { field: "company.updated_days_ago", gt: 90 } },
+    { id: "suppressed", label: "On the opt-out list", exclude: true, when: { field: "lead.suppressed", eq: true } },
+  ];
+}
 
 /** Human labels for signal keys (lead detail → Signals tab). */
 export const SIGNAL_LABEL: Record<string, string> = {

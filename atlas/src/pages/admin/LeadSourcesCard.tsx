@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/ui/overlay";
 import { data, type ConnectorStatus } from "@/data";
+import { rv } from "@/lib/motion";
 
 const usd = (minor: number) => `$${(minor / 100).toFixed(2)}`;
 
@@ -33,21 +34,21 @@ const LeadSourcesCard = () => {
   };
 
   return (
-    <section aria-label="Lead sources" className="card flex flex-col">
-      <span className="label-caps border-b border-line px-5 py-3">Places API and registries · monthly caps</span>
-      {rows.map((c) => (
-        <div key={c.id} className="flex flex-col gap-2 border-b border-line-soft px-5 py-4 text-[13px] last:border-b-0">
+    <section aria-label="Lead sources" className="card flex flex-col gap-2.5 p-[22px]">
+      <h2 className="m-0 pb-1 text-[16px]">Places API and registries · monthly caps</h2>
+      {rows.map((c, i) => (
+        <div key={c.id} className="mini rv flex flex-col gap-2.5 text-[13px]" style={rv(i)}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="flex items-center gap-3">
-              <span>{c.label}</span>
-              <span className={`chip ${c.id === "csv_template" ? "text-text-3" : c.connected ? "border-mint text-mint" : "border-amber text-amber"}`}>
+              <span className="font-medium">{c.label}</span>
+              <span className={`chip ${c.id === "csv_template" ? "bg-glass-2 text-text-3" : c.connected ? "bg-lime/15 text-lime" : "bg-gold/[0.18] text-gold"}`}>
                 {c.id === "csv_template" ? "Manual" : c.connected ? "Connected (demo)" : "Not connected"}
               </span>
             </span>
             {c.needsKey ? (
               <button
                 type="button"
-                className="btn-ghost h-8 text-[11px]"
+                className="btn-outline btn-sm"
                 onClick={async () => {
                   await data.setConnector(c.id, { connected: !c.connected });
                   load();
@@ -65,14 +66,14 @@ const LeadSourcesCard = () => {
                 </span>
                 <label className="flex items-center gap-2">
                   <span className="text-[12px] text-text-3">Cap $</span>
-                  <input className="input h-8 w-24" inputMode="decimal" value={caps[c.id] ?? ""} onChange={(e) => setCaps({ ...caps, [c.id]: e.target.value })} />
+                  <input className="input h-9 w-24" inputMode="decimal" value={caps[c.id] ?? ""} onChange={(e) => setCaps({ ...caps, [c.id]: e.target.value })} />
                 </label>
-                <button type="button" className="btn-ghost h-8 text-[11px]" onClick={() => saveCap(c)}>
+                <button type="button" className="btn-ghost h-9 px-1 text-[12.5px]" onClick={() => saveCap(c)}>
                   Save cap
                 </button>
               </div>
-              <div className="h-[3px] bg-line">
-                <div className={`h-[3px] ${c.capMinor && c.spentMinor / c.capMinor > 0.9 ? "bg-amber" : "bg-cyan"}`} style={{ width: `${c.capMinor ? Math.min(100, (c.spentMinor / c.capMinor) * 100) : 0}%` }} />
+              <div className="track h-1.5">
+                <div className={`fill ${c.capMinor && c.spentMinor / c.capMinor > 0.9 ? "bg-gold" : "bg-lime"}`} style={{ width: `${c.capMinor ? Math.min(100, (c.spentMinor / c.capMinor) * 100) : 0}%` }} />
               </div>
             </>
           ) : (

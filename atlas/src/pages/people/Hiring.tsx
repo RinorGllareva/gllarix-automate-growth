@@ -6,6 +6,7 @@ import { useDeleteWithUndo } from "@/components/ui/actions";
 import { Drawer, Modal, useToast } from "@/components/ui/overlay";
 import { EmptyState, Icon, ICONS, Pill, SkeletonRows } from "@/components/ui/primitives";
 import type { Hue } from "@/config/colors";
+import { rv } from "@/lib/motion";
 import { data, HIRING_STAGE_HELP, HIRING_STAGE_LABEL, HIRING_STAGES, type Candidate, type Opening } from "@/data";
 
 const OPENING_STATUS: Record<Opening["status"], { label: string; hue: Hue }> = {
@@ -66,21 +67,21 @@ const HiringBoard = () => {
   const move = (c: Candidate, status: Candidate["status"]) => run(() => data.updateCandidate(c.id, { status }), `${c.name} → ${HIRING_STAGE_LABEL[status]}`);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-[18px]">
+      <section className="flex flex-wrap items-end gap-x-6 gap-y-3.5">
+        <div className="flex-[1_1_480px]">
           <h1 className="page-title m-0">Hiring</h1>
-          <p className="m-0 max-w-3xl text-[14px] text-text-2">
+          <p className="m-0 mt-2 max-w-[660px] text-[14px] text-text-3">
             Post → voice note → 15-minute screen → paid roleplay → paid trial week → offer. Keep the best 2 runners-up as a bench. Hire only when the role's gate is passed.
           </p>
         </div>
-        <button type="button" className="btn-outline" onClick={() => setEditingOpening({ role: "", status: "draft", when: "", pay: "", owns: "", post: "" })}>
+        <button type="button" className="btn-light" onClick={() => setEditingOpening({ role: "", status: "draft", when: "", pay: "", owns: "", post: "" })}>
           <Icon d={ICONS.plus} size={15} /> New opening
         </button>
-      </div>
+      </section>
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {board.openings.map((o) => {
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3.5">
+        {board.openings.map((o, idx) => {
           const n = board.candidates.filter((c) => c.openingId === o.id && c.status !== "rejected").length;
           const on = o.id === opening?.id;
           return (
@@ -89,51 +90,52 @@ const HiringBoard = () => {
               type="button"
               aria-pressed={on}
               onClick={() => setOpeningId(o.id)}
-              className={`card flex flex-col gap-2 p-4 text-left transition-colors ${on ? "border-app" : "hover:border-line-strong"}`}
+              className="card hov rv flex flex-col gap-2 p-[22px] text-left"
+              style={{ ...rv(idx), ...(on ? { background: "var(--glass-3)", borderColor: "var(--line-strong)" } : {}) }}
             >
-              <span className="flex items-start justify-between gap-2">
-                <span className="text-[14px] font-semibold">{o.role}</span>
+              <span className="self-start">
                 <Pill hue={OPENING_STATUS[o.status].hue}>{OPENING_STATUS[o.status].label}</Pill>
               </span>
-              <span className="text-[12px] text-text-3">{o.when}</span>
-              <span className="text-[12px] text-text-2">{n ? `${n} candidate${n > 1 ? "s" : ""}` : "No candidates yet"}</span>
+              <span className="text-[15px] font-medium">{o.role}</span>
+              <span className="text-[12.5px] text-text-3">{o.when}</span>
+              <span className="mt-auto text-[12px]">{n ? `${n} candidate${n > 1 ? "s" : ""}` : "No candidates yet"}</span>
             </button>
           );
         })}
       </div>
 
       {opening ? (
-        <section aria-label={`${opening.role} pipeline`} className="card flex min-w-0 flex-col gap-4 p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-[16px] font-semibold">{opening.role}</span>
-              <span className="text-[13px] text-text-2">{opening.owns}</span>
-              <span className="text-[12px] text-text-3">Pay: {opening.pay || "to define"}</span>
+        <section aria-label={`${opening.role} pipeline`} className="card flex min-w-0 flex-col gap-3.5 p-[22px]">
+          <div className="flex flex-wrap items-start gap-2.5">
+            <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-1">
+              <h2 className="m-0 text-[18px]">{opening.role}</h2>
+              <span className="text-[13px] text-text-3">{opening.owns}</span>
+              <span className="text-[13px] text-text-3">Pay: {opening.pay || "to define"}</span>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <input type="search" className="input h-9 w-44 rounded-full" placeholder="Find a candidate" aria-label="Find a candidate" value={q} onChange={(e) => setQ(e.target.value)} />
               {opening.post ? (
-                <button type="button" className="btn-outline" aria-expanded={showPost} onClick={() => setShowPost((x) => !x)}>
+                <button type="button" className="btn-outline btn-sm" aria-expanded={showPost} onClick={() => setShowPost((x) => !x)}>
                   Job post
                 </button>
               ) : null}
-              <input type="search" className="input h-9 w-44" placeholder="Find a candidate" aria-label="Find a candidate" value={q} onChange={(e) => setQ(e.target.value)} />
-              <button type="button" className="btn-outline" onClick={() => setEditingOpening(opening)}>
+              <button type="button" className="btn-outline btn-sm" onClick={() => setEditingOpening(opening)}>
                 Edit
               </button>
-              <button type="button" className="btn-ghost text-coral" onClick={() => remove(`Opening "${opening.role}"`, () => data.deleteOpening(opening.id), () => (setOpeningId(null), load()))}>
+              <button type="button" className="btn-ghost btn-sm text-coral" onClick={() => remove(`Opening "${opening.role}"`, () => data.deleteOpening(opening.id), () => (setOpeningId(null), load()))}>
                 Delete
               </button>
-              <button type="button" className="btn-primary" onClick={() => setAdding(true)}>
+              <button type="button" className="btn-primary btn-sm" onClick={() => setAdding(true)}>
                 <Icon d={ICONS.plus} size={15} /> Candidate
               </button>
             </div>
           </div>
           {showPost && opening.post ? (
-            <div className="flex flex-col gap-2 rounded-lg bg-inset px-4 py-3 text-[13px] leading-relaxed text-text-2">
+            <div className="mini fade-up flex flex-col gap-2 text-[13px] leading-relaxed text-text-2">
               {opening.post}
               <button
                 type="button"
-                className="btn-ghost self-start"
+                className="btn-ghost btn-sm self-start"
                 onClick={async () => {
                   await navigator.clipboard?.writeText(opening.post).catch(() => undefined);
                   toast("Job post copied", "good");
@@ -144,13 +146,14 @@ const HiringBoard = () => {
             </div>
           ) : null}
 
-          <div className="grid min-w-0 grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
+          <div className="-mx-1 overflow-x-auto px-1 pb-1">
+          <div className="flex min-w-max gap-3">
             {HIRING_STAGES.map((st) => {
               const list = cands.filter((c) => c.status === st);
               return (
                 <div
                   key={st}
-                  className={`flex min-w-0 flex-col gap-2 rounded-xl p-2 transition-colors ${dropOn === st ? "bg-app/10 ring-1 ring-app" : "bg-surface-2/50"}`}
+                  className={`flex min-h-[200px] w-[210px] shrink-0 flex-col gap-[9px] rounded-[24px] border p-3 transition-colors duration-200 ${dropOn === st ? "border-lime/40 bg-lime/[0.06]" : "border-line bg-glass"}`}
                   onDragOver={(e) => {
                     if (!dragId) return;
                     e.preventDefault();
@@ -167,14 +170,14 @@ const HiringBoard = () => {
                     move(c, st);
                   }}
                 >
-                  <div className="flex flex-col px-1">
-                    <span className="flex items-center justify-between text-[13px] font-medium">
+                  <div className="flex flex-col gap-0.5">
+                    <span className="flex items-center gap-2 text-[13.5px] font-medium">
                       {HIRING_STAGE_LABEL[st]}
-                      <span className="text-text-3">{list.length}</span>
+                      <span className="chip ml-auto bg-glass-2 text-text">{list.length}</span>
                     </span>
-                    <span className="text-[11px] text-text-3">{HIRING_STAGE_HELP[st]}</span>
+                    <span className="text-[11.5px] text-text-3">{HIRING_STAGE_HELP[st]}</span>
                   </div>
-                  {list.map((c) => (
+                  {list.map((c, ci) => (
                     <button
                       key={c.id}
                       type="button"
@@ -183,37 +186,43 @@ const HiringBoard = () => {
                       onDragEnd={() => (setDragId(null), setDropOn(null))}
                       title="Drag to the next step, or click to open"
                       onClick={() => setOpenId(c.id)}
-                      className={`flex cursor-grab flex-col gap-1.5 rounded-lg bg-surface px-3 py-2.5 text-left shadow-card hover:bg-surface-2 ${dragId === c.id ? "opacity-50" : ""}`}
+                      className={`rv flex cursor-grab flex-col gap-2 rounded-[18px] border border-line bg-glass-2 p-[13px] text-left transition-[transform,box-shadow,opacity] duration-200 hover:-translate-y-0.5 hover:shadow-lift active:cursor-grabbing ${dragId === c.id ? "scale-[0.98] opacity-50" : ""}`}
+                      style={rv(ci)}
                     >
                       <span className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[13px] font-semibold">{c.name}</span>
+                        <span className="truncate text-[14px] font-medium">{c.name}</span>
                         {c.redFlags.length ? <Icon d="M5 21V4M5 4h11l-2 4 2 4H5" size={14} className="text-coral" /> : null}
                       </span>
                       <ScoreBadge c={c} />
-                      <span className="text-[11px] text-text-3">
+                      <span className="text-[11.5px] text-text-3">
                         {c.source} · {daysIn(c) ? `${daysIn(c)}d in stage` : "today"}
                       </span>
                     </button>
                   ))}
-                  {!list.length ? <span className="px-1 py-2 text-[12px] text-text-3">—</span> : null}
+                  {!list.length ? <div className="rounded-[16px] border border-dashed border-line-strong p-[18px] text-center text-[12px] text-text-3">{dragId ? "Drop here" : "—"}</div> : null}
                 </div>
               );
             })}
           </div>
+          </div>
 
-          {(["bench", "rejected"] as const).map((st) => {
-            const list = cands.filter((c) => c.status === st);
-            return list.length ? (
-              <div key={st} className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-3 text-[13px]">
-                <span className="w-24 text-text-3">{HIRING_STAGE_LABEL[st]}</span>
-                {list.map((c) => (
-                  <button key={c.id} type="button" onClick={() => setOpenId(c.id)} className="flex items-center gap-2 rounded-md border border-line px-2.5 py-1 hover:border-line-strong">
-                    {c.name} <ScoreBadge c={c} />
-                  </button>
-                ))}
-              </div>
-            ) : null;
-          })}
+          <div className="flex flex-wrap gap-3">
+            {(["bench", "rejected"] as const).map((st) => {
+              const list = cands.filter((c) => c.status === st);
+              return list.length ? (
+                <div key={st} className="mini flex flex-[1_1_260px] flex-col gap-2 text-[13px]">
+                  <span className="text-[12px] text-text-3">{HIRING_STAGE_LABEL[st]}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {list.map((c) => (
+                      <button key={c.id} type="button" onClick={() => setOpenId(c.id)} className="flex items-center gap-2.5 rounded-full px-1 py-0.5 font-medium transition-colors hover:text-lime">
+                        {c.name} <ScoreBadge c={c} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null;
+            })}
+          </div>
         </section>
       ) : (
         <EmptyState title="No openings yet. Add the first role you'll hire for." />

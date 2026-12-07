@@ -4,6 +4,7 @@ import { useUser } from "@/auth/AuthContext";
 import { Avatar, Icon } from "@/components/ui/primitives";
 import { data, type AtlasEvent } from "@/data";
 import { timelineDate } from "@/lib/format";
+import { rv } from "@/lib/motion";
 
 /**
  * The one record layout (docs/pages/00-PAGE-STANDARD.md §2): breadcrumb, title, status and actions, a property row,
@@ -60,15 +61,27 @@ export const RecordPage = ({
     else next.set("tab", id);
     setParams(next, { replace: true });
   };
+  const tabBar =
+    tabs.length > 1 ? (
+      <div role="tablist" aria-label="Record sections" className="seg max-w-full self-start overflow-x-auto">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" type="button" aria-selected={t.id === active?.id} onClick={() => pick(t.id)} className="whitespace-nowrap">
+            {t.label}
+            {t.count ? <span className="ml-1.5 text-[11.5px] opacity-65">{t.count}</span> : null}
+          </button>
+        ))}
+      </div>
+    ) : null;
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-[18px]">
+      {/* The mockup's record hero: breadcrumb, chips, title and actions, properties, then the section tabs. */}
+      <div className={panel ? "flex flex-col gap-3" : "hero-card flex flex-col gap-[18px] p-6"}>
         {breadcrumb.length ? (
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-[12px] text-text-3">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-[12.5px] text-text-3">
             {breadcrumb.map((b, i) => (
               <span key={i} className="flex items-center gap-1">
                 {b.to ? (
-                  <Link to={b.to} className="hover:text-text">
+                  <Link to={b.to} className="transition-colors hover:text-text">
                     {b.label}
                   </Link>
                 ) : (
@@ -79,35 +92,21 @@ export const RecordPage = ({
             ))}
           </nav>
         ) : null}
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-2">
-            {status ? <div className="flex flex-wrap items-center gap-2">{status}</div> : null}
-            <h1 className={`m-0 font-semibold leading-tight tracking-[-0.01em] ${panel ? "text-[20px]" : "page-title"}`}>{title}</h1>
+        <div className="flex flex-wrap items-start justify-between gap-3.5">
+          <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2.5">
+            {status ? <div className="flex flex-wrap items-center gap-1.5">{status}</div> : null}
+            <h1 className={`m-0 font-display font-medium leading-[1.1] tracking-[-0.02em] text-text ${panel ? "text-[22px]" : "text-[clamp(26px,3vw,34px)]"}`}>{title}</h1>
           </div>
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
         {properties}
+        {tabBar}
       </div>
-      <div className={`grid items-start gap-6 ${side && !panel ? SIDE_COLS[sideFrom][sideWidth] : ""}`}>
+      <div className={`grid items-start gap-[18px] ${side && !panel ? SIDE_COLS[sideFrom][sideWidth] : ""}`}>
         <div className="flex min-w-0 flex-col gap-4">
-          {tabs.length > 1 ? (
-            <div role="tablist" aria-label="Record sections" className="flex gap-6 overflow-x-auto border-b border-line text-[13px]">
-              {tabs.map((t) => (
-                <button
-                  key={t.id}
-                  role="tab"
-                  type="button"
-                  aria-selected={t.id === active?.id}
-                  onClick={() => pick(t.id)}
-                  className={`-mb-px whitespace-nowrap border-b pb-2.5 ${t.id === active?.id ? "border-ice text-text" : "border-transparent text-text-3 hover:text-text-2"}`}
-                >
-                  {t.label}
-                  {t.count ? <span className="ml-1.5 font-mono text-[11px] text-text-3">{t.count}</span> : null}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          <div role={tabs.length > 1 ? "tabpanel" : undefined}>{active?.content}</div>
+          <div key={active?.id} role={tabs.length > 1 ? "tabpanel" : undefined} className="fade-up min-w-0">
+            {active?.content}
+          </div>
         </div>
         {side ? <aside className="flex flex-col gap-4 self-start">{side}</aside> : null}
       </div>
@@ -117,13 +116,13 @@ export const RecordPage = ({
 
 /** One property in the row: small label above, value below. Put an inline editor in `value` to edit in place. */
 export const PropertyRow = ({ items }: { items: { label: string; value: ReactNode; hidden?: boolean }[] }) => (
-  <div className="flex flex-wrap items-start gap-x-8 gap-y-3 border-y border-line-soft py-3">
+  <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-6 gap-y-3.5">
     {items
       .filter((i) => !i.hidden)
       .map((i) => (
         <div key={i.label} className="flex min-w-0 flex-col gap-1">
           <span className="text-[12px] text-text-3">{i.label}</span>
-          <span className="flex min-h-7 items-center text-[13px]">{i.value}</span>
+          <span className="flex min-h-7 min-w-0 items-center text-[13px] [overflow-wrap:anywhere] text-text">{i.value}</span>
         </div>
       ))}
   </div>
@@ -131,7 +130,7 @@ export const PropertyRow = ({ items }: { items: { label: string; value: ReactNod
 
 /** A select that looks like text until you open it: edit a property in place. */
 export const InlineSelect = <V extends string>({ label, value, options, onChange }: { label: string; value: V; options: { value: V; label: string; disabled?: boolean }[]; onChange: (v: V) => void }) => (
-  <select aria-label={label} className="h-7 max-w-[200px] cursor-pointer truncate rounded-md border-0 bg-transparent px-0 text-[13px] text-text hover:bg-surface-2" value={value} onChange={(e) => onChange(e.target.value as V)}>
+  <select aria-label={label} className="-ml-2 h-8 max-w-[220px] cursor-pointer truncate rounded-full border border-transparent bg-transparent px-2 text-[13px] text-text transition-colors hover:border-line hover:bg-glass-2 focus:border-lime/50 focus:outline-none" value={value} onChange={(e) => onChange(e.target.value as V)}>
     {options.map((o) => (
       <option key={o.value} value={o.value} disabled={o.disabled}>
         {o.label}
@@ -142,33 +141,37 @@ export const InlineSelect = <V extends string>({ label, value, options, onChange
 
 /** "The one thing to do on this record now." */
 export const NextStepCard = ({ text, action }: { text: string; action?: ReactNode }) => (
-  <section aria-label="Next step" className="card flex flex-col gap-2 border-ice/30 p-4">
-    <span className="flex items-center gap-1.5 text-[12px] font-medium text-cyan">
+  <section
+    aria-label="Next step"
+    className="card flex flex-col gap-2.5 border-lime/30 p-[18px]"
+    style={{ background: "linear-gradient(160deg,color-mix(in srgb,var(--lime) 12%,transparent),color-mix(in srgb,var(--lime) 3%,transparent))" }}
+  >
+    <span className="flex items-center gap-1.5 text-[12px] font-medium text-lime">
       <Icon d="M5 12h14M13 6l6 6-6 6" size={13} /> Next step
     </span>
-    <span className="text-[13px]">{text}</span>
+    <span className="text-[13.5px] leading-[1.45]">{text}</span>
     {action}
   </section>
 );
 
 /** Linked records as a small list, with "+ link / + create". */
 export const RelatedList = ({ title, items, empty, action }: { title: string; items: { id: string; label: string; sub?: string; to?: string }[]; empty?: string; action?: ReactNode }) => (
-  <section aria-label={title} className="card flex flex-col gap-2 p-4">
-    <span className="flex items-center justify-between gap-2">
-      <span className="text-[12px] font-medium text-text-3">
+  <section aria-label={title} className="card flex flex-col gap-1.5 p-[18px]">
+    <span className="mb-1 flex items-center justify-between gap-2">
+      <span className="text-[14px] font-medium text-text">
         {title}
-        {items.length ? <span className="ml-1.5 font-mono">{items.length}</span> : null}
+        {items.length ? <span className="ml-1.5 text-[12px] text-text-3">{items.length}</span> : null}
       </span>
       {action}
     </span>
     {items.map((i) =>
       i.to ? (
-        <Link key={i.id} to={i.to} className="flex flex-col text-[13px] hover:text-cyan">
+        <Link key={i.id} to={i.to} className="-mx-2 flex flex-col rounded-lg px-2 py-1.5 text-[13px] transition hover:translate-x-1 hover:bg-glass-2">
           <span className="truncate">{i.label}</span>
           {i.sub ? <span className="truncate text-[12px] text-text-3">{i.sub}</span> : null}
         </Link>
       ) : (
-        <span key={i.id} className="flex flex-col text-[13px]">
+        <span key={i.id} className="flex flex-col py-1.5 text-[13px]">
           <span className="truncate">{i.label}</span>
           {i.sub ? <span className="truncate text-[12px] text-text-3">{i.sub}</span> : null}
         </span>
@@ -237,14 +240,14 @@ export const ActivityTimeline = ({
   if (!events) return <span className="text-[13px] text-text-3">Loading the history…</span>;
   return (
     <section aria-label="Activity" className="flex flex-col gap-3">
-      <label className="flex items-center gap-2 self-end text-[12px] text-text-2">
-        <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+      <label className="flex cursor-pointer items-center gap-2 self-end text-[12.5px] text-text-2">
+        <input type="checkbox" className="h-4 w-4 accent-lime" checked={mine} onChange={(e) => setMine(e.target.checked)} />
         Only mine
       </label>
       <ol className="m-0 flex list-none flex-col gap-0 p-0">
-        {items.map((x) => (
-          <li key={x.id} className="flex gap-3 border-l border-line pb-3 pl-4 text-[13px] last:pb-0">
-            <span className="-ml-[21px] mt-1.5 h-2 w-2 shrink-0 rounded-full bg-line-strong" aria-hidden="true" />
+        {items.map((x, n) => (
+          <li key={x.id} className="rv flex gap-3 border-l border-line pb-3.5 pl-4 text-[13px] last:pb-0" style={rv(Math.min(n, 10))}>
+            <span className="-ml-[21px] mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue" aria-hidden="true" />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span>
                 {x.who ? (
@@ -259,7 +262,7 @@ export const ActivityTimeline = ({
               </span>
               {x.detail ? <span className="truncate text-[12px] text-text-3">{x.detail}</span> : null}
             </span>
-            <span className="shrink-0 font-mono text-[11px] text-text-3">{timelineDate(x.at, user.timezone)}</span>
+            <span className="num shrink-0 text-[11.5px] text-text-3">{timelineDate(x.at, user.timezone)}</span>
           </li>
         ))}
       </ol>

@@ -66,16 +66,18 @@ const OptOutSection = () => {
   const cols = "grid-cols-[1.6fr_80px_110px_130px_110px_100px_70px]";
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="page-title m-0">Opt-out list</h1>
-        <span className="text-[13px] text-text-2">
-          <span className="num">{count(entries?.length ?? 0)}</span> entries · checked before every queue, call and send
-        </span>
-      </div>
+    <div className="flex flex-col gap-[18px]">
+      <header className="flex flex-wrap items-end gap-x-6 gap-y-3.5 px-1">
+        <div className="min-w-0 flex-[1_1_480px]">
+          <h1 className="page-title m-0">Opt-out list</h1>
+          <p className="mb-0 mt-2 max-w-[660px] text-[14px] text-text-3">
+            <span className="num font-medium text-text">{count(entries?.length ?? 0)}</span> entries · checked before every queue, call and send
+          </p>
+        </div>
+      </header>
 
       <form
-        className="flex flex-wrap items-end gap-2"
+        className="card flex flex-wrap items-end gap-2.5 p-[22px]"
         onSubmit={(e) => {
           e.preventDefault();
           if (value.trim()) add();
@@ -83,11 +85,11 @@ const OptOutSection = () => {
       >
         <label className="flex min-w-64 flex-1 flex-col gap-1.5">
           <span className="field-label">Email, phone or domain</span>
-          <input className="input h-10" value={value} onChange={(e) => setValue(e.target.value)} placeholder="owner@example.com · +1 813 555 0142 · example.com" />
+          <input className="input" value={value} onChange={(e) => setValue(e.target.value)} placeholder="owner@example.com · +1 813 555 0142 · example.com" />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="field-label">Reason</span>
-          <select className="input h-10 w-40" value={reason} onChange={(e) => setReason(e.target.value as SuppressionReason)}>
+          <select className="input w-40" value={reason} onChange={(e) => setReason(e.target.value as SuppressionReason)}>
             {(Object.keys(REASON_LABEL) as (keyof typeof REASON_LABEL)[]).map((r) => (
               <option key={r} value={r}>
                 {REASON_LABEL[r]}
@@ -95,20 +97,20 @@ const OptOutSection = () => {
             ))}
           </select>
         </label>
-        <button type="submit" className="btn-outline h-10" disabled={!value.trim()}>
+        <button type="submit" className="btn-light" disabled={!value.trim()}>
           Add →
         </button>
         <label className="ml-auto flex flex-col gap-1.5">
           <span className="field-label">Search</span>
-          <input type="search" className="input h-10 w-56" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" className="input w-56 rounded-full px-4" value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
       </form>
 
       {entries && !entries.length ? (
         <EmptyState title="Nobody has opted out yet. Do-not-contact outcomes, unsubscribes and manual entries land here." />
       ) : (
-        <div className="card overflow-x-auto">
-          <div className={`grid ${cols} min-w-[760px] gap-3 border-b border-line px-4 py-3 text-[12px] font-medium text-text-3 bg-surface-2`}>
+        <div className="card overflow-x-auto px-3.5 pb-2.5 pt-2">
+          <div className={`grid ${cols} min-w-[760px] gap-3 px-2 py-3 text-[12px] font-medium text-text-3`}>
             <span>Value</span>
             <span>Type</span>
             <span>Reason</span>
@@ -118,15 +120,23 @@ const OptOutSection = () => {
             <span />
           </div>
           {entries ? (
-            shown.map((e) => (
-              <div key={e.id} className={`grid ${cols} min-w-[760px] items-center gap-3 border-b border-line-soft px-4 py-3 text-[13px] last:border-b-0`}>
+            shown.map((e, i) => (
+              <div
+                key={e.id}
+                className={`fade-up grid ${cols} min-w-[760px] items-center gap-3 border-t border-line-soft px-2 py-[11px] text-[13.5px] transition-colors hover:bg-glass`}
+                style={{ animationDelay: `${150 + Math.min(i, 20) * 30}ms` }}
+              >
                 <span className="truncate font-mono text-[12px]">{e.value}</span>
                 <span className="capitalize text-text-2">{e.type}</span>
-                <span className={e.reason === "complaint" || e.reason === "legal" ? "text-coral" : "text-text-2"}>{e.reason === "erasure" ? "Erasure (GDPR)" : REASON_LABEL[e.reason]}</span>
+                <span>
+                  <span className={`chip ${e.reason === "complaint" || e.reason === "legal" ? "bg-peach/20 text-peach-2" : "bg-glass-2 font-medium text-text-2"}`}>
+                    {e.reason === "erasure" ? "Erasure (GDPR)" : REASON_LABEL[e.reason]}
+                  </span>
+                </span>
                 <span className="text-text-2">{SOURCE_LABEL[e.source]}</span>
                 <span className="truncate text-text-2">{users.find((u) => u.id === e.addedBy)?.name ?? "System"}</span>
                 <span className="num text-[12px] text-text-2">{tableDate(e.createdAt)}</span>
-                <button type="button" className="btn-ghost text-coral" onClick={() => setRemoving(e)}>
+                <button type="button" className="btn-ghost !text-text-3 hover:!text-coral" onClick={() => setRemoving(e)}>
                   Remove
                 </button>
               </div>

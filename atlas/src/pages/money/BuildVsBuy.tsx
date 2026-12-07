@@ -8,6 +8,7 @@ import { USD_PER_EUR } from "@/config/targets";
 import { data, type Expense } from "@/data";
 import { eurWhole } from "@/services/money";
 import { shiftDateKey } from "@/services/time";
+import { rv } from "@/lib/motion";
 
 const VERDICT: Record<Verdict, { label: string; hue: Hue }> = {
   keep: { label: "Keep", hue: "mint" },
@@ -51,23 +52,23 @@ const BuildVsBuy = ({ expenses, onLogged }: { expenses: Expense[]; onLogged: () 
   );
 
   return (
-    <section aria-label="Build or buy" className="card flex flex-col gap-5 p-5">
+    <section aria-label="Build or buy" className="card flex flex-col gap-5 p-[22px]">
       <div className="flex flex-col gap-0.5">
-        <span className="text-[15px] font-semibold">Build or buy</span>
-        <span className="text-[13px] text-text-3">
+        <h2 className="m-0 text-[16px]">Build or buy</h2>
+        <span className="max-w-[760px] text-[12.5px] text-text-3">
           Don't pay for a subscription Atlas can do, and don't spend Rinor's weekends rebuilding commodity tools. The rule: build what makes us win, buy the plumbing.
         </span>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-3">
           <span className="flex items-baseline justify-between">
             <span className="text-[14px] font-medium">Your subscriptions</span>
             <span className="text-[12px] text-text-3">{replaceable.length ? `${eurWhole(savingYear)} a year can go` : "Nothing to cancel"}</span>
           </span>
-          <div className="flex flex-col">
-            {subs.map((s) => (
-              <div key={s.e.id} className="grid grid-cols-[minmax(0,1fr)_80px_150px] items-start gap-3 border-b border-line-soft py-2 text-[13px] last:border-b-0">
+          <div className="flex flex-col gap-1.5">
+            {subs.map((s, i) => (
+              <div key={s.e.id} className="rv grid grid-cols-[minmax(0,1fr)_80px_150px] items-center gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[13px] transition-[background-color,transform] duration-200 hover:translate-x-1 hover:bg-glass-2" style={rv(i)}>
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-medium">{s.e.vendor}</span>
                   <span className="text-[12px] text-text-3">
@@ -75,14 +76,14 @@ const BuildVsBuy = ({ expenses, onLogged }: { expenses: Expense[]; onLogged: () 
                     {s.to ? (
                       <>
                         {" "}
-                        <Link to={s.to} className="text-cyan hover:underline">
+                        <Link to={s.to} className="text-lime hover:underline">
                           Open ↗
                         </Link>
                       </>
                     ) : null}
                   </span>
                 </span>
-                <span className="num text-right">{eurWhole(s.eur)}/mo</span>
+                <b className="num text-right font-semibold">{eurWhole(s.eur)}/mo</b>
                 <span className="flex justify-end">
                   <Pill hue={VERDICT[s.verdict].hue} dot>
                     {VERDICT[s.verdict].label}
@@ -99,25 +100,25 @@ const BuildVsBuy = ({ expenses, onLogged }: { expenses: Expense[]; onLogged: () 
             <span className="text-[14px] font-medium">Already built into Atlas</span>
             <span className="text-[12px] text-text-3">{BUILT_IN_ATLAS.length} tools you don't need to buy</span>
           </span>
-          <div className="flex max-h-[340px] flex-col overflow-y-auto">
-            {BUILT_IN_ATLAS.map((b) => (
-              <Link key={b.capability} to={b.to} className="flex flex-col border-b border-line-soft py-2 text-[13px] last:border-b-0 hover:bg-surface-2/40">
+          <div className="flex max-h-[340px] flex-col gap-1.5 overflow-y-auto">
+            {BUILT_IN_ATLAS.map((b, i) => (
+              <Link key={b.capability} to={b.to} className="rv flex flex-col rounded-[14px] bg-glass px-3 py-2.5 text-[13px] transition-[background-color,transform] duration-200 hover:translate-x-1 hover:bg-glass-2" style={rv(i)}>
                 <span className="flex items-center gap-2">
-                  <span style={{ color: "var(--mint)" }}>
-                    <Icon d="M5 12l5 5L20 7" size={14} />
+                  <span className="text-lime">
+                    <Icon d="M5 12.5l4.5 4.5L19 7.5" size={15} />
                   </span>
                   <span className="font-medium">{b.capability}</span>
                 </span>
-                <span className="pl-[22px] text-[12px] text-text-3">Instead of {b.instead}</span>
+                <span className="pl-[23px] text-[12px] text-text-3">Instead of {b.instead}</span>
               </Link>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="flex flex-col gap-4 border-t border-line-soft pt-4">
+      <div className="flex flex-col gap-4 border-t border-line pt-4">
         <span className="text-[14px] font-medium">Should we build this ourselves?</span>
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-4">
             <label className="flex flex-col gap-1.5">
               <span className="field-label">Tool or feature</span>
@@ -132,14 +133,14 @@ const BuildVsBuy = ({ expenses, onLogged }: { expenses: Expense[]; onLogged: () 
             </div>
             <div className="flex flex-col gap-1.5">
               <span className="field-label">Is it how we win?</span>
-              <div role="radiogroup" aria-label="Core or commodity" className="flex self-start rounded-lg bg-inset p-0.5">
+              <div role="radiogroup" aria-label="Core or commodity" className="seg self-start">
                 {(
                   [
                     [true, "Core: part of how we win"],
                     [false, "Commodity: everyone has it"],
                   ] as const
                 ).map(([v, l]) => (
-                  <button key={l} type="button" role="radio" aria-checked={core === v} onClick={() => setCore(v)} className={`h-8 rounded-md px-3 text-[13px] ${core === v ? "bg-surface-2 text-text shadow-card" : "text-text-2 hover:text-text"}`}>
+                  <button key={l} type="button" role="radio" aria-checked={core === v} onClick={() => setCore(v)} className={core === v ? "on" : ""}>
                     {l}
                   </button>
                 ))}
@@ -149,9 +150,11 @@ const BuildVsBuy = ({ expenses, onLogged }: { expenses: Expense[]; onLogged: () 
           </div>
 
           <div className="flex flex-col gap-3">
-            <div className={`flex flex-col gap-1 rounded-lg px-4 py-3 ${r.verdict === "build" ? "bg-mint-tint" : r.verdict === "later" ? "bg-amber-tint" : "bg-cyan-tint"}`}>
+            <div className={`flex flex-col gap-1.5 rounded-[18px] border px-4 py-3 transition-colors duration-300 ${r.verdict === "build" ? "border-mint/30 bg-mint/10" : r.verdict === "later" ? "border-gold/30 bg-gold/10" : "border-lime/30 bg-lime/10"}`}>
               <span className="flex items-center gap-2 text-[15px] font-semibold">
-                <Pill hue={RESULT[r.verdict].hue}>{RESULT[r.verdict].label}</Pill>
+                <span key={r.verdict} className="pop-in inline-flex">
+                  <Pill hue={RESULT[r.verdict].hue}>{RESULT[r.verdict].label}</Pill>
+                </span>
                 {name}
               </span>
               <span className="text-[13px] text-text-2">
@@ -160,18 +163,18 @@ const BuildVsBuy = ({ expenses, onLogged }: { expenses: Expense[]; onLogged: () 
                   : `Pays back in ${r.breakEvenMonths.toFixed(1)} months (${core ? "core: build if under 12" : "commodity: build only if under 6"}).`}
               </span>
             </div>
-            <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-[13px]">
+            <dl className="mini m-0 grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 !py-3 text-[13px]">
               <dt className="text-text-2">Subscription, 12 months</dt>
-              <dd className="num m-0">{eurWhole(r.buy12)}</dd>
+              <dd className="num m-0 font-semibold">{eurWhole(r.buy12)}</dd>
               <dt className="text-text-2">Build + upkeep, 12 months</dt>
-              <dd className="num m-0">{eurWhole(r.build12)}</dd>
+              <dd className="num m-0 font-semibold">{eurWhole(r.build12)}</dd>
               <dt className="text-text-2">Rinor's delivery weekends it uses</dt>
-              <dd className={`num m-0 ${r.weekends > 1 ? "text-amber" : ""}`}>{r.weekends.toFixed(1)} (at ~{WEEKEND_HOURS} h each)</dd>
+              <dd className={`num m-0 font-semibold ${r.weekends > 1 ? "text-gold" : ""}`}>{r.weekends.toFixed(1)} (at ~{WEEKEND_HOURS} h each)</dd>
             </dl>
             <span className="text-[12px] text-text-3">Weekends are the scarcest thing we have: a weekend on a build is a weekend without a client setup.</span>
             <button
               type="button"
-              className="btn-outline self-start"
+              className="btn-outline btn-sm self-start"
               onClick={async () => {
                 try {
                   await data.logSpendDecision({

@@ -4,6 +4,7 @@ import { useUser } from "@/auth/AuthContext";
 import { Icon } from "@/components/ui/primitives";
 import { data, type CashSnapshot, type Expense } from "@/data";
 import { navForRole } from "@/lib/nav";
+import { rv } from "@/lib/motion";
 import { monthClose, monthToClose, type CloseItem } from "@/services/money";
 
 /**
@@ -41,34 +42,35 @@ const MonthClose = ({ fin }: { fin: { expenses: Expense[]; cash: CashSnapshot[] 
   const done = items.filter((i) => i.done).length;
   const label = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
   const due = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 5)));
-  const row = "group flex items-start gap-2.5 rounded-lg px-2 py-2";
+  const row = "group flex w-full items-start gap-3 rounded-[14px] border border-line bg-glass px-3 py-2.5 text-[13.5px] transition-[background-color,transform] duration-200";
 
   return (
-    <section aria-label="Month-end close" className="card flex flex-col gap-3 p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-[15px] font-semibold">Close {label}</span>
-        <span className="text-[13px] text-text-2">
-          <span className={`num font-semibold ${done === items.length ? "text-mint" : "text-text"}`}>
-            {done} of {items.length}
-          </span>{" "}
-          done · statements paid by {due}
+    <section aria-label="Month-end close" className="card flex flex-[1_1_360px] flex-col gap-2.5 p-[22px]">
+      <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-text-3">
+        <h2 className="m-0 text-[16px] text-text">Close {label}</h2>
+        <span className={`num ${done === items.length ? "font-semibold text-lime" : ""}`}>
+          {done} of {items.length}
         </span>
       </div>
-      <div className="grid gap-x-6 gap-y-1 md:grid-cols-2">
-        {items.map((i) => {
+      <div className="flex flex-col gap-1.5">
+        {items.map((i, n) => {
           const body: ReactNode = (
             <>
               <span
-                className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border ${
-                  i.done ? "border-mint bg-mint/15 text-mint" : i.done === null ? "border-line-strong text-text-3" : "border-amber/60 text-amber"
+                className={`mt-px grid h-5 w-5 shrink-0 place-items-center rounded-[6px] border-[1.5px] transition-colors duration-300 ${
+                  i.done ? "border-accent bg-accent text-accent-ink" : i.done === null ? "border-dashed border-line-strong text-text-3" : "border-dim"
                 }`}
                 aria-label={i.done ? "Done" : i.done === null ? "Not visible to you" : "To do"}
               >
-                {i.done ? <Icon d="M5 12l5 5L20 7" size={11} /> : i.done === null ? null : <span className="h-1.5 w-1.5 rounded-full bg-amber" />}
+                {i.done ? (
+                  <span className="pop-in grid place-items-center" style={{ animationDelay: `${0.3 + n * 0.06}s` }}>
+                    <Icon d="M5 12.5l4.5 4.5L19 7.5" size={12} />
+                  </span>
+                ) : null}
               </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[13px] group-hover:text-text">{i.label}</span>
-                <span className="text-[12px] text-text-3">
+              <span className="flex min-w-0 flex-1 flex-col text-left">
+                <span className={i.done ? "text-text-3 line-through" : "group-hover:text-text"}>{i.label}</span>
+                <span className="mt-0.5 text-[12px] text-text-3">
                   {i.detail} · {i.owner}
                 </span>
               </span>
@@ -76,16 +78,17 @@ const MonthClose = ({ fin }: { fin: { expenses: Expense[]; cash: CashSnapshot[] 
           );
           // Founder lines can point to pages the accountant can't open: show them, don't link them.
           return paths.includes(i.to) ? (
-            <Link key={i.key} to={i.to} className={`${row} hover:bg-surface-2`}>
+            <Link key={i.key} to={i.to} className={`${row} rv hover:bg-glass-2 active:scale-[0.99]`} style={rv(n)}>
               {body}
             </Link>
           ) : (
-            <div key={i.key} className={row}>
+            <div key={i.key} className={`${row} rv`} style={rv(n)}>
               {body}
             </div>
           );
         })}
       </div>
+      <span className="text-[12px] text-dim">Statements paid by {due}</span>
     </section>
   );
 };

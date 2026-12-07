@@ -7,6 +7,7 @@ import { Modal, useToast } from "@/components/ui/overlay";
 import { EmptyState, Icon, ICONS, Pill, SkeletonRows } from "@/components/ui/primitives";
 import { data, HIRING_STAGE_HELP, HIRING_STAGE_LABEL, HIRING_STAGES, RED_FLAGS, SCORECARD, type Candidate, type CandidateStatus, type Opening } from "@/data";
 import { tableDate } from "@/lib/format";
+import { rv } from "@/lib/motion";
 import { scoreVerdict, weightedScore } from "@/services/people";
 
 const DAY = 86_400_000;
@@ -134,7 +135,7 @@ export const CandidateRecord = ({ id, panel = false, onChanged, onGone }: { id: 
               }}
             />
           ) : (
-            <button type="button" className="text-left hover:text-cyan" title="Click to edit the name" onClick={() => setEditingName(true)}>
+            <button type="button" className="text-left transition-colors hover:text-lime" title="Click to edit the name" onClick={() => setEditingName(true)}>
               {c.name}
             </button>
           )
@@ -142,16 +143,16 @@ export const CandidateRecord = ({ id, panel = false, onChanged, onGone }: { id: 
         actions={
           <>
             {panel ? (
-              <Link to={`/hiring/${c.id}`} className="btn-ghost h-9 text-[12px]">
+              <Link to={`/hiring/${c.id}`} className="btn-ghost btn-sm">
                 Open full page
               </Link>
             ) : null}
             {c.status === "offer" ? (
-              <button type="button" className="btn-primary h-9" onClick={() => setHiring(true)}>
+              <button type="button" className="btn-primary btn-sm" onClick={() => setHiring(true)}>
                 Hire and start training
               </button>
             ) : next && next !== "hired" && c.status !== "rejected" ? (
-              <button type="button" className="btn-primary h-9" onClick={() => move(next)}>
+              <button type="button" className="btn-primary btn-sm" onClick={() => move(next)}>
                 Move to {HIRING_STAGE_LABEL[next].toLowerCase()} <Icon d={ICONS.arrow} size={14} />
               </button>
             ) : null}
@@ -217,14 +218,14 @@ export const CandidateRecord = ({ id, panel = false, onChanged, onGone }: { id: 
             label: "Scorecard",
             content: (
               <div className="flex flex-col gap-5">
-                <section aria-label="Scorecard" className="card flex flex-col gap-3 p-5">
-                  {SCORECARD.map((k) => (
-                    <div key={k.key} className="flex items-center justify-between gap-3 text-[13px]">
+                <section aria-label="Scorecard" className="card flex flex-col gap-2 p-[22px]">
+                  {SCORECARD.map((k, idx) => (
+                    <div key={k.key} className="rv flex items-center justify-between gap-3 rounded-[14px] bg-glass px-3 py-2 text-[13.5px]" style={rv(idx)}>
                       <span className="flex min-w-0 flex-col">
                         <span>{k.label}</span>
-                        <span className="text-[11px] text-text-3">{k.weight}% of the score</span>
+                        <span className="text-[11.5px] text-text-3">{k.weight}% of the score</span>
                       </span>
-                      <div role="radiogroup" aria-label={k.label} className="flex shrink-0 rounded-lg bg-inset p-0.5">
+                      <div role="radiogroup" aria-label={k.label} className="seg shrink-0 flex-nowrap">
                         {[1, 2, 3, 4, 5].map((n) => (
                           <button
                             key={n}
@@ -232,7 +233,7 @@ export const CandidateRecord = ({ id, panel = false, onChanged, onGone }: { id: 
                             role="radio"
                             aria-checked={c.scores[k.key] === n}
                             onClick={() => run(() => data.updateCandidate(c.id, { scores: { [k.key]: n } }))}
-                            className={`h-7 w-7 rounded-md text-[12px] ${c.scores[k.key] === n ? "bg-surface-2 text-text shadow-card" : "text-text-3 hover:text-text"}`}
+                            className={`!h-[30px] !w-[30px] !px-0 !text-[12.5px] ${c.scores[k.key] === n ? "on !bg-accent !text-accent-ink" : ""}`}
                           >
                             {n}
                           </button>
@@ -240,10 +241,10 @@ export const CandidateRecord = ({ id, panel = false, onChanged, onGone }: { id: 
                       </div>
                     </div>
                   ))}
-                  <span className="text-[12px] text-text-3">1 = weak, 5 = excellent. 70+ with no red flags is a strong candidate; the founders decide.</span>
+                  <span className="pt-1 text-[12px] text-text-3">1 = weak, 5 = excellent. 70+ with no red flags is a strong candidate; the founders decide.</span>
                 </section>
                 <section aria-label="Red flags" className="flex flex-col gap-2">
-                  <span className="text-[14px] font-semibold">Red flags</span>
+                  <h2 className="m-0 text-[15px]">Red flags</h2>
                   <div className="flex flex-wrap gap-2">
                     {RED_FLAGS.map((f) => {
                       const on = c.redFlags.includes(f);
@@ -253,7 +254,7 @@ export const CandidateRecord = ({ id, panel = false, onChanged, onGone }: { id: 
                           type="button"
                           aria-pressed={on}
                           onClick={() => run(() => data.updateCandidate(c.id, { redFlags: on ? c.redFlags.filter((x) => x !== f) : [...c.redFlags, f] }))}
-                          className={`h-8 rounded-lg border px-3 text-[12px] ${on ? "border-coral/60 bg-coral-tint text-coral" : "border-line text-text-2 hover:border-line-strong"}`}
+                          className={`h-9 rounded-full border px-3.5 text-[12.5px] font-medium transition-colors duration-200 ${on ? "border-peach/50 bg-peach/15 text-peach-2" : "border-line-strong text-text-2 hover:border-text-3 hover:text-text"}`}
                         >
                           {f}
                         </button>
@@ -268,13 +269,13 @@ export const CandidateRecord = ({ id, panel = false, onChanged, onGone }: { id: 
             id: "notes",
             label: "Notes",
             content: (
-              <div className="card flex flex-col gap-4 p-5">
+              <div className="card flex flex-col gap-4 p-[22px]">
                 <label className="flex flex-col gap-1.5">
                   <span className="field-label">Voice note link</span>
                   <input className="input" defaultValue={c.voiceNoteUrl ?? ""} key={`v-${c.id}`} placeholder="WhatsApp or Drive link" onBlur={(e) => e.target.value !== (c.voiceNoteUrl ?? "") && run(() => data.updateCandidate(c.id, { voiceNoteUrl: e.target.value || null }))} />
                 </label>
                 {c.voiceNoteUrl ? (
-                  <a href={c.voiceNoteUrl} target="_blank" rel="noreferrer" className="self-start text-[12px] text-cyan hover:underline">
+                  <a href={c.voiceNoteUrl} target="_blank" rel="noreferrer" className="self-start text-[12px] text-lime hover:underline">
                     Listen to the voice note ↗
                   </a>
                 ) : null}

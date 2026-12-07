@@ -3,7 +3,8 @@ import { Link, Route, Routes, useSearchParams } from "react-router-dom";
 import { useUser } from "@/auth/AuthContext";
 import { usePageChrome } from "@/components/shell/PageChrome";
 import { Modal, useToast } from "@/components/ui/overlay";
-import { EmptyState, SkeletonRows } from "@/components/ui/primitives";
+import { EmptyState, KpiCard, SkeletonRows } from "@/components/ui/primitives";
+import { rv } from "@/lib/motion";
 import { CATEGORY_COLOR, CELL_STEP_HOURS, TIME_CATEGORIES } from "@/config/time";
 import { data, type MyWeek, type ReportGroup, type TimeEntryView, type TimeLink, type TimeReport, type TimeReportRow, type Timesheet } from "@/data";
 import { DataTable, type Column } from "@/components/DataTable";
@@ -12,7 +13,9 @@ import { shiftWeek } from "@/services/time";
 
 const h1 = (h: number) => (h ? h.toFixed(1) : "—");
 const catColor = (c: string) => `var(--${CATEGORY_COLOR[c] ?? "text-2"})`;
-const STATUS_TONE: Record<Timesheet["status"], string> = { draft: "var(--text-3)", submitted: "var(--amber)", approved: "var(--mint)" };
+const STATUS_TONE: Record<Timesheet["status"], string> = { draft: "var(--text-3)", submitted: "var(--gold)", approved: "var(--lime)" };
+/** The big timer panel (the mockup's clock card). */
+const TIMER_BG = { background: "linear-gradient(150deg,var(--glass-2),var(--glass))" };
 const STATUS_LABEL: Record<Timesheet["status"], string> = { draft: "Draft · not submitted", submitted: "Waiting for approval", approved: "Approved" };
 
 /** Fix an entry: wrong day, wrong hours, wrong category or a missing note. Locked weeks can't be edited. */
@@ -271,7 +274,7 @@ const Cell = ({ value, disabled, onSave, label }: { value: number; disabled: boo
   return (
     <input
       aria-label={label}
-      className="h-8 w-full border border-line bg-transparent text-center font-mono text-[12px] text-text placeholder:text-text-3 focus:border-line-strong focus:outline-none disabled:text-text-2"
+      className="h-9 w-full rounded-[10px] border border-line-soft bg-glass text-center text-[13px] tabular-nums text-text transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-text-3 hover:bg-glass-2 focus:border-lime/50 focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--lime)_12%,transparent)] focus:outline-none disabled:bg-transparent disabled:text-text-2"
       inputMode="decimal"
       placeholder="—"
       disabled={disabled}
@@ -295,17 +298,22 @@ const TimerCard = ({ timer, onChange }: { timer: NonNullable<MyWeek["timer"]>; o
     return () => window.clearInterval(t);
   }, []);
   return (
-    <section aria-label="Running timer" className="flex flex-wrap items-center gap-4 border bg-surface px-[18px] py-3.5" style={{ borderColor: "var(--cyan-line)" }}>
-      <span className="h-2.5 w-2.5" style={{ background: "var(--mint)" }} />
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate text-[14px]">{timer.label}</span>
-        <span className="text-[12px] font-medium text-text-3">{timer.sub}</span>
+    <section aria-label="Running timer" className="card flex flex-wrap items-center gap-4 border-lime/30 p-[22px]" style={TIMER_BG}>
+      <div className="flex min-w-0 flex-col">
+        <span className="flex items-center gap-2 text-[12.5px] text-text-3">
+          <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-lime" aria-hidden="true" />
+          <span className="truncate">
+            {timer.label} · {timer.sub}
+          </span>
+        </span>
+        <span className="num font-display text-[44px] font-medium leading-[1.05] tracking-[-0.03em] text-lime sm:text-[52px]" aria-live="off">
+          {clock(tick - new Date(timer.startedAt).getTime())}
+        </span>
       </div>
-      <span className="num ml-auto font-mono text-[26px]">{clock(tick - new Date(timer.startedAt).getTime())}</span>
+      <span className="flex-1" />
       <button
         type="button"
-        className="btn h-10 px-4 text-[11px] tracking-[0.22em]"
-        style={{ background: "var(--coral)", borderColor: "var(--coral)", color: "var(--bg-deep)" }}
+        className="btn-danger"
         onClick={async () => {
           try {
             await data.stopRunningTimer();
@@ -317,9 +325,9 @@ const TimerCard = ({ timer, onChange }: { timer: NonNullable<MyWeek["timer"]>; o
           }
         }}
       >
-        Stop
+        Stop timer
       </button>
-      <button type="button" className="btn-outline h-10 px-4 text-[11px] tracking-[0.22em]" onClick={() => setSwitching(true)}>
+      <button type="button" className="btn-outline" onClick={() => setSwitching(true)}>
         Switch task
       </button>
       <StartTimerModal open={switching} onClose={() => setSwitching(false)} onStarted={onChange} />
@@ -392,14 +400,15 @@ const MyWeekPage = () => {
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-2">
-          <span className="label-caps">{w.weekLabel}</span>
-          <h1 className="page-title m-0">{mine ? "My time" : `${w.name}'s time`}</h1>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3.5 p-1">
+        <div className="flex flex-col">
+          <span className="text-[13px] text-text-3">{w.weekLabel}</span>
+          <h1 className="page-title m-0 mt-1.5">{mine ? "My time" : `${w.name}'s time`}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <span className="flex-1" />
+        <div className="flex flex-wrap items-center gap-2.5 text-[13px]">
           {w.people ? (
-            <select className="input h-[34px] w-auto" aria-label="Person" value={w.userId} onChange={(e) => go({ user: e.target.value === user.id ? null : e.target.value })}>
+            <select className="input h-[42px] w-auto rounded-full px-4" aria-label="Person" value={w.userId} onChange={(e) => go({ user: e.target.value === user.id ? null : e.target.value })}>
               {w.people.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -407,15 +416,17 @@ const MyWeekPage = () => {
               ))}
             </select>
           ) : null}
-          <button type="button" className="btn-outline h-[34px] px-3" onClick={() => go({ week: shiftWeek(w.week, -1) })} aria-label="Previous week">
-            ←
-          </button>
-          <button type="button" className="btn-outline h-[34px] px-3" onClick={() => go({ week: null })}>
-            This week
-          </button>
-          <button type="button" className="btn-outline h-[34px] px-3" onClick={() => go({ week: shiftWeek(w.week, 1) })} aria-label="Next week">
-            →
-          </button>
+          <div className="seg" role="group" aria-label="Week">
+            <button type="button" onClick={() => go({ week: shiftWeek(w.week, -1) })} aria-label="Previous week">
+              ←
+            </button>
+            <button type="button" className={week ? "" : "on"} onClick={() => go({ week: null })}>
+              This week
+            </button>
+            <button type="button" onClick={() => go({ week: shiftWeek(w.week, 1) })} aria-label="Next week">
+              →
+            </button>
+          </div>
         </div>
       </div>
 
@@ -423,10 +434,13 @@ const MyWeekPage = () => {
         w.timer ? (
           <TimerCard timer={w.timer} onChange={load} />
         ) : (
-          <section aria-label="Timer" className="flex items-center gap-4 border border-line rounded-lg bg-surface px-[18px] py-3.5">
-            <span className="h-2.5 w-2.5 bg-line-strong" />
-            <span className="text-[14px] text-text-2">No timer running.</span>
-            <button type="button" className="btn-outline ml-auto h-10 px-4 text-[11px] tracking-[0.22em]" onClick={() => setStarting(true)}>
+          <section aria-label="Timer" className="card flex flex-wrap items-center gap-4 p-[22px]" style={TIMER_BG}>
+            <div className="flex flex-col">
+              <span className="text-[12.5px] text-text-3">No timer running.</span>
+              <span className="num font-display text-[44px] font-medium leading-[1.05] tracking-[-0.03em] text-text-2 sm:text-[52px]">00:00:00</span>
+            </div>
+            <span className="flex-1" />
+            <button type="button" className="btn-primary" onClick={() => setStarting(true)}>
               Start timer
             </button>
           </section>
@@ -435,22 +449,20 @@ const MyWeekPage = () => {
       <StartTimerModal open={starting} onClose={() => setStarting(false)} onStarted={load} />
 
       {user.role === "admin" && pending.length ? (
-        <section aria-label="Waiting for approval" className="flex flex-col border border-line">
-          <div className="border-b border-line px-4 py-2.5">
-            <span className="label-caps">Waiting for approval · {pending.length}</span>
-          </div>
-          {pending.map((p) => (
-            <div key={p.id} className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-2.5 text-[13px] last:border-b-0">
-              <span>{p.name}</span>
-              <span className="font-mono text-text-2">{p.week}</span>
-              <span className="font-mono">{p.hours.toFixed(1)} h</span>
-              <button type="button" className="btn-ghost ml-auto h-8 text-[12px]" onClick={() => go({ user: p.userId === user.id ? null : p.userId, week: p.week })}>
+        <section aria-label="Waiting for approval" className="card flex flex-col gap-1.5 border-gold/30 p-[22px]">
+          <h2 className="m-0 pb-1 text-[16px]">Waiting for approval · {pending.length}</h2>
+          {pending.map((p, i) => (
+            <div key={p.id} style={rv(i)} className="rv flex flex-wrap items-center gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[13px]">
+              <span className="font-medium">{p.name}</span>
+              <span className="text-text-3">{p.week}</span>
+              <span className="tabular-nums">{p.hours.toFixed(1)} h</span>
+              <button type="button" className="btn-ghost ml-auto" onClick={() => go({ user: p.userId === user.id ? null : p.userId, week: p.week })}>
                 Open
               </button>
               {p.userId !== user.id ? (
                 <button
                   type="button"
-                  className="btn-outline h-8 text-[12px]"
+                  className="btn-outline btn-sm"
                   onClick={() => act(async () => {
                     const r = await data.approveWeek(p.userId, p.week);
                     if (r.invoiceItems) toast(`${r.invoiceItems} Stripe invoice item${r.invoiceItems > 1 ? "s" : ""} added for billable time`, "good");
@@ -466,27 +478,26 @@ const MyWeekPage = () => {
         </section>
       ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_300px]">
-        <section aria-label="Timesheet" className="overflow-x-auto border border-line rounded-lg bg-surface">
+      <div className="grid gap-[18px] xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
+        <section aria-label="Timesheet" className="card overflow-x-auto px-3.5 py-2.5">
           <div className="min-w-[720px]">
-            <div className="grid grid-cols-[1.7fr_repeat(7,50px)_60px] gap-1.5 border-b border-line px-3.5 py-3 text-[10px] tracking-[0.2em] text-label bg-surface-2">
-              <span>Task or client</span>
+            <div className="grid grid-cols-[1.7fr_repeat(7,54px)_60px] gap-1.5 px-1.5 py-3 text-[12px] font-medium text-text-3">
+              <span />
               {w.days.map((d) => (
-                <span key={d.date} className="text-center" title={d.date}>
-                  {d.label.split(" ")[0]}
-                  <span className="block text-text-3">{d.label.split(" ")[1]}</span>
+                <span key={d.date} className="text-center uppercase" title={d.date}>
+                  {d.label.split(" ")[0]} {d.label.split(" ")[1]}
                 </span>
               ))}
               <span className="text-right">TOTAL</span>
             </div>
             {w.rows.length ? (
-              w.rows.map((r) => (
-                <div key={r.key} className="grid min-h-12 grid-cols-[1.7fr_repeat(7,50px)_60px] items-center gap-1.5 border-b border-line-soft px-3.5 py-1.5 text-[13px]">
+              w.rows.map((r, i) => (
+                <div key={r.key} style={rv(Math.min(i, 10))} className="rv grid min-h-12 grid-cols-[1.7fr_repeat(7,54px)_60px] items-center gap-1.5 border-t border-line-soft px-1.5 py-1.5 text-[13px] transition-colors hover:bg-glass">
                   <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="truncate" title={r.sub}>
-                      {r.link?.type === "task" ? <Link to={`/tasks/${r.link.id}`} className="text-text hover:text-cyan">{r.label}</Link> : r.label}
+                    <span className="truncate font-medium" title={r.sub}>
+                      {r.link?.type === "task" ? <Link to={`/tasks/${r.link.id}`} className="text-text transition-colors hover:text-lime">{r.label}</Link> : r.label}
                     </span>
-                    <span className="text-[12px] font-medium " style={{ color: catColor(r.category) }}>
+                    <span className="text-[11.5px] font-medium" style={{ color: catColor(r.category) }}>
                       {r.category}
                       {r.link && r.link.type !== "task" ? (r.billable ? " · BILLABLE" : " · NON-BILLABLE") : ""}
                     </span>
@@ -505,36 +516,34 @@ const MyWeekPage = () => {
                       }
                     />
                   ))}
-                  <span className="text-right font-mono">{h1(r.total)}</span>
+                  <span className="text-right font-semibold tabular-nums">{h1(r.total)}</span>
                 </div>
               ))
             ) : (
-              <p className="m-0 px-3.5 py-6 text-[13px] text-text-3">No time this week yet. Start a timer or add a manual entry.</p>
+              <p className="m-0 border-t border-line-soft px-1.5 py-6 text-[13px] text-text-3">No time this week yet. Start a timer or add a manual entry.</p>
             )}
-            <div className="grid h-11 grid-cols-[1.7fr_repeat(7,50px)_60px] items-center gap-1.5 px-3.5 text-[13px]">
-              <span className="text-[12px] font-medium text-label">Day total</span>
+            <div className="grid h-12 grid-cols-[1.7fr_repeat(7,54px)_60px] items-center gap-1.5 border-t border-line px-1.5 text-[13px]">
+              <span className="font-medium">Day total</span>
               {w.dayTotals.map((d, i) => (
-                <span key={i} className="text-center font-mono text-[12px] text-text-2">
+                <span key={i} className="text-center tabular-nums text-text-2">
                   {h1(d)}
                 </span>
               ))}
-              <span className="text-right font-mono" style={{ color: "var(--mint)" }}>
-                {w.total.toFixed(1)}
-              </span>
+              <span className="text-right font-bold tabular-nums text-lime">{w.total.toFixed(1)}</span>
             </div>
-            <div className="flex flex-wrap items-center gap-3 border-t border-line px-3.5 py-2.5">
-              <button type="button" disabled={!w.canEdit} className="h-8 border border-dashed border-line-strong px-3 text-[12px] text-text-2 hover:text-text disabled:opacity-50" onClick={() => setAdding(true)}>
+            <div className="flex flex-wrap items-center gap-4 border-t border-line-soft px-1.5 py-2.5">
+              <button type="button" disabled={!w.canEdit} className="btn-ghost disabled:opacity-45" onClick={() => setAdding(true)}>
                 + Add row or manual entry
               </button>
-              <button type="button" className="btn-ghost h-8 text-[12px]" onClick={() => setShowEntries((x) => !x)}>
+              <button type="button" className="btn-ghost text-text-2" onClick={() => setShowEntries((x) => !x)}>
                 {showEntries ? "Hide entries" : `Entries · ${entries.length}`}
               </button>
             </div>
             {showEntries ? (
-              <div className="border-t border-line">
+              <div className="fade-up flex flex-col gap-1.5 border-t border-line-soft px-1.5 py-2.5">
                 {entries.map((e) => (
-                  <div key={e.id} className="flex items-center gap-3 border-b border-line-soft px-3.5 py-2 text-[12px] last:border-b-0">
-                    <span className="w-24 font-mono text-text-2">{e.date}</span>
+                  <div key={e.id} className="flex items-center gap-3 rounded-[14px] bg-glass px-3 py-2 text-[12.5px] transition-colors hover:bg-glass-2">
+                    <span className="w-24 tabular-nums text-text-2">{e.date}</span>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate">{e.label}</span>
                       {e.note ? <span className="truncate text-[11px] text-text-3">{e.note}</span> : null}
@@ -544,11 +553,11 @@ const MyWeekPage = () => {
                       {e.billable ? " · billable" : ""}
                     </span>
                     <span className="text-text-3">{e.source === "timer" ? "Timer" : "Manual"}</span>
-                    <span className="w-16 text-right font-mono">{(e.minutes / 60).toFixed(2)} h</span>
-                    <button type="button" disabled={e.locked || !w.canEdit} className="btn-ghost h-7 text-[12px] disabled:opacity-40" onClick={() => setEditingEntry(e)}>
+                    <span className="w-16 text-right tabular-nums">{(e.minutes / 60).toFixed(2)} h</span>
+                    <button type="button" disabled={e.locked || !w.canEdit} className="btn-ghost text-[12.5px] disabled:opacity-40" onClick={() => setEditingEntry(e)}>
                       Edit
                     </button>
-                    <button type="button" disabled={e.locked || !w.canEdit} className="btn-ghost h-7 text-[12px] disabled:opacity-40" onClick={() => act(() => data.deleteManualEntry(e.id), "Entry removed")}>
+                    <button type="button" disabled={e.locked || !w.canEdit} className="btn-ghost text-[12.5px] text-peach-2 disabled:opacity-40" onClick={() => act(() => data.deleteManualEntry(e.id), "Entry removed")}>
                       Remove
                     </button>
                   </div>
@@ -559,70 +568,72 @@ const MyWeekPage = () => {
         </section>
 
         <aside className="flex flex-col gap-3.5">
-          <section aria-label="Week against capacity" className="flex flex-col gap-3 border border-line rounded-lg bg-surface px-[18px] py-4">
+          <section aria-label="Week against capacity" className="card flex flex-col gap-3 p-[22px]">
             <div className="flex items-baseline justify-between">
-              <span className="label-caps">This week</span>
-              <span className="num font-mono text-[24px]">
+              <h2 className="m-0 text-[16px]">This week</h2>
+              <span className="num font-display text-[24px] font-medium tracking-[-0.02em]">
                 {w.total.toFixed(1)} {capacity !== null ? <span className="text-[14px] text-text-3">/ {capacity} h</span> : null}
               </span>
             </div>
             {w.split.map((s) => (
               <div key={s.key} className="flex flex-col gap-1.5">
-                <div className="flex justify-between text-[12px]">
-                  <span className="text-text-2">
-                    {s.label} · target {s.target} h
+                <div className="flex justify-between text-[13px]">
+                  <span>
+                    {s.label} <span className="text-text-3">· target {s.target} h</span>
                   </span>
-                  <span className="font-mono">{s.hours.toFixed(1)}</span>
+                  <span className="font-semibold tabular-nums">{s.hours.toFixed(1)}</span>
                 </div>
-                <div className="h-[3px] bg-line">
-                  <div className="h-[3px]" style={{ width: `${s.target ? Math.min(100, Math.round((s.hours / s.target) * 100)) : 0}%`, background: catColor(s.label.split(" ")[0]) }} />
+                <div className="track h-1.5">
+                  <div className="fill" style={{ width: `${s.target ? Math.min(100, Math.round((s.hours / s.target) * 100)) : 0}%`, background: catColor(s.label.split(" ")[0]) }} />
                 </div>
               </div>
             ))}
-            {!w.split.length ? <span className="text-[12px] text-text-3">No availability set yet (Tasks › Workload).</span> : null}
+            {!w.split.length ? <span className="text-[12.5px] text-text-3">No availability set yet (Tasks › Workload).</span> : null}
           </section>
 
-          <section aria-label="Estimates" className="flex flex-col gap-2 border border-line px-[18px] py-4 text-[13px]">
-            <span className="label-caps">Estimates vs actual</span>
+          <section aria-label="Estimates" className="card flex flex-col gap-2 p-[22px] text-[13px]">
+            <h2 className="m-0 pb-1 text-[16px]">Estimates vs actual</h2>
             <div className="flex justify-between">
-              <span className="text-text-2">Tasks finished</span>
-              <span className="font-mono">{est.tasks}</span>
+              <span className="text-text-3">Tasks finished</span>
+              <span className="font-semibold tabular-nums">{est.tasks}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-text-2">Estimated</span>
-              <span className="font-mono">{est.estimatedHours.toFixed(1)} h</span>
+              <span className="text-text-3">Estimated</span>
+              <span className="font-semibold tabular-nums">{est.estimatedHours.toFixed(1)} h</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-text-2">Actual</span>
-              <span className="font-mono" style={{ color: est.ratio !== null && est.ratio > 1.1 ? "var(--amber)" : "var(--mint)" }}>
+              <span className="text-text-3">Actual</span>
+              <span className="font-semibold tabular-nums" style={{ color: est.ratio !== null && est.ratio > 1.1 ? "var(--gold)" : "var(--lime)" }}>
                 {est.actualHours.toFixed(1)} h{est.ratio !== null ? ` · ${est.ratio}×` : ""}
               </span>
             </div>
             <span className="text-[12px] text-text-3">The AI planner uses this ratio for your future estimates.</span>
           </section>
 
-          <div className="flex items-center justify-between text-[12px]">
-            <span className="label-caps">Timesheet</span>
-            <span className="font-medium" style={{ color: STATUS_TONE[ts.status] }}>
-              {STATUS_LABEL[ts.status]}
-            </span>
+          <section aria-label="Timesheet status" className="card flex flex-col gap-3 p-[22px]">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <h2 className="m-0 text-[16px]">Timesheet</h2>
+              <span className="text-[12.5px] font-medium" style={{ color: STATUS_TONE[ts.status] }}>
+                {STATUS_LABEL[ts.status]}
+              </span>
+            </div>
+            {ts.status === "draft" && mine ? (
+              <button type="button" className="btn-light btn-sm" onClick={() => act(() => data.submitWeek(w.week), "Week submitted for approval")}>
+                Submit week <span aria-hidden>→</span>
+              </button>
+            ) : null}
           </div>
-          {ts.comment && ts.status === "draft" ? <p className="m-0 border border-amber-line px-3 py-2 text-[12px] text-amber">Reopened: {ts.comment}</p> : null}
-          {ts.status === "draft" && mine ? (
-            <button type="button" className="btn-primary h-[46px] justify-between px-4 text-[11px] tracking-[0.22em]" onClick={() => act(() => data.submitWeek(w.week), "Week submitted for approval")}>
-              <span>Submit week</span>
-              <span aria-hidden>→</span>
-            </button>
-          ) : null}
+          {ts.comment && ts.status === "draft" ? <p className="m-0 rounded-[14px] border border-gold/30 bg-gold/10 px-3 py-2 text-[12.5px] text-gold">Reopened: {ts.comment}</p> : null}
           {ts.status !== "draft" ? (
-            <span className="text-[12px] text-text-3">
+            <span className="text-[12.5px] text-text-3">
               {ts.status === "submitted" ? "Submitted: the week is locked until an admin approves or reopens it." : "Approved and locked. Billable hours went to the client's next invoice."}
             </span>
           ) : null}
           {user.role === "admin" && ts.status === "submitted" && w.userId !== user.id ? (
             <button
               type="button"
-              className="btn-outline h-10"
+              className="btn-outline btn-sm self-start"
               onClick={() => act(async () => {
                 const r = await data.approveWeek(w.userId, w.week);
                 if (r.invoiceItems) toast(`${r.invoiceItems} Stripe invoice item${r.invoiceItems > 1 ? "s" : ""} added`, "good");
@@ -634,13 +645,14 @@ const MyWeekPage = () => {
           {user.role === "admin" && ts.status !== "draft" ? (
             <button
               type="button"
-              className="btn-ghost h-9 text-[12px]"
+              className="btn-ghost self-start"
               onClick={() => setReopening(true)}
             >
               Reopen week
             </button>
           ) : null}
-          <span className="text-[12px] text-text-3">You enter your own time. No activity, screen or idle tracking.</span>
+          </section>
+          <span className="px-1 text-[12px] text-text-3">You enter your own time. No activity, screen or idle tracking.</span>
         </aside>
       </div>
       <ManualEntryModal open={adding} onClose={() => setAdding(false)} week={w} userId={w.userId} onSaved={load} />
@@ -650,7 +662,7 @@ const MyWeekPage = () => {
   );
 };
 
-const STATUS_COLOR: Record<string, string> = { HEALTHY: "var(--mint)", OK: "var(--cyan)", SALES: "var(--text-3)", INTERNAL: "var(--text-3)" };
+const STATUS_COLOR: Record<string, string> = { HEALTHY: "var(--lime)", OK: "var(--blue)", SALES: "var(--text-3)", INTERNAL: "var(--text-3)" };
 const money = (minor: number | null, c: "USD" | "EUR" | null) => (minor === null || !c ? "—" : `${minor < 0 ? "−" : ""}${c === "USD" ? "$" : "€"}${Math.round(Math.abs(minor) / 100).toLocaleString("en-US")}`);
 const monthLabel = (m: string) => new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-01T00:00:00Z`));
 const lastMonths = (n: number) => {
@@ -686,52 +698,49 @@ const ReportsPage = () => {
 
   if (error) return <EmptyState title={error} />;
   if (!r) return <SkeletonRows rows={8} />;
-  const KPI_TONE: Record<string, string> = { hours: "var(--text)", client: "var(--cyan)", billable: "var(--text-3)", estimates: "var(--amber)" };
+  const KPI_TONE: Record<string, "text" | "cyan" | "amber"> = { hours: "text", client: "cyan", billable: "text", estimates: "amber" };
   const maxWeek = Math.max(r.weekendTarget * 1.25, ...r.weekend.map((x) => x.hours));
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-2">
-          <Link to="/time" className="label-caps hover:text-text">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3.5 p-1">
+        <div className="flex flex-col">
+          <Link to="/time" className="text-[13px] text-text-3 transition-colors hover:text-text">
             ← My time
           </Link>
-          <h1 className="page-title m-0">Time reports</h1>
+          <h1 className="page-title m-0 mt-1.5">Time reports</h1>
         </div>
-        <div className="flex flex-wrap gap-2 text-[13px]">
-          {(
-            [
-              ["client", "By client and project"],
-              ["person", "By person"],
-              ["category", "By category"],
-            ] as const
-          ).map(([g, label]) => (
-            <button key={g} type="button" className={`${group === g ? "btn-primary" : "btn-outline"} h-[34px] px-3`} aria-pressed={group === g} onClick={() => setGroup(g)}>
-              {label}
-            </button>
-          ))}
-          <select className="input h-[34px] w-auto" aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>
+        <span className="flex-1" />
+        <div className="flex flex-wrap items-center gap-2.5 text-[13px]">
+          <div className="seg" role="group" aria-label="Group by">
+            {(
+              [
+                ["client", "By client and project"],
+                ["person", "By person"],
+                ["category", "By category"],
+              ] as const
+            ).map(([g, label]) => (
+              <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(g)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <select className="input h-[42px] w-auto rounded-full px-4" aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>
             {months.map((m) => (
               <option key={m} value={m}>
                 {monthLabel(m)}
               </option>
             ))}
           </select>
-          <button type="button" className="btn-outline h-[34px] px-3" onClick={exportCsv}>
+          <button type="button" className="btn-outline btn-sm" onClick={exportCsv}>
             Export CSV
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5">
         {r.kpis.map((k) => (
-          <div key={k.key} className="flex flex-col gap-1.5 border border-line rounded-lg bg-surface p-4">
-            <span className="text-[12px] text-text-3">{k.label.charAt(0) + k.label.slice(1).toLowerCase()}</span>
-            <span className="num text-[28px] font-light" style={{ color: KPI_TONE[k.key] }}>
-              {k.value}
-            </span>
-            <span className="text-[11px] text-text-3">{k.note}</span>
-          </div>
+          <KpiCard key={k.key} title={k.label.charAt(0) + k.label.slice(1).toLowerCase()} value={k.value} caption={k.note} tone={KPI_TONE[k.key] ?? "text"} />
         ))}
       </div>
 
@@ -761,10 +770,10 @@ const ReportsPage = () => {
               ),
             },
             { key: "type", header: "Type", width: "100px", hideable: true, sortValue: (x) => x.type, render: (x) => <span className="text-[12px] capitalize text-text-2">{x.type}</span> },
-            { key: "hours", header: "Hours", width: "70px", align: "right", sortValue: (x) => x.hours, render: (x) => <span className="font-mono">{x.hours.toFixed(1)}</span> },
+            { key: "hours", header: "Hours", width: "70px", align: "right", sortValue: (x) => x.hours, render: (x) => <span className="font-semibold tabular-nums">{x.hours.toFixed(1)}</span> },
             ...(r.money && group === "client"
               ? ([
-                  { key: "revenue", header: "Revenue", width: "110px", align: "right", hideable: true, sortValue: (x) => x.revenueMinor ?? null, render: (x) => <span className="font-mono text-text-2">{money(x.revenueMinor, x.currency)}</span> },
+                  { key: "revenue", header: "Revenue", width: "110px", align: "right", hideable: true, sortValue: (x) => x.revenueMinor ?? null, render: (x) => <span className="tabular-nums text-text-2">{money(x.revenueMinor, x.currency)}</span> },
                   {
                     key: "perHour",
                     header: "Per hour",
@@ -773,7 +782,7 @@ const ReportsPage = () => {
                     hideable: true,
                     sortValue: (x) => x.perHourMinor ?? null,
                     render: (x) => (
-                      <span className="font-mono" style={{ color: x.status ? STATUS_COLOR[x.status] : "var(--text-2)" }}>
+                      <span className="tabular-nums" style={{ color: x.status ? STATUS_COLOR[x.status] : "var(--text-2)" }}>
                         {money(x.perHourMinor, x.currency)}
                       </span>
                     ),
@@ -781,7 +790,7 @@ const ReportsPage = () => {
                 ] satisfies Column<TimeReportRow>[])
               : []),
             ...(group === "person" && r.money
-              ? ([{ key: "cost", header: "Cost", width: "110px", align: "right", hideable: true, render: (x) => <span className="font-mono text-text-2">{money(x.marginMinor === null ? null : -x.marginMinor, x.currency)}</span> }] satisfies Column<TimeReportRow>[])
+              ? ([{ key: "cost", header: "Cost", width: "110px", align: "right", hideable: true, render: (x) => <span className="tabular-nums text-text-2">{money(x.marginMinor === null ? null : -x.marginMinor, x.currency)}</span> }] satisfies Column<TimeReportRow>[])
               : []),
             ...(group === "client"
               ? ([
@@ -799,43 +808,43 @@ const ReportsPage = () => {
                   },
                 ] satisfies Column<TimeReportRow>[])
               : group === "category"
-                ? ([{ key: "share", header: "Share", width: "90px", align: "right", sortValue: (x) => x.hours, render: (x) => <span className="font-mono text-text-2">{r.totalHours ? Math.round((x.hours / r.totalHours) * 100) : 0}%</span> }] satisfies Column<TimeReportRow>[])
+                ? ([{ key: "share", header: "Share", width: "90px", align: "right", sortValue: (x) => x.hours, render: (x) => <span className="tabular-nums text-text-2">{r.totalHours ? Math.round((x.hours / r.totalHours) * 100) : 0}%</span> }] satisfies Column<TimeReportRow>[])
                 : []),
           ]}
         />
 
         <div className="flex flex-col gap-3.5">
-          <section aria-label="Hours by week" className="flex flex-col gap-3 border border-line rounded-lg bg-surface px-[18px] py-4">
-            <span className="label-caps">Rinor · weekend hours vs {r.weekendTarget} h</span>
+          <section aria-label="Hours by week" className="card flex flex-col gap-3 p-[22px]">
+            <h2 className="m-0 text-[16px]">Rinor · weekend hours vs {r.weekendTarget} h</h2>
             <div className="relative flex h-[120px] items-end gap-3.5 border-b border-line">
-              <div className="absolute left-0 right-0 border-t border-dashed" style={{ bottom: `${(r.weekendTarget / maxWeek) * 100}%`, borderColor: "var(--lavender)" }} />
-              {r.weekend.map((x) => (
+              <div className="absolute left-0 right-0 border-t border-dashed" style={{ bottom: `${(r.weekendTarget / maxWeek) * 100}%`, borderColor: "var(--lilac)" }} />
+              {r.weekend.map((x, i) => (
                 <div key={x.week} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                  <span className="font-mono text-[11px] text-text-2">{x.hours} h</span>
-                  <div className="w-full" style={{ height: `${(x.hours / maxWeek) * 100}%`, background: x.hours > r.weekendTarget ? "var(--coral)" : "var(--lavender)" }} />
+                  <span className="text-[11.5px] tabular-nums text-text-2">{x.hours} h</span>
+                  <div className="rv w-full rounded-t-[8px]" style={{ height: `${(x.hours / maxWeek) * 100}%`, background: x.hours > r.weekendTarget ? "var(--peach)" : "var(--lilac)", ...rv(i + 2) }} />
                 </div>
               ))}
             </div>
-            <div className="flex justify-around text-[11px] text-text-3">
+            <div className="flex justify-around text-[11.5px] text-text-3">
               {r.weekend.map((x) => (
                 <span key={x.week}>{x.label}</span>
               ))}
             </div>
-            <span className="text-[12px] text-text-2">Feeds the profit-split rule for buying back Rinor's time.</span>
+            <span className="text-[12.5px] text-text-3">Feeds the profit-split rule for buying back Rinor's time.</span>
           </section>
 
-          <section aria-label="Estimate accuracy" className="flex flex-col gap-2 border border-line px-[18px] py-4 text-[13px]">
-            <span className="label-caps">Estimate accuracy · actual ÷ estimate</span>
+          <section aria-label="Estimate accuracy" className="card flex flex-col gap-2 p-[22px] text-[13px]">
+            <h2 className="m-0 pb-1 text-[16px]">Estimate accuracy · actual ÷ estimate</h2>
             {r.accuracy.map((a) => (
               <div key={a.category} className="flex justify-between">
                 <span className="text-text-2">{a.category}</span>
-                <span className="font-mono" style={{ color: a.ratio !== null && a.ratio > 1.2 ? "var(--amber)" : "var(--mint)" }}>
+                <span className="font-semibold tabular-nums" style={{ color: a.ratio !== null && a.ratio > 1.2 ? "var(--gold)" : "var(--lime)" }}>
                   {a.ratio !== null ? `${a.ratio.toFixed(1)}×` : "—"}
                 </span>
               </div>
             ))}
             {!r.accuracy.length ? <span className="text-text-3">No finished, estimated tasks with time yet.</span> : null}
-            <span className="text-[12px] text-text-3">The AI planner and the scheduler use each person's ratio as their buffer.</span>
+            <span className="text-[12.5px] text-text-3">The AI planner and the scheduler use each person's ratio as their buffer.</span>
           </section>
         </div>
       </div>
@@ -845,7 +854,7 @@ const ReportsPage = () => {
 
 const RequireReports = () => {
   const user = useUser();
-  if (user.role !== "admin" && user.role !== "implementer") return <EmptyState title="Time reports are for admins (and hours only for the implementer)." action={<Link to="/time" className="btn-outline h-9">My time</Link>} />;
+  if (user.role !== "admin" && user.role !== "implementer") return <EmptyState title="Time reports are for admins (and hours only for the implementer)." action={<Link to="/time" className="btn-outline btn-sm">My time</Link>} />;
   return <ReportsPage />;
 };
 

@@ -41,23 +41,23 @@ export const Modal = ({
   if (!open) return null;
   return (
     // Scrolls when the dialog is taller than the window (short screens), so every button stays reachable.
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-bg-deep/80 px-4 py-[min(6rem,8vh)]" onMouseDown={onClose}>
+    <div className="overlay-in fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto px-4 py-[min(6rem,8vh)] backdrop-blur-[6px]" style={{ background: "var(--scrim)" }} onMouseDown={onClose}>
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full shrink-0 border border-line-strong rounded-lg bg-surface shadow-card"
+        className="modal-in pop-surface w-full shrink-0 rounded-[24px] border border-line-strong"
         style={{ maxWidth: width }}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex h-14 items-center justify-between border-b border-line px-5">
-          <span className="label-caps">{title}</span>
-          <button type="button" onClick={onClose} aria-label="Close" className="text-text-2 hover:text-text">
-            <Icon d={ICONS.close} />
+        <div className="flex items-center justify-between gap-4 px-6 pb-1 pt-6">
+          <h2 className="m-0 text-[20px]">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-text-2 transition-colors hover:bg-glass-2 hover:text-text">
+            <Icon d={ICONS.close} size={17} />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="px-6 pb-6 pt-4">{children}</div>
       </div>
     </div>
   );
@@ -81,22 +81,22 @@ export const Drawer = ({
   const ref = useOverlayFocus(open, onClose);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 bg-bg-deep/60" onMouseDown={onClose}>
+    <div className="overlay-in fixed inset-0 z-[85]" style={{ background: "color-mix(in srgb, var(--scrim) 60%, transparent)" }} onMouseDown={onClose}>
       <div
         ref={ref}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="absolute bottom-0 right-0 top-0 flex w-full flex-col border-l border-line-strong bg-surface"
+        className="drawer-in pop-surface absolute bottom-3 right-3 top-3 flex w-[calc(100%-24px)] flex-col overflow-hidden rounded-2xl border border-line-strong"
         style={{ maxWidth: width }}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <div className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line px-5">
-          <span className="label-caps">{title}</span>
-          <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-[22px] pb-4 pt-[22px]">
+          <h2 className="m-0 min-w-0 truncate text-[20px]">{title}</h2>
+          <div className="flex items-center gap-3">
             {headerAction}
-            <button type="button" onClick={onClose} aria-label="Close" className="text-text-2 hover:text-text">
-              <Icon d={ICONS.close} />
+            <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full text-text-2 transition-colors hover:bg-glass-2 hover:text-text">
+              <Icon d={ICONS.close} size={17} />
             </button>
           </div>
         </div>
@@ -135,14 +135,14 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed bottom-20 right-4 z-[60] flex flex-col gap-2 lg:bottom-6 lg:right-6" aria-live="polite">
+      <div className="pointer-events-none fixed bottom-24 left-1/2 z-[95] flex -translate-x-1/2 flex-col items-center gap-2 lg:bottom-6" aria-live="polite">
         {toasts.map((t) => (
           <Toast key={t.id} tone={t.tone}>
             <span className="min-w-0 flex-1">{t.text}</span>
             {t.action ? (
               <button
                 type="button"
-                className="shrink-0 rounded-md px-2 py-1 text-[13px] font-medium text-cyan hover:bg-surface-2"
+                className="shrink-0 rounded-full bg-[#141311] px-3 py-1.5 text-[12.5px] font-semibold text-[#C9F26B] transition-transform hover:scale-105"
                 onClick={async () => {
                   drop(t.id);
                   await t.action!.run();
@@ -161,10 +161,17 @@ export const ToastProvider = ({ children }: { children: ReactNode }) => {
 export const useToast = () => useContext(ToastContext);
 
 export const Toast = ({ tone = "info", children }: { tone?: ToastTone; children: ReactNode }) => {
-  const dot = { info: "bg-cyan", good: "bg-mint", error: "bg-coral" }[tone];
+  // Ink pill with a coloured check (the mockups' toast): lime for done, blue for info, peach for errors.
+  const dot = { info: "#9BBEF5", good: "#C9F26B", error: "#E8957A" }[tone];
   return (
-    <div className="pointer-events-auto flex min-w-72 items-center gap-3 border border-line-strong rounded-lg bg-surface px-4 py-3 text-[13px]">
-      <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
+    <div className="toast-in pointer-events-auto flex max-w-[calc(100vw-24px)] items-center gap-2.5 rounded-full py-2.5 pl-3 pr-4 text-[13.5px] font-medium" style={{ background: "#F2F0EC", color: "#141311", boxShadow: "0 18px 40px rgba(0,0,0,.4)" }}>
+      <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full" style={{ background: dot }} aria-hidden="true">
+        {tone === "error" ? (
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#141311" strokeWidth={3} strokeLinecap="round"><path d="M12 7v6M12 17h.01" /></svg>
+        ) : (
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#141311" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        )}
+      </span>
       {children}
     </div>
   );

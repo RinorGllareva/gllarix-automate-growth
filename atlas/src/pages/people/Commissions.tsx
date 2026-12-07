@@ -4,7 +4,9 @@ import { DataTable } from "@/components/DataTable";
 import { Field, RowMenu, useRun } from "@/components/ui/actions";
 import { usePageChrome } from "@/components/shell/PageChrome";
 import { Modal } from "@/components/ui/overlay";
-import { Avatar, EmptyState, KpiCard, Pill, SkeletonRows } from "@/components/ui/primitives";
+import { Avatar, EmptyState, Pill, SkeletonRows } from "@/components/ui/primitives";
+import { USD_PER_EUR } from "@/config/targets";
+import { maybeCount, rv } from "@/lib/motion";
 import type { Hue } from "@/config/colors";
 import { ViewBar } from "@/components/ViewBar";
 import { data, type Commission, type User, type ViewState } from "@/data";
@@ -85,124 +87,172 @@ const Commissions = () => {
     setActing({ target, ids });
   };
 
+  const STAT_TONE: Record<string, string> = { pending: "text-gold", earned: "text-lime", paid: "text-mint", clawed_back: "text-peach-2" };
+  const personTotals = [...new Set(shown.filter((r) => r.status !== "void").map((r) => r.userId))]
+    .map((id) => {
+      const mine = shown.filter((r) => r.userId === id && r.status !== "void");
+      // Bar length only: EUR lines count at the planning rate so the people compare; the label keeps each currency.
+      return { id, mine, weight: mine.reduce((n, r) => n + (r.currency === "EUR" ? r.amountMinor * USD_PER_EUR : r.amountMinor), 0) };
+    })
+    .sort((a, b) => b.weight - a.weight);
+  const maxWeight = Math.max(1, ...personTotals.map((p) => p.weight));
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="page-title m-0">Bonuses and commissions</h1>
-        <p className="m-0 text-[14px] text-text-2">$15 per approved meeting, plus setup and recurring commission on won deals. Commission is paid on cash collected, after a 30-day clawback window. Paid by the 5th.</p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {(["pending", "earned", "paid", "clawed_back"] as const).map((s) => (
-          <KpiCard
-            key={s}
-            title={s === "earned" ? "To pay" : STATUS[s].label}
-            value={byCurrency(rows.filter((r) => r.status === s && (!personFilter.length || personFilter.includes(r.userId))))}
-            caption={STATUS[s].help}
-            tone={s === "pending" ? "amber" : s === "earned" ? "cyan" : s === "paid" ? "mint" : "coral"}
-            active={statusFilter.length === 1 && statusFilter[0] === s}
-            onClick={() => toggleStatus(s)}
-          />
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <ViewBar page="commissions" fields={fields} rows={rows} value={view} onChange={setView} placeholder="Person, type or note" />
-        <span className="ml-auto text-[13px] text-text-2">
-          {shown.length} lines · {byCurrency(shown)}
-        </span>
-      </div>
-
-      {pick.length ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-cyan-line bg-surface px-3 py-2 text-[13px]" role="toolbar" aria-label="Selected lines">
-          <span className="text-cyan">
-            {pick.length} selected · {byCurrency(pick)}
-          </span>
-          {(Object.keys(ACTION) as Target[])
-            .filter((t) => can(t) && pick.some((r) => ACTION[t].from.includes(r.status)))
-            .map((t) => (
-              <button key={t} type="button" className={t === "void" || t === "clawed_back" ? "btn-ghost h-8 text-[12px] text-coral" : "btn-outline h-8 text-[12px]"} onClick={() => open(t, pick.filter((r) => ACTION[t].from.includes(r.status)).map((r) => r.id))}>
-                {ACTION[t].label}
-              </button>
-            ))}
-          <button type="button" className="btn-ghost ml-auto h-8 text-[12px]" onClick={() => setSelected(new Set())}>
-            Clear
-          </button>
+    <div className="flex flex-col gap-[18px]">
+      <section className="flex flex-wrap items-end gap-x-6 gap-y-3.5">
+        <div className="flex-[1_1_480px]">
+          <h1 className="page-title m-0">Bonuses and commissions</h1>
+          <p className="m-0 mt-2 max-w-[660px] text-[14px] text-text-3">$15 per approved meeting, plus setup and recurring commission on won deals. Commission is paid on cash collected, after a 30-day clawback window. Paid by the 5th.</p>
         </div>
-      ) : null}
+      </section>
 
-      <DataTable<Commission>
-        id="commissions"
-        label="Commission lines"
-        minWidth={820}
-        rows={shown}
-        rowKey={(r) => r.id}
-        defaultSort={{ key: "period", dir: "desc" }}
-        selection={
-          me.role === "admin" || me.role === "viewer"
-            ? {
-                isSelected: (id) => selected.has(id),
-                toggle: (id) => setSelected((x) => new Set(x.has(id) ? [...x].filter((y) => y !== id) : [...x, id])),
-                allSelected: shown.length > 0 && shown.every((r) => selected.has(r.id)),
-                toggleAll: () => setSelected((x) => (shown.every((r) => x.has(r.id)) ? new Set() : new Set(shown.map((r) => r.id)))),
-                label: (r) => `Select ${TYPE_LABEL[r.type]} for ${nameOf(r.userId)}, ${r.period}`,
-              }
-            : undefined
-        }
-        empty={<EmptyState title={rows.length ? "No lines match these filters." : "Nothing here yet. Approved meetings and won deals add lines automatically."} />}
-        columns={[
-          {
-            key: "person",
-            header: "Person",
-            width: "minmax(0,1.2fr)",
-            sortValue: (r) => nameOf(r.userId),
-            render: (r) => (
-              <span className="flex min-w-0 items-center gap-2">
-                <Avatar id={r.userId} name={nameOf(r.userId)} size={22} />
-                <span className="truncate">{nameOf(r.userId)}</span>
+      <section className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5">
+        {(["pending", "earned", "paid", "clawed_back"] as const).map((s) => {
+          const active = statusFilter.length === 1 && statusFilter[0] === s;
+          return (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={active}
+              onClick={() => toggleStatus(s)}
+              className={`card hov flex flex-col p-[22px] text-left ${active ? "!border-lime/60" : ""}`}
+              style={s === "pending" ? { background: "linear-gradient(160deg, color-mix(in srgb, var(--gold) 16%, transparent), color-mix(in srgb, var(--gold) 3%, transparent))", borderColor: active ? undefined : "color-mix(in srgb, var(--gold) 30%, transparent)" } : undefined}
+            >
+              <span className="text-[12.5px] text-text-3">{s === "earned" ? "To pay" : STATUS[s].label}</span>
+              <span className={`my-1.5 font-display text-[38px] font-medium leading-[1.05] tracking-[-0.03em] tabular-nums ${STAT_TONE[s]}`}>
+                {maybeCount(byCurrency(rows.filter((r) => r.status === s && (!personFilter.length || personFilter.includes(r.userId)))))}
               </span>
-            ),
-          },
-          {
-            key: "what",
-            header: "What",
-            width: "minmax(0,1.3fr)",
-            sortValue: (r) => r.type,
-            render: (r) => (
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate">{TYPE_LABEL[r.type]}</span>
-                {r.note ? <span className="truncate text-[12px] text-text-3">{r.note}</span> : null}
+              <span className="text-[12.5px] text-text-3">{STATUS[s].help}</span>
+            </button>
+          );
+        })}
+      </section>
+
+      <div className="flex flex-wrap items-start gap-[18px]">
+        {everyone ? (
+          <section aria-label="By person" className="card flex flex-[1_1_300px] flex-col gap-3.5 p-[22px]">
+            <h2 className="m-0 text-[16px]">By person</h2>
+            {personTotals.map((p, i) => (
+              <div key={p.id} className="rv" style={rv(i)}>
+                <div className="flex items-center gap-2.5 text-[13.5px]">
+                  <Avatar id={p.id} name={nameOf(p.id)} size={28} />
+                  <span className="truncate">{nameOf(p.id)}</span>
+                  <b className="num ml-auto whitespace-nowrap font-semibold">{byCurrency(p.mine)}</b>
+                </div>
+                <div className="track mt-2">
+                  <div className="fill bg-lime" style={{ width: `${(p.weight / maxWeight) * 100}%`, animationDelay: `${0.2 + i * 0.08}s` }} />
+                </div>
+              </div>
+            ))}
+            {!personTotals.length ? <span className="text-[13px] text-text-3">No lines in this view.</span> : null}
+          </section>
+        ) : null}
+
+        <section aria-label="Commission lines" className="card flex min-w-0 flex-[2_1_520px] flex-col gap-3 px-3.5 pb-2.5 pt-4">
+          <div className="flex flex-wrap items-center gap-2.5 px-1.5">
+            <h2 className="m-0 text-[16px]">
+              {shown.length} lines · {byCurrency(shown)}
+            </h2>
+            <ViewBar page="commissions" fields={fields} rows={rows} value={view} onChange={setView} placeholder="Person, type or note" />
+          </div>
+
+          {pick.length ? (
+            <div className="pop-in flex flex-wrap items-center gap-2 rounded-full border border-lime/35 bg-lime/10 py-1.5 pl-4 pr-1.5 text-[13px]" role="toolbar" aria-label="Selected lines">
+              <span className="font-medium text-lime">
+                {pick.length} selected · {byCurrency(pick)}
               </span>
-            ),
-          },
-          { key: "period", header: "Month", width: "90px", sortValue: (r) => r.period, render: (r) => <span className="num text-text-2">{r.period}</span> },
-          {
-            key: "status",
-            header: "Status",
-            width: "120px",
-            sortValue: (r) => r.status,
-            render: (r) => (
-              <span title={STATUS[r.status].help}>
-                <Pill hue={STATUS[r.status].hue} dot>
-                  {STATUS[r.status].label}
-                </Pill>
-              </span>
-            ),
-          },
-          { key: "amount", header: "Amount", width: "100px", align: "right", sortValue: (r) => r.amountMinor, render: (r) => <span className="num">{money(r.amountMinor, r.currency)}</span> },
-          {
-            key: "actions",
-            header: "",
-            width: "40px",
-            render: (r) => (
-              <RowMenu
-                label={`Actions for this line`}
-                items={(Object.keys(ACTION) as Target[]).map((t) => ({ label: ACTION[t].label, danger: t === "void" || t === "clawed_back", hidden: !can(t) || !ACTION[t].from.includes(r.status), onSelect: () => open(t, [r.id]) }))}
-              />
-            ),
-          },
-        ]}
-      />
+              {(Object.keys(ACTION) as Target[])
+                .filter((t) => can(t) && pick.some((r) => ACTION[t].from.includes(r.status)))
+                .map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    className={t === "void" || t === "clawed_back" ? "btn-ghost btn-sm text-coral" : t === "earned" ? "btn-primary btn-sm" : "btn-outline btn-sm"}
+                    onClick={() => open(t, pick.filter((r) => ACTION[t].from.includes(r.status)).map((r) => r.id))}
+                  >
+                    {ACTION[t].label}
+                  </button>
+                ))}
+              <button type="button" className="btn-ghost btn-sm ml-auto" onClick={() => setSelected(new Set())}>
+                Clear
+              </button>
+            </div>
+          ) : null}
+
+          <DataTable<Commission>
+            id="commissions"
+            label="Commission lines"
+            minWidth={820}
+            rows={shown}
+            rowKey={(r) => r.id}
+            defaultSort={{ key: "period", dir: "desc" }}
+            selection={
+              me.role === "admin" || me.role === "viewer"
+                ? {
+                    isSelected: (id) => selected.has(id),
+                    toggle: (id) => setSelected((x) => new Set(x.has(id) ? [...x].filter((y) => y !== id) : [...x, id])),
+                    allSelected: shown.length > 0 && shown.every((r) => selected.has(r.id)),
+                    toggleAll: () => setSelected((x) => (shown.every((r) => x.has(r.id)) ? new Set() : new Set(shown.map((r) => r.id)))),
+                    label: (r) => `Select ${TYPE_LABEL[r.type]} for ${nameOf(r.userId)}, ${r.period}`,
+                  }
+                : undefined
+            }
+            empty={<EmptyState title={rows.length ? "No lines match these filters." : "Nothing here yet. Approved meetings and won deals add lines automatically."} />}
+            columns={[
+              {
+                key: "person",
+                header: "Person",
+                width: "minmax(0,1.2fr)",
+                sortValue: (r) => nameOf(r.userId),
+                render: (r) => (
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Avatar id={r.userId} name={nameOf(r.userId)} size={24} />
+                    <span className="truncate">{nameOf(r.userId)}</span>
+                  </span>
+                ),
+              },
+              {
+                key: "what",
+                header: "What",
+                width: "minmax(0,1.3fr)",
+                sortValue: (r) => r.type,
+                render: (r) => (
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate">{TYPE_LABEL[r.type]}</span>
+                    {r.note ? <span className="truncate text-[12px] text-text-3">{r.note}</span> : null}
+                  </span>
+                ),
+              },
+              { key: "period", header: "Month", width: "90px", sortValue: (r) => r.period, render: (r) => <span className="num text-text-3">{r.period}</span> },
+              {
+                key: "status",
+                header: "Status",
+                width: "120px",
+                sortValue: (r) => r.status,
+                render: (r) => (
+                  <span title={STATUS[r.status].help}>
+                    <Pill hue={STATUS[r.status].hue} dot>
+                      {STATUS[r.status].label}
+                    </Pill>
+                  </span>
+                ),
+              },
+              { key: "amount", header: "Amount", width: "100px", align: "right", sortValue: (r) => r.amountMinor, render: (r) => <b className="num font-semibold">{money(r.amountMinor, r.currency)}</b> },
+              {
+                key: "actions",
+                header: "",
+                width: "40px",
+                render: (r) => (
+                  <RowMenu
+                    label={`Actions for this line`}
+                    items={(Object.keys(ACTION) as Target[]).map((t) => ({ label: ACTION[t].label, danger: t === "void" || t === "clawed_back", hidden: !can(t) || !ACTION[t].from.includes(r.status), onSelect: () => open(t, [r.id]) }))}
+                  />
+                ),
+              },
+            ]}
+          />
+        </section>
+      </div>
 
       <Modal open={!!acting} onClose={() => setActing(null)} title={acting ? `${ACTION[acting.target].label} · ${acting.ids.length} line${acting.ids.length > 1 ? "s" : ""}` : ""}>
         {acting ? (

@@ -133,7 +133,7 @@ export interface AppDef {
   /** One line in the switcher. */
   blurb: string;
   /** Hue token (src/styles/tokens.css). */
-  hue: "cyan" | "lavender" | "mint" | "amber" | "orange" | "blue";
+  hue: "lime" | "cream" | "gold" | "peach" | "lilac" | "blue";
   icon: string;
   entries: AppEntry[];
 }
@@ -168,7 +168,7 @@ export const APPS: AppDef[] = [
     id: "sell",
     label: "Sell",
     blurb: "Leads, calls, meetings, pipeline and deals",
-    hue: "cyan",
+    hue: "lime",
     icon: IC.sell,
     entries: [page("today"), page("inbound"), page("call"), page("leads"), page("pipeline"), page("meetings"), page("deals"), page("clients"), page("reports")],
   },
@@ -176,7 +176,7 @@ export const APPS: AppDef[] = [
     id: "work",
     label: "Work",
     blurb: "Tasks, projects, AI planner and time",
-    hue: "lavender",
+    hue: "cream",
     icon: IC.work,
     entries: [
       page("tasks", "Tasks and projects"),
@@ -191,7 +191,7 @@ export const APPS: AppDef[] = [
     id: "money",
     label: "Money",
     blurb: "Cash, expenses, prices and the calculator",
-    hue: "mint",
+    hue: "gold",
     icon: IC.money,
     entries: [page("finance"), page("payments"), page("plan"), page("roi"), page("prices")],
   },
@@ -199,7 +199,7 @@ export const APPS: AppDef[] = [
     id: "people",
     label: "People",
     blurb: "Performance, bonuses, hiring and training",
-    hue: "amber",
+    hue: "peach",
     icon: IC.people,
     entries: [page("team"), page("kpis"), page("commissions"), page("hiring"), page("training")],
   },
@@ -207,7 +207,7 @@ export const APPS: AppDef[] = [
     id: "growth",
     label: "Growth",
     blurb: "Automations, outreach, marketing and market",
-    hue: "orange",
+    hue: "lilac",
     icon: IC.growth,
     entries: [
       { label: "Automations", to: "/automations", page: "admin", icon: IC.flow },

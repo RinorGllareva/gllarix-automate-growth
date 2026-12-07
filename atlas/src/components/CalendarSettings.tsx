@@ -9,7 +9,7 @@ import { ALERT_TYPES, data, type CalendarConnection, type NotificationPrefs, typ
 const when = (iso: string | null, tz: string) => (iso ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(iso)) : "never");
 
 const GoogleMark = () => (
-  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[13px] font-semibold" style={{ background: hueTint("blue", 22), color: hueVar("blue") }} aria-hidden="true">
+  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold" style={{ background: hueTint("blue", 22), color: hueVar("blue") }} aria-hidden="true">
     G
   </span>
 );
@@ -28,10 +28,19 @@ export const GoogleCalendarCard = ({ onChange, onDismiss }: { onChange?: () => v
 
   if (conn === undefined) return null;
   return (
-    <section aria-label="Google Calendar" className="flex flex-wrap items-center gap-3 rounded-lg border p-3" style={{ borderColor: conn ? `color-mix(in srgb, var(--mint) 45%, transparent)` : "var(--line)", background: conn ? hueTint("mint", 8) : "var(--surface)" }}>
+    <section
+      aria-label="Google Calendar"
+      className="fade-up flex flex-wrap items-center gap-3.5 rounded-[20px] border px-4 py-3.5"
+      style={{
+        borderColor: conn ? `color-mix(in srgb, var(--mint) 40%, transparent)` : "color-mix(in srgb, var(--blue) 30%, transparent)",
+        background: conn
+          ? "linear-gradient(160deg,color-mix(in srgb,var(--mint) 12%,transparent),color-mix(in srgb,var(--mint) 3%,transparent))"
+          : "linear-gradient(160deg,color-mix(in srgb,var(--blue) 13%,transparent),color-mix(in srgb,var(--blue) 3%,transparent))",
+      }}
+    >
       <GoogleMark />
       <div className="flex min-w-[200px] flex-1 flex-col gap-0.5">
-        <span className="text-[13px] font-medium">{conn ? `Google Calendar connected · ${conn.email}` : "Connect your Google Calendar"}</span>
+        <span className="text-[13.5px] font-medium">{conn ? `Google Calendar connected · ${conn.email}` : "Connect your Google Calendar"}</span>
         <span className="text-[12px] text-text-2">
           {conn
             ? `${conn.pushed} Atlas events on your calendar · ${conn.busy} of your own events shown as busy · synced ${when(conn.lastSyncAt, user.timezone)}${conn.test ? " · test connection" : ""}`
@@ -42,7 +51,7 @@ export const GoogleCalendarCard = ({ onChange, onDismiss }: { onChange?: () => v
         <div className="flex gap-2">
           <button
             type="button"
-            className="btn-outline h-8 text-[11px]"
+            className="btn-outline btn-sm"
             onClick={async () => {
               const r = await data.syncCalendar();
               toast(r ? `Synced · ${r.pushed} updated, ${r.removed} removed` : "Not connected", "good");
@@ -54,7 +63,7 @@ export const GoogleCalendarCard = ({ onChange, onDismiss }: { onChange?: () => v
           </button>
           <button
             type="button"
-            className="btn-ghost h-8 text-[11px] text-coral"
+            className="btn-ghost h-9 px-2 text-[12.5px] !text-coral hover:!text-text"
             onClick={async () => {
               await data.disconnectGoogleCalendar();
               toast("Google Calendar disconnected · Atlas events removed from it", "good");
@@ -67,11 +76,11 @@ export const GoogleCalendarCard = ({ onChange, onDismiss }: { onChange?: () => v
         </div>
       ) : (
         <div className="flex items-center gap-3">
-          <button type="button" className="btn-primary h-9 text-[11px]" onClick={() => setConsent(true)}>
+          <button type="button" className="btn-primary btn-sm" onClick={() => setConsent(true)}>
             Connect Google Calendar
           </button>
           {onDismiss ? (
-            <button type="button" className="text-[12px] text-text-3 hover:text-text" onClick={onDismiss} title="You can connect later from your menu: Calendar and alerts">
+            <button type="button" className="text-[12.5px] font-medium text-text-3 transition-colors hover:text-text" onClick={onDismiss} title="You can connect later from your menu: Calendar and alerts">
               Not now
             </button>
           ) : null}
@@ -101,7 +110,7 @@ export const GoogleCalendarCard = ({ onChange, onDismiss }: { onChange?: () => v
             <span className="field-label">Google account</span>
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </label>
-          <div className="flex flex-col gap-1.5 border border-line p-3 text-[12px] text-text-2">
+          <div className="mini flex flex-col gap-1.5 text-[12.5px] text-text-2">
             <span className="label-caps">Atlas will be able to</span>
             <span>✓ Create, move and remove the events it adds (your meetings and callbacks)</span>
             <span>✓ See when you're busy, so booking avoids those times</span>
@@ -135,14 +144,14 @@ export const CalendarSettingsModal = ({ open, onClose }: { open: boolean; onClos
     <Modal open={open} onClose={onClose} title="Calendar and alerts" width={620}>
       <div className="flex flex-col gap-5">
         <GoogleCalendarCard />
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2.5">
           <span className="label-caps">Email me at {user.email} when</span>
           {prefs
             ? ALERT_TYPES.map((a) => (
-                <div key={a.type} className="flex items-center justify-between gap-3 border-b border-line-soft pb-2 last:border-b-0">
+                <div key={a.type} className="flex items-center justify-between gap-3 rounded-[14px] bg-glass px-3 py-2.5 transition-colors hover:bg-glass-2">
                   <div className="flex flex-col">
-                    <span className="text-[13px]">{a.label}</span>
-                    <span className="text-[11px] text-text-3">{a.detail}</span>
+                    <span className="text-[13.5px]">{a.label}</span>
+                    <span className="text-[12px] text-text-3">{a.detail}</span>
                   </div>
                   <Toggle
                     checked={prefs.email[a.type]}
@@ -159,17 +168,17 @@ export const CalendarSettingsModal = ({ open, onClose }: { open: boolean; onClos
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="label-caps">Last alerts sent to you · {emails.length}</span>
-          <div className="flex max-h-56 flex-col overflow-y-auto border border-line">
+          <div className="flex max-h-56 flex-col overflow-y-auto rounded-[18px] border border-line bg-glass">
             {emails.length ? (
               emails.map((e) => (
-                <div key={e.id} className="flex flex-col gap-0.5 border-b border-line-soft px-3 py-2 text-[12px] last:border-b-0">
+                <div key={e.id} className="flex flex-col gap-0.5 border-b border-line-soft px-3.5 py-2.5 text-[12.5px] last:border-b-0">
                   <div className="flex justify-between gap-3">
                     <span className="truncate font-medium text-text">{e.subject}</span>
                     <span className="shrink-0 text-text-3">{when(e.sentAt, user.timezone)}</span>
                   </div>
                   <span className="text-text-2">{e.body}</span>
                   {e.href ? (
-                    <Link to={e.href} onClick={onClose} className="text-cyan">
+                    <Link to={e.href} onClick={onClose} className="font-medium text-lime transition-colors hover:text-text">
                       Open in Atlas →
                     </Link>
                   ) : null}
@@ -179,7 +188,7 @@ export const CalendarSettingsModal = ({ open, onClose }: { open: boolean; onClos
               <span className="px-3 py-3 text-[12px] text-text-3">No alerts yet.</span>
             )}
           </div>
-          <span className="text-[11px] text-text-3">Demo mode keeps these in Atlas; with Supabase they're sent from the team inbox.</span>
+          <span className="text-[11.5px] text-text-3">Demo mode keeps these in Atlas; with Supabase they're sent from the team inbox.</span>
         </div>
       </div>
     </Modal>

@@ -4,6 +4,7 @@ import { useToast } from "@/components/ui/overlay";
 import { Icon, Pill } from "@/components/ui/primitives";
 import { data, MAX_DEMO_FILE_BYTES, type FileEntity, type RecordFile } from "@/data";
 import { tableDate } from "@/lib/format";
+import { rv } from "@/lib/motion";
 
 const size = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const KIND_LABEL = { contract: "Signed contract", report: "Report", upload: null } as const;
@@ -52,7 +53,7 @@ const RecordFiles = ({ entity, id, hint }: { entity: FileEntity; id: string; hin
   };
 
   return (
-    <section aria-label="Files" className="card flex flex-col">
+    <section aria-label="Files" className="card flex flex-col gap-1.5 p-3">
       {canUpload ? (
         <div
           onDragOver={(e) => {
@@ -65,21 +66,26 @@ const RecordFiles = ({ entity, id, hint }: { entity: FileEntity; id: string; hin
             setOver(false);
             upload(e.dataTransfer.files);
           }}
-          className={`m-3 flex flex-col items-center gap-1.5 rounded-lg border border-dashed px-4 py-5 text-center text-[13px] ${over ? "border-cyan bg-cyan/5" : "border-line-strong"}`}
+          className={`mb-1.5 flex flex-col items-center gap-2 rounded-[18px] border-[1.5px] border-dashed px-4 py-6 text-center text-[13px] transition-colors duration-200 ${over ? "border-lime/60 bg-lime/[0.06]" : "border-line-strong"}`}
         >
+          <span className={`grid h-10 w-10 place-items-center rounded-full transition-transform duration-300 ease-spring ${over ? "scale-110 bg-lime text-[#141311]" : "bg-glass-2 text-text-2"}`} aria-hidden="true">
+            <Icon d="M12 16V4M7 9l5-5 5 5M5 20h14" size={17} />
+          </span>
           <span className="text-text-2">{busy ? "Uploading…" : (hint ?? "Drop files here: proposals, floor plans, photos, PDFs")}</span>
-          <button type="button" className="btn-outline h-8 text-[12px]" disabled={busy} onClick={() => input.current?.click()}>
+          <button type="button" className="btn-outline btn-sm" disabled={busy} onClick={() => input.current?.click()}>
             Choose files
           </button>
           <input ref={input} type="file" multiple className="sr-only" aria-label="Upload files" onChange={(e) => upload(e.target.files)} />
-          <span className="text-[11px] text-text-3">Up to 2 MB each in demo mode</span>
+          <span className="text-[11.5px] text-text-3">Up to 2 MB each in demo mode</span>
         </div>
       ) : null}
       {files?.length ? (
-        files.map((f) => (
-          <div key={f.id} className="flex items-center gap-3 border-t border-line-soft px-4 py-2.5 text-[13px]">
-            <Icon d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5" size={16} className="shrink-0 text-text-3" />
-            <a href={f.url} download={f.name} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate hover:text-cyan">
+        files.map((f, i) => (
+          <div key={f.id} className="rv flex items-center gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[13px] transition duration-300 hover:translate-x-1 hover:bg-glass-2" style={rv(i)}>
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-glass-2 text-text-2" aria-hidden="true">
+              <Icon d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5" size={14} />
+            </span>
+            <a href={f.url} download={f.name} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate font-medium transition-colors hover:text-lime">
               {f.name}
             </a>
             {KIND_LABEL[f.kind] ? <Pill hue={f.kind === "contract" ? "mint" : "blue"}>{KIND_LABEL[f.kind]}</Pill> : null}
@@ -89,7 +95,7 @@ const RecordFiles = ({ entity, id, hint }: { entity: FileEntity; id: string; hin
             {f.kind !== "contract" && (user.role === "admin" || f.uploadedBy === user.id) ? (
               <button
                 type="button"
-                className="btn-ghost h-7 px-2 text-text-3 hover:text-coral"
+                className="btn-ghost h-7 w-7 justify-center rounded-full !text-text-3 hover:bg-coral/15 hover:!text-coral"
                 aria-label={`Delete ${f.name}`}
                 onClick={async () => {
                   if (!window.confirm(`Delete ${f.name}?`)) return;
@@ -107,7 +113,7 @@ const RecordFiles = ({ entity, id, hint }: { entity: FileEntity; id: string; hin
           </div>
         ))
       ) : files ? (
-        <span className="border-t border-line-soft px-4 py-3 text-[13px] text-text-3">No files yet.</span>
+        <span className="px-3 py-2.5 text-[13px] text-text-3">No files yet.</span>
       ) : null}
     </section>
   );

@@ -45,7 +45,7 @@ export const Legend = ({ items }: { items: { name: string; color: string; dashed
 const Tip = ({ x, y, width, children }: { x: number; y: number; width: number; children: ReactNode }) => (
   <div
     role="tooltip"
-    className="pointer-events-none absolute z-10 min-w-[150px] rounded-lg border border-line-strong bg-surface px-3 py-2 text-[12px] shadow-pop"
+    className="pointer-events-none absolute z-10 min-w-[150px] rounded-[12px] border border-line-strong pop-surface px-3 py-2 text-[12px]"
     style={{ left: Math.min(Math.max(0, x - 75), width - 170), top: Math.max(0, y - 8), transform: "translateY(-100%)" }}
   >
     {children}

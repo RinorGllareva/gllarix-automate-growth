@@ -23,7 +23,10 @@ export const QUEUE = {
   windows: {
     trades: { call: ["07:00-09:00", "16:00-18:00"], secondary: ["09:00-12:00"] },
     developers: { call: ["09:00-12:00", "14:00-17:00"], secondary: [] as string[] },
-  } as Record<ListType, { call: string[]; secondary: string[] }>,
+    law: { call: ["08:00-09:30", "16:30-18:00"], secondary: ["12:00-13:30"] },
+    dental: { call: ["08:00-09:00", "12:00-13:30"], secondary: ["16:00-17:30"] },
+    realtors: { call: ["09:00-11:00", "17:00-19:00"], secondary: ["13:00-15:00"] },
+  } satisfies Record<ListType, { call: string[]; secondary: string[] }> as Record<ListType, { call: string[]; secondary: string[] }>,
   cadences: {
     trades_v1: [
       { day: 1, channel: "call" },
@@ -40,8 +43,15 @@ export const QUEUE = {
       { day: 8, channel: "email", template: "dev_3d_teaser" },
       { day: 14, channel: "email", template: "dev_breakup" },
     ],
+    // Law, dental and realtors: calls only until their email copy is written and approved.
+    smb_calls_v1: [
+      { day: 1, channel: "call" },
+      { day: 3, channel: "call" },
+      { day: 6, channel: "call" },
+      { day: 10, channel: "call" },
+    ],
   } as Record<string, CadenceStep[]>,
-  cadenceFor: { trades: "trades_v1", developers: "developers_v1" } as Record<ListType, string>,
+  cadenceFor: { trades: "trades_v1", developers: "developers_v1", law: "smb_calls_v1", dental: "smb_calls_v1", realtors: "smb_calls_v1" } satisfies Record<ListType, string> as Record<ListType, string>,
   /**
    * Default lead-local hours when a market has no explicit calling hours.
    * Assumption (docs/QUESTIONS.md): 07:00–21:00, so the founders' 07:00 trades window works; to confirm with counsel.

@@ -2,6 +2,8 @@
  * Price book v2, ported 1:1 from pricing/price-calculator.html (MARKETS, BRANDS, BUNDLE, CROSS, PILOT_*, RUSH,
  * ANNUAL_PAID, COMM_*, DEF). services/pricing.ts ports compute(); the parity tests fail if the two drift apart.
  */
+import type { ListType } from "./leads";
+
 export const PRICE_BOOK_VERSION = "v2";
 
 export type MarketId = "us" | "we" | "ch" | "xk";
@@ -209,8 +211,8 @@ export const PRICE_ITEMS: PriceItem[] = Object.values(BY_ID).map((it) => ({
   monthly: it.monthly,
 }));
 
-/** The lead offer per list (context/03): Gllarix Standard for trades, the 3D sales platform for developers. */
-export const LEAD_OFFER: Record<"trades" | "developers", string> = { trades: "rec_m", developers: "d3_p" };
+/** The lead offer per list (context/03): Gllarix Standard for trades, law, dental and realtors; the 3D sales platform for developers. */
+export const LEAD_OFFER: Record<ListType, string> = { trades: "rec_m", developers: "d3_p", law: "rec_m", dental: "rec_m", realtors: "rec_m" };
 
 export const marketForCountry = (country: string | null): MarketId => {
   if (country === "US" || country === "CA") return "us";

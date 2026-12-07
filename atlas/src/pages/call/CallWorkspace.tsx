@@ -14,6 +14,7 @@ import { timelineDate } from "@/lib/format";
 import { KPI_TARGETS, MEETING_BONUS_MINOR } from "@/config/targets";
 import { InboundWaiting } from "@/pages/today/RoleCards";
 import { isTypingTarget } from "@/lib/hotkeys";
+import { CountUp, Ring } from "@/lib/motion";
 import { Forbidden } from "@/pages/StatusPages";
 import { CompanyEditModal } from "@/components/LeadForms";
 import type { ContactInput } from "@/data";
@@ -29,7 +30,8 @@ const ALWAYS_ALLOWED = new Set<DispositionKey>(["wrong_number", "do_not_contact"
 const NOTES_DEBOUNCE_MS = 1000;
 
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-const TIER_TONE = { A: "border-mint text-mint", B: "border-cyan text-cyan", C: "border-lavender text-lavender", D: "border-text-3 text-text-3" } as const;
+/** Score ring colour per tier. */
+const TIER_RING = { A: "var(--lime)", B: "var(--blue)", C: "var(--lilac)", D: "var(--text-3)" } as const;
 
 /** "YYYY-MM-DDTHH:MM" in the lead's zone → UTC ISO. */
 const localInputToIso = (value: string, tz: string) => {
@@ -50,7 +52,7 @@ const callbackPresets = (tz: string) => {
 };
 
 const ShieldIcon = ({ ok }: { ok: boolean }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className={`mt-0.5 shrink-0 ${ok ? "text-mint" : "text-coral"}`}>
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className={`mt-px shrink-0 ${ok ? "text-lime" : "text-coral"}`}>
     <path d={ok ? "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5" : "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 9l6 6M15 9l-6 6"} />
   </svg>
 );
@@ -73,25 +75,27 @@ const DayStrip = ({ refresh }: { refresh: string }) => {
     { label: "Meetings", v: s.meetingsBookedWeek, goal: MEET_GOAL },
   ];
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Your day">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] gap-2.5" aria-label="Your day">
       {cells.map((c) => {
         const pct = Math.min(1, c.v / c.goal);
         return (
-          <div key={c.label} title={c.label === "Meetings" ? "Meetings booked this week" : undefined} className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-line bg-surface px-3 py-2.5">
+          <div key={c.label} title={c.label === "Meetings" ? "Meetings booked this week" : undefined} className="mini hov flex min-w-0 flex-col gap-1">
             <span className="truncate text-[12px] text-text-3">{c.label}</span>
-            <span className="num text-[15px] leading-none text-text">
-              {c.v}
-              <span className="text-[12px] text-text-3"> / {c.goal}</span>
+            <span className="text-[19px] font-semibold leading-tight tabular-nums text-text">
+              <CountUp value={c.v} />
+              <span className="font-medium text-dim"> / {c.goal}</span>
             </span>
-            <span className="h-1 overflow-hidden rounded-full bg-line">
-              <span className="block h-full rounded-full" style={{ width: `${pct * 100}%`, background: pct >= 1 ? "var(--mint)" : "var(--app, var(--cyan))" }} />
+            <span className="track mt-1 h-1">
+              <span className="fill block" style={{ width: `${pct * 100}%`, background: pct >= 1 ? "var(--lime)" : "var(--blue)" }} />
             </span>
           </div>
         );
       })}
-      <Link to="/commissions" className="flex min-w-0 flex-col rounded-lg border border-line bg-surface px-3 py-2.5 hover:border-line-strong" title="Meetings waiting for a founder to approve, $15 each">
-        <span className="truncate text-[12px] text-text-3">Bonus pending</span>
-        <span className="num mt-1.5 text-[15px] leading-none text-amber">+${((s.meetingsAwaitingApproval * MEETING_BONUS_MINOR) / 100).toLocaleString("en-US")}</span>
+      <Link to="/commissions" className="mini hov flex min-w-0 flex-col gap-1 border-lime/25 bg-lime/10" title="Meetings waiting for a founder to approve, $15 each">
+        <span className="truncate text-[12px] text-text-2">Bonus pending</span>
+        <span className="text-[19px] font-semibold leading-tight tabular-nums text-lime">
+          <CountUp value={`+$${((s.meetingsAwaitingApproval * MEETING_BONUS_MINOR) / 100).toLocaleString("en-US")}`} />
+        </span>
       </Link>
     </div>
   );
@@ -100,9 +104,9 @@ const DayStrip = ({ refresh }: { refresh: string }) => {
 /** The last real conversation with this lead, so the BDR never opens with "have we spoken before?". */
 const LastTouch = ({ activities, tz }: { activities: CallContext["detail"]["activities"]; tz: string }) => {
   const last = activities.find((a) => a.type === "call" && (a.detail || a.disposition)) ?? activities.find((a) => a.type === "call");
-  if (!last) return <div className="rounded-lg border border-line px-3.5 py-3 text-[13px] text-text-2">First call to this business. Use the opener.</div>;
+  if (!last) return <div className="rounded-[14px] border border-gold/25 bg-gold/10 px-3.5 py-3 text-[13px] text-text">First call to this business. Use the opener.</div>;
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-line bg-surface px-3.5 py-3 text-[13px]">
+    <div className="flex flex-col gap-1 rounded-[14px] border border-line bg-glass px-3.5 py-3 text-[13px]">
       <span className="text-[12px] text-text-3">
         Last call · {timelineDate(last.at, tz)} · {last.title}
       </span>
@@ -114,12 +118,12 @@ const LastTouch = ({ activities, tz }: { activities: CallContext["detail"]["acti
 /** An approved answer, or, until the co-founder writes one, a safe move that makes no claims. */
 const ObjectionAnswer = ({ answer }: { answer: string }) =>
   answer.startsWith("[") ? (
-    <div className="flex flex-col gap-1 rounded-lg border border-line bg-surface px-3.5 py-2.5 text-[13px]">
-      <span className="text-text">No approved answer yet. Don't improvise a claim.</span>
+    <div className="fade-up flex flex-col gap-1 rounded-[16px] border border-line bg-glass px-4 py-3 text-[13px]">
+      <span className="font-medium text-text">No approved answer yet. Don't improvise a claim.</span>
       <span className="text-text-2">Acknowledge it, ask "what would have to be true for this to be worth 15 minutes?", and offer the demo line. It's logged in your notes so a founder writes this answer next.</span>
     </div>
   ) : (
-    <p className="m-0 rounded-lg border border-amber/30 bg-amber/5 px-3.5 py-2.5 text-[14px] leading-relaxed text-text">{answer}</p>
+    <p className="fade-up m-0 rounded-[16px] border border-gold/30 bg-gold/10 px-4 py-3 text-[14px] leading-relaxed text-text">{answer}</p>
   );
 
 const Finished = ({ onPull }: { onPull: () => void }) => {
@@ -128,15 +132,15 @@ const Finished = ({ onPull }: { onPull: () => void }) => {
     data.todayStats().then(setStats);
   }, []);
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="page-title m-0">Queue done. Great work.</h1>
+    <div className="hero-card flex flex-col gap-6 px-7 py-[26px]">
+      <h1 className="m-0 font-display text-[clamp(40px,5vw,56px)] font-medium leading-[0.95] tracking-[-0.04em]">Queue done. Great work.</h1>
       {stats ? (
         <p className="m-0 text-[15px] text-text-2">
-          Today: <span className="num text-text">{stats.dials}</span> dials · <span className="num text-text">{stats.conversations}</span> conversations ·{" "}
-          <span className="num text-text">{stats.meetingsBookedWeek}</span> meetings booked this week.
+          Today: <span className="font-semibold tabular-nums text-text"><CountUp value={stats.dials} /></span> dials · <span className="font-semibold tabular-nums text-text"><CountUp value={stats.conversations} /></span> conversations ·{" "}
+          <span className="font-semibold tabular-nums text-text"><CountUp value={stats.meetingsBookedWeek} /></span> meetings booked this week.
         </p>
       ) : null}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-primary" onClick={onPull}>
           Pull more leads →
         </button>
@@ -229,6 +233,8 @@ const CallWorkspace = () => {
   const [help, setHelp] = useState(false);
   const [composing, setComposing] = useState(false);
   const [objection, setObjection] = useState<string | null>(null);
+  /** The outcome button last pressed: it turns lime while its form is open or it is being logged. */
+  const [chosen, setChosen] = useState<DispositionKey | null>(null);
   const [form, setForm] = useState({ gatekeeper: "", callback: "", meeting: "", withWhom: "", type: "video" as Meeting["type"], skip: "" });
 
   const handle = useRef<CallHandle | null>(null);
@@ -262,6 +268,7 @@ const CallWorkspace = () => {
     setHeld(false);
     setPending(null);
     setObjection(null);
+    setChosen(null);
     handle.current = null;
     ended.current = null;
     result.current = null;
@@ -382,6 +389,7 @@ const CallWorkspace = () => {
       toast("Calling is blocked for this lead. Skip it, or log Wrong number / Do not contact.", "error");
       return;
     }
+    setChosen(d.key);
     if (NEEDS_FORM.has(d.key)) setPending(d.key as Pending);
     else submit(d.key);
   };
@@ -480,99 +488,114 @@ const CallWorkspace = () => {
   const activities = ctx.detail.activities;
 
   return (
-    <div className="-mx-10 -my-8 grid min-h-[calc(100vh-72px)] xl:grid-cols-[330px_minmax(0,1fr)_300px]">
+    <div className="grid gap-[18px] xl:grid-cols-[minmax(260px,300px)_minmax(0,1fr)_minmax(260px,300px)]">
       {/* Left: the lead */}
-      <section aria-label="Lead" className="flex flex-col gap-5 border-b border-line px-7 py-7 xl:border-b-0 xl:border-r">
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap gap-2">
+      <section aria-label="Lead" className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-col">
+          <div className="flex flex-wrap items-center gap-2 text-[12px]">
             {company.brandInterest.slice(0, 1).map((b) => (
               <BrandChip key={b} brand={b} />
             ))}
-            <span className="chip border-line-strong text-text-2">
+            <span className="text-text-3">
               {LIST_LABEL[lead.listType]} · {industryLabel(company.industry)}
             </span>
           </div>
-          <h1 className="m-0 flex items-start justify-between gap-2 text-[30px] font-light leading-tight tracking-[-0.01em]">
-            <Link to={`/leads/${lead.id}`} className="hover:text-cyan">
+          <h1 className="m-0 mt-3 flex items-start gap-2.5 font-display text-[clamp(34px,3.6vw,42px)] font-medium leading-[1.02] tracking-[-0.03em]">
+            <Link to={`/leads/${lead.id}`} className="min-w-0 text-text transition-colors hover:text-lime">
               {company.name}
             </Link>
-            <button type="button" className="btn-ghost mt-1 h-7 shrink-0 px-2 text-[12px] font-normal tracking-normal" onClick={() => setEditing("company")} title="Fix the company details">
+            <button type="button" className="btn-ghost ml-auto shrink-0 pt-2 font-sans text-[13px] font-medium tracking-normal" onClick={() => setEditing("company")} title="Fix the company details">
               Edit
             </button>
           </h1>
-          <div className="text-[13px] text-text-2">
-            {[company.city, company.region].filter(Boolean).join(", ")} · local time <span className="num text-text">{company.timezone ? localHHMM(Date.now(), company.timezone) : "—"}</span>
+          <div className="mt-2.5 text-[13px] text-text-3">
+            {[company.city, company.region].filter(Boolean).join(", ")} · local time <span className="tabular-nums text-text">{company.timezone ? localHHMM(Date.now(), company.timezone) : "—"}</span>
             {company.reviewsCount ? ` · ${company.reviewsCount} reviews` : ""}
             {company.rating ? ` · ${company.rating}` : ""}
           </div>
+          <div className="mt-3">
+            <LastTouch activities={ctx.detail.activities} tz={user.timezone} />
+          </div>
         </div>
 
-        <LastTouch activities={ctx.detail.activities} tz={user.timezone} />
-
-        <div className="flex items-center gap-4 rounded-xl border border-line p-4">
-          <div className={`flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-lg border ${TIER_TONE[lead.tier]}`}>
-            <span className="font-mono text-[22px]">{lead.score}</span>
-            <span className="text-[12px] font-medium">Tier {lead.tier}</span>
-          </div>
-          <div className="flex min-w-0 flex-col gap-1 text-[13px]">
-            <span className="truncate">{contactName ? `${contactName}${contact?.title ? ` · ${contact.title}` : ""}` : "No named contact"}</span>
-            <span className="font-mono text-text-2">{phone ?? "No phone"}</span>
-            <span className="text-[12px] text-text-3">
+        <article className="card hov flex items-center gap-4 p-[22px]">
+          <Ring pct={Math.max(0, Math.min(1, lead.score / 100))} size={80} color={TIER_RING[lead.tier]} label={`Score ${lead.score}, tier ${lead.tier}`}>
+            <text x="50" y="52" textAnchor="middle" fill="var(--text)" fontFamily="var(--display)" fontSize="26">
+              {lead.score}
+            </text>
+            <text x="50" y="68" textAnchor="middle" fill="var(--text-3)" fontSize="11">
+              Tier {lead.tier}
+            </text>
+          </Ring>
+          <div className="flex min-w-0 flex-col gap-[3px]">
+            <b className="truncate font-medium">{contactName || "No named contact"}</b>
+            {contact?.title ? <span className="truncate text-[12px] text-text-3">{contact.title}</span> : null}
+            <span className="text-[13px] tabular-nums">{phone ?? "No phone"}</span>
+            <span className={`text-[11.5px] ${contact?.phoneInvalid ? "text-coral" : "text-lime"}`}>
               {contact?.phoneInvalid ? "Marked invalid" : contact?.phone ? "Direct line" : "Main line"}
               {contact?.phoneVerified ? " · verified" : ""}
             </span>
-            <button type="button" className="self-start text-[12px] text-cyan hover:underline" onClick={() => setEditing("contact")}>
+            <button type="button" className="btn-ghost self-start text-[12.5px]" onClick={() => setEditing("contact")}>
               {contact ? "Edit contact" : "+ Add contact"}
             </button>
           </div>
-        </div>
+        </article>
         {editing === "company" ? <CompanyEditModal leadId={lead.id} company={company} onClose={() => setEditing(null)} onSaved={load} /> : null}
         {editing === "contact" ? <ContactEditModal leadId={lead.id} contact={contact} onClose={() => setEditing(null)} onSaved={load} /> : null}
 
-        <div className="flex flex-col gap-2">
-          <span className="label-caps">Why this score</span>
-          {why.slice(0, 6).map((l) => (
-            <div key={l.ruleId} className="flex justify-between border-b border-line-soft py-1.5 text-[13px]">
-              <span className="text-text-2">{l.label}</span>
-              <span className="num text-mint">+{l.points}</span>
+        <article className="card flex flex-col gap-[11px] p-[22px]">
+          <h2 className="m-0 text-[15px]">Why this score</h2>
+          {why.slice(0, 6).map((l, n) => (
+            <div key={l.ruleId} className="fade-up flex gap-3 text-[13px]" style={{ animationDelay: `${0.4 + n * 0.07}s` }}>
+              <span className="flex-1 text-text-2">{l.label}</span>
+              <b className="font-semibold tabular-nums text-lime">+{l.points}</b>
             </div>
           ))}
           {why.length > 6 ? (
-            <Link to={`/leads/${lead.id}`} className="text-[12px] text-text-3 hover:text-text">
+            <Link to={`/leads/${lead.id}`} className="text-[12.5px] text-text-3 hover:text-text">
               + {why.length - 6} more rules · see lead detail
             </Link>
           ) : null}
-        </div>
+        </article>
 
-        <div role="status" className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-3 text-[12px] ${ctx.compliance.allowed ? "border-line text-text-2" : "border-coral text-coral"}`}>
+        <div
+          role="status"
+          className={`flex items-start gap-2.5 rounded-[18px] border p-3.5 text-[12.5px] ${ctx.compliance.allowed ? "border-lime/20 bg-lime/[.08] text-text-2" : "border-coral/40 bg-coral/10 text-coral"}`}
+        >
           <ShieldIcon ok={ctx.compliance.allowed} />
           <span>{ctx.compliance.allowed ? `Allowed to call: ${ctx.compliance.reasons.join(", ")}.` : `Blocked: ${ctx.compliance.reasons.join(" · ")}.`}</span>
         </div>
       </section>
 
       {/* Center: the call */}
-      <section aria-label="Live call" className="flex min-w-0 flex-col gap-5 px-8 py-7">
+      <section aria-label="Live call" className="flex min-w-0 flex-col gap-4">
         {/* Speed-to-lead beats the queue: an inbound request waiting is the best call of the day. */}
         {!live ? <InboundWaiting /> : null}
         <DayStrip refresh={lead.id} />
-        <div className="card flex flex-wrap items-center justify-between gap-4 px-6 py-[22px]">
-          <div className="flex flex-col gap-1.5">
-            <span
-              className={`text-[12px] font-medium ${status === "connected" ? "text-mint" : status === "ringing" ? "text-cyan" : status === "ended" ? "text-text-2" : "text-label"}`}
-              aria-live="polite"
-            >
-              ● {status}
-              {muted ? " · muted" : ""}
-              {held ? " · on hold" : ""}
+        <article className="hero-card flex flex-wrap items-center gap-[18px] p-[22px]">
+          <div className="flex flex-col">
+            <span className="flex items-center gap-2 text-[12.5px] text-text-3" aria-live="polite">
+              <span
+                className={`h-2 w-2 rounded-full ${status === "connected" ? "bg-peach" : status === "ringing" ? "animate-pulse bg-peach" : status === "ended" ? "bg-dim" : "bg-lime"}`}
+                aria-hidden="true"
+              />
+              <span className={status === "connected" ? "text-peach-2" : status === "ringing" ? "text-text" : ""}>
+                {status}
+                {muted ? " · muted" : ""}
+                {held ? " · on hold" : ""}
+              </span>
             </span>
-            <span className="font-mono text-[34px]">{mmss(elapsed)}</span>
+            <span className="font-display text-[60px] font-medium leading-[1.05] tracking-[-0.03em] tabular-nums">{mmss(elapsed)}</span>
+            <span className="text-[12px] text-dim">
+              {telephony.name} · calls over 60 s are recorded{result.current?.recordingUrl ? " · this call was recorded" : ""}
+            </span>
           </div>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="ml-auto flex flex-wrap items-center gap-2.5">
             {live ? (
               <>
                 <button
                   type="button"
-                  className="btn-outline h-11 text-[11px]"
+                  className="btn-outline"
                   aria-pressed={muted}
                   onClick={() => {
                     handle.current?.setMuted(!muted);
@@ -583,7 +606,7 @@ const CallWorkspace = () => {
                 </button>
                 <button
                   type="button"
-                  className="btn-outline h-11 text-[11px]"
+                  className="btn-outline"
                   aria-pressed={held}
                   onClick={() => {
                     handle.current?.setHeld(!held);
@@ -592,17 +615,21 @@ const CallWorkspace = () => {
                 >
                   {held ? "Resume" : "Hold"}
                 </button>
-                <button type="button" className="btn-outline h-11 text-[11px]" disabled title="Keypad arrives with Twilio calling">
+                <button type="button" className="btn-outline" disabled title="Keypad arrives with Twilio calling">
                   Keypad
                 </button>
-                <button type="button" className="btn-danger h-11 text-[11px]" onClick={() => hangUp()}>
+                <button
+                  type="button"
+                  className="btn h-[62px] animate-[call-ring_1.6s_ease-out_infinite] border-transparent bg-peach px-[34px] text-[16px] font-semibold text-[#2A1610] hover:bg-peach-2"
+                  onClick={() => hangUp()}
+                >
                   End call
                 </button>
               </>
             ) : (
               <button
                 type="button"
-                className="btn-primary h-11"
+                className="btn-primary h-[62px] px-[34px] text-[16px]"
                 disabled={!canCall}
                 title={canCall ? `Call ${phone} (C)` : ctx.compliance.reasons.join(" · ")}
                 onClick={startCall}
@@ -611,21 +638,18 @@ const CallWorkspace = () => {
               </button>
             )}
           </div>
-        </div>
-        <span className="-mt-3 text-[11px] text-text-3">
-          {telephony.name} · calls over 60 s are recorded{result.current?.recordingUrl ? " · this call was recorded" : ""}
-        </span>
+        </article>
 
-        <div className="flex flex-col gap-3.5 rounded-xl border border-line px-6 py-5">
-          <span className="label-caps">
+        <article className="card flex flex-col gap-3.5 p-[22px]">
+          <span className="text-[12.5px] text-text-3">
             Script · {LIST_LABEL[lead.listType]} · opener under 20 seconds{script.draft ? " · draft" : ""}
           </span>
-          <p className="m-0 text-[18px] font-light leading-relaxed">"{fillScript(script.opener, contact?.firstName ?? "", user.name.split(" ")[0])}"</p>
-          <div className="grid gap-3 md:grid-cols-3">
+          <p className="m-0 font-display text-[21px] leading-[1.42] tracking-[-0.01em]">“{fillScript(script.opener, contact?.firstName ?? "", user.name.split(" ")[0])}”</p>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2.5">
             {script.questions.map((q, i) => (
-              <div key={q} className="flex gap-2 text-[13px] text-text-2">
-                <span className="font-mono text-text-3">0{i + 1}</span>
-                <span>{q}</span>
+              <div key={q} className="mini hov text-[13px]">
+                <div className="mb-1.5 text-[11.5px] text-dim">0{i + 1}</div>
+                {q}
               </div>
             ))}
           </div>
@@ -644,109 +668,120 @@ const CallWorkspace = () => {
                     setNotes((n) => `${n}${n && !n.endsWith("\n") ? "\n" : ""}Objection: ${o.label}`);
                   }
                 }}
-                className={`h-8 rounded-full border px-3.5 text-[12px] ${objection === o.label ? "border-ice bg-ice text-ice-ink" : "border-line-strong text-text-2 hover:border-line-button hover:text-text"}`}
+                className={`${objection === o.label ? "btn-primary" : "btn-outline"} btn-sm`}
               >
                 {o.label}
               </button>
             ))}
           </div>
           {objection ? <ObjectionAnswer answer={script.objections.find((o) => o.label === objection)?.answer ?? ""} /> : null}
-        </div>
+        </article>
 
-        <label className="flex flex-col gap-2">
-          <span className="label-caps">Notes · saved automatically</span>
-          <textarea
-            ref={notesEl}
-            value={notes}
-            onChange={(e) => {
-              notesDirty.current = true;
-              setNotes(e.target.value);
-            }}
-            rows={3}
-            className="input h-auto resize-y bg-surface py-3 text-[14px]"
-            placeholder="What did you learn? Esc to leave the notes and use shortcuts."
-          />
-        </label>
+        <article className="card flex flex-col gap-3.5 p-[22px]">
+          <label className="flex flex-col gap-2 text-[13px] text-text-3">
+            Notes · saved automatically
+            <textarea
+              ref={notesEl}
+              value={notes}
+              onChange={(e) => {
+                notesDirty.current = true;
+                setNotes(e.target.value);
+              }}
+              rows={3}
+              className="input h-auto resize-y rounded-[16px] p-3.5 text-[16px]"
+              placeholder="What did you learn? Esc to leave the notes and use shortcuts."
+            />
+          </label>
 
-        <div className="flex flex-col gap-2.5">
-          <span className="label-caps">Outcome · press 1–9</span>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="flex justify-between text-[13px] text-text-3">
+            <span>Outcome</span>
+            <span>press 1–9</span>
+          </div>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2">
             {DISPOSITIONS.map((d) => {
               const disabled = busy || (!ctx.compliance.allowed && !ALWAYS_ALLOWED.has(d.key) && status !== "ended");
+              const on = pending === d.key || (busy && chosen === d.key);
               return (
                 <button
                   key={d.key}
                   type="button"
                   title={d.effect}
-                  disabled={disabled}
+                  disabled={disabled && !on}
+                  aria-pressed={on}
                   onClick={() => choose(d)}
-                  className={`flex h-[46px] items-center gap-3 rounded-lg border px-3.5 text-left text-[14px] disabled:opacity-40 ${
-                    d.tone === "ice"
-                      ? "border-ice bg-ice text-ice-ink hover:bg-text"
-                      : d.tone === "coral"
-                        ? "border-coral/60 text-coral hover:border-coral"
-                        : "border-line-strong text-text hover:border-line-button hover:bg-surface"
+                  className={`flex h-[46px] items-center gap-2.5 rounded-[14px] border px-3 text-left text-[13px] font-medium transition duration-200 active:scale-[.96] disabled:cursor-not-allowed disabled:opacity-40 ${
+                    on
+                      ? "border-lime bg-lime text-accent-ink"
+                      : d.tone === "ice"
+                        ? "border-lime/35 bg-glass text-lime hover:border-lime/60 hover:bg-glass-2"
+                        : d.tone === "coral"
+                          ? "border-peach/35 bg-glass text-peach-2 hover:border-peach/60 hover:bg-glass-2"
+                          : "border-line-strong bg-glass text-text hover:border-line-button hover:bg-glass-2"
                   }`}
                 >
-                  <span className="kbd">{d.hotkey}</span>
-                  <span>{d.label}</span>
+                  <kbd className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg font-sans text-[12px] font-normal ${on ? "bg-accent-ink/15" : "bg-glass-3 text-text-2"}`}>{d.hotkey}</kbd>
+                  <span className="truncate">{d.label}</span>
                 </button>
               );
             })}
           </div>
-        </div>
+        </article>
       </section>
 
       {/* Right: offer and history */}
-      <section aria-label="Offer and history" className="flex flex-col gap-5 border-t border-line px-6 py-7 xl:border-l xl:border-t-0">
-        <div className="card flex flex-col gap-3 p-[18px]">
-          <span className="label-caps">Offer · {script.offerName}</span>
+      <section aria-label="Offer and history" className="flex min-w-0 flex-col gap-4">
+        <article className="card hov flex flex-col gap-3.5 p-[22px]">
+          <div>
+            <span className="text-[12px] text-text-3">Offer</span>
+            <h2 className="m-0 mt-1 text-[18px]">{script.offerName}</h2>
+          </div>
           <OfferPrices listType={lead.listType} country={company.country} />
-          <Link to={`/deals/new?lead=${lead.id}`} className="btn-primary h-10 justify-between text-[11px]">
-            <span>Create quote</span>
-            <span aria-hidden="true">→</span>
+          <Link to={`/deals/new?lead=${lead.id}`} className="btn-light">
+            Create quote <span aria-hidden="true">→</span>
           </Link>
-          <button type="button" className="btn-outline h-10 justify-between text-[11px]" onClick={() => setComposing(true)}>
-            <span>Email (E)</span>
-            <span aria-hidden="true">↗</span>
+          <button type="button" className="btn-outline" onClick={() => setComposing(true)}>
+            Email (E) <span aria-hidden="true">↗</span>
           </button>
-        </div>
+        </article>
 
-        <div className="flex flex-col gap-3">
-          <span className="flex items-center justify-between">
-            <span className="label-caps">History · {activities.length}</span>
+        <article className="card flex flex-col gap-3 p-[22px]">
+          <span className="flex items-center justify-between gap-3">
+            <h2 className="m-0 text-[15px]">
+              History <span className="font-normal text-text-3">· {activities.length}</span>
+            </h2>
             {activities.length > 5 ? (
-              <button type="button" className="text-[12px] text-cyan hover:underline" aria-expanded={allHistory} onClick={() => setAllHistory((x) => !x)}>
+              <button type="button" className="btn-ghost text-[12.5px]" aria-expanded={allHistory} onClick={() => setAllHistory((x) => !x)}>
                 {allHistory ? "Latest 5" : "Show all"}
               </button>
             ) : null}
           </span>
           <div className={`flex flex-col gap-3 ${allHistory ? "max-h-96 overflow-y-auto pr-1" : ""}`}>
-            {(allHistory ? activities : activities.slice(0, 5)).map((a) => (
-              <div key={a.id} className="flex gap-3 text-[13px]">
-                <span className="w-12 shrink-0 font-mono text-text-3">{timelineDate(a.at, user.timezone)}</span>
+            {(allHistory ? activities : activities.slice(0, 5)).map((a, i) => (
+              <div key={a.id} className="fade-up flex gap-3 text-[13px]" style={{ animationDelay: `${i * 0.05}s` }}>
+                <span className={`mt-[5px] h-2 w-2 shrink-0 rounded-full ${a.type === "call" ? "bg-lime" : "bg-blue"}`} />
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-text-2">{a.title}</span>
+                  <span>{a.title}</span>
+                  <span className="text-[12px] text-text-3">{timelineDate(a.at, user.timezone)}</span>
                   {allHistory && a.detail ? <span className="whitespace-pre-wrap text-[12px] text-text-3">{a.detail}</span> : null}
                 </span>
               </div>
             ))}
           </div>
           {!activities.length ? <span className="text-[13px] text-text-2">No history yet.</span> : null}
-        </div>
+        </article>
+      </section>
 
-        <div className="mt-auto flex flex-col gap-1.5 border-t border-line pt-3.5 text-[12px] text-text-3">
+      <section aria-label="Shortcuts and queue position" className="card flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-[18px] px-[18px] py-3.5 text-[12.5px] text-text-3 xl:col-span-3">
+        <span>
+          <span className="kbd">C</span> call · <span className="kbd">1–9</span> outcome · <span className="kbd">N</span> skip · <span className="kbd">B</span> book · <span className="kbd">?</span> help
+        </span>
+        <span className="flex-1" />
+        {ctx.position ? (
           <span>
-            <span className="kbd">C</span> call · <span className="kbd">1–9</span> outcome · <span className="kbd">N</span> skip · <span className="kbd">B</span> book ·{" "}
-            <span className="kbd">?</span> help
+            {ctx.position.done} of {ctx.position.total} calls done today
           </span>
-          {ctx.position ? (
-            <span>
-              {ctx.position.done} of {ctx.position.total} calls done today
-            </span>
-          ) : null}
-          <span>{ctx.nextUp ? `Next up: ${ctx.nextUp.company.name} · ${ctx.nextUp.company.city ?? ""}` : "Last call in today's queue"}</span>
-        </div>
+        ) : null}
+        <span className="text-text">{ctx.nextUp ? `Next up: ${ctx.nextUp.company.name} · ${ctx.nextUp.company.city ?? ""}` : "Last call in today's queue"}</span>
       </section>
 
       <EmailCompose open={composing} leadId={lead.id} listType={lead.listType} companyName={company.name} onClose={() => setComposing(false)} onQueued={load} />

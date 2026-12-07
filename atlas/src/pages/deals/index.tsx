@@ -11,6 +11,7 @@ import { toEurMinor } from "@/services/money";
 import { formatMoney } from "@/services/pricing";
 import { dealsSummary, formatByCurrency, groupByStage, quoteProgress, type QuoteProgress } from "@/services/deals";
 import { DataTable } from "@/components/DataTable";
+import { maybeCount, rv } from "@/lib/motion";
 import { useCustomColumns } from "@/components/CustomFields";
 import { ViewBar } from "@/components/ViewBar";
 import type { ViewState } from "@/data";
@@ -31,12 +32,16 @@ const QuoteDots = ({ p }: { p: QuoteProgress }) => {
   const label = p === "none" ? "No quote yet" : STEPS.find((s) => s.key === p)!.label;
   return (
     <span className="flex items-center gap-2" title={`Quote: ${label}`}>
-      <span className="flex items-center gap-1" aria-hidden="true">
+      <span className="flex items-center gap-[3px]" aria-hidden="true">
         {STEPS.map((s, i) => (
-          <span key={s.key} className="h-1.5 w-4 rounded-full" style={{ background: i < reached ? (p === "paid" ? hueVar("mint") : hueVar("cyan")) : "var(--line-strong)" }} />
+          <span
+            key={s.key}
+            className="h-1 w-3.5 rounded-[2px] transition-colors duration-500"
+            style={{ background: i < reached ? (p === "paid" ? hueVar("mint") : hueVar("lime")) : "var(--glass-3)" }}
+          />
         ))}
       </span>
-      <span className="truncate text-[12px] text-text-2">{label}</span>
+      <span className="truncate text-[12.5px] text-text-3">{label}</span>
     </span>
   );
 };
@@ -48,10 +53,10 @@ const nextStep = (r: DealRow, p: QuoteProgress, tz: string) => {
   if (r.nextMeetingAt)
     return { text: `Meeting ${new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(r.nextMeetingAt))}`, tone: "text-blue" };
   return {
-    none: { text: "Build the quote", tone: "text-amber" },
-    draft: { text: "Send the quote", tone: "text-amber" },
+    none: { text: "Build the quote", tone: "text-gold" },
+    draft: { text: "Send the quote", tone: "text-gold" },
     sent: { text: "Follow up: not opened yet", tone: "text-text-2" },
-    opened: { text: "Ask for the deposit", tone: "text-cyan" },
+    opened: { text: "Ask for the deposit", tone: "text-lime" },
     paid: { text: "Mark won", tone: "text-mint" },
   }[p];
 };
@@ -71,13 +76,18 @@ const DiscountApprovals = ({ rows, onChanged }: { rows: DealRow[]; onChanged: ()
   if (!pending.length) return null;
   const company = (dealId: string) => rows.find((r) => r.deal.id === dealId)?.company.name ?? "A deal";
   return (
-    <section aria-label="Discounts waiting for approval" className="card flex flex-col gap-2 border-amber/40 p-4">
-      <span className="text-[14px] font-semibold">
-        {pending.length} discount{pending.length > 1 ? "s" : ""} waiting for your OK
-      </span>
-      {pending.map((a) => (
-        <div key={a.id} className="flex flex-wrap items-center gap-3 text-[13px]">
-          <Link to={`/deals/${a.dealId}`} className="min-w-0 flex-1 truncate hover:text-cyan">
+    <section
+      aria-label="Discounts waiting for approval"
+      className="card flex flex-col gap-2.5 border-gold/35 p-[22px]"
+      style={{ background: "linear-gradient(160deg,color-mix(in srgb,var(--gold) 14%,transparent),color-mix(in srgb,var(--gold) 3%,transparent))" }}
+    >
+      <h2 className="m-0 mb-1 flex items-center gap-2.5 text-[16px]">
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-gold text-[12.5px] font-bold text-[#141311]">{pending.length}</span>{" "}
+        discount{pending.length > 1 ? "s" : ""} waiting for your OK
+      </h2>
+      {pending.map((a, i) => (
+        <div key={a.id} className="rv flex flex-wrap items-center gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[13px] transition hover:bg-glass-2" style={rv(i)}>
+          <Link to={`/deals/${a.dealId}`} className="min-w-0 flex-1 truncate transition-colors hover:text-lime">
             <span className="font-medium">{company(a.dealId)}</span>
             <span className="text-text-2">
               {" "}
@@ -85,10 +95,10 @@ const DiscountApprovals = ({ rows, onChanged }: { rows: DealRow[]; onChanged: ()
               {a.note ? ` · "${a.note}"` : ""}
             </span>
           </Link>
-          <button type="button" className="btn-primary h-8 text-[12px]" onClick={async () => (await run(() => data.decideDiscount(a.id, true), `${a.pct}% approved`)) && (load(), onChanged())}>
+          <button type="button" className="btn-primary btn-sm" onClick={async () => (await run(() => data.decideDiscount(a.id, true), `${a.pct}% approved`)) && (load(), onChanged())}>
             Approve
           </button>
-          <button type="button" className="btn-outline h-8 text-[12px]" onClick={async () => (await run(() => data.decideDiscount(a.id, false), "Discount rejected")) && (load(), onChanged())}>
+          <button type="button" className="btn-outline btn-sm" onClick={async () => (await run(() => data.decideDiscount(a.id, false), "Discount rejected")) && (load(), onChanged())}>
             Reject
           </button>
         </div>
@@ -150,14 +160,14 @@ const DealsList = () => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-[18px]">
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-4 px-1 pt-1.5">
+        <div className="flex min-w-0 flex-[1_1_480px] flex-col gap-2.5">
           <h1 className="page-title m-0">Deals and quotes</h1>
-          <p className="m-0 text-[14px] text-text-2">Every deal, what the client pays, where its quote is and what to do next. Open a deal to build or send its quote.</p>
+          <p className="m-0 max-w-[660px] text-[14px] leading-[1.55] text-text-3">Every deal, what the client pays, where its quote is and what to do next. Open a deal to build or send its quote.</p>
         </div>
         {user.role !== "viewer" ? (
-          <Link to="/deals/new" className="btn-primary">
+          <Link to="/deals/new" className="btn-light">
             + New deal
           </Link>
         ) : null}
@@ -165,17 +175,27 @@ const DealsList = () => {
 
       {user.role === "admin" ? <DiscountApprovals rows={rows} onChanged={() => data.listDeals().then(setRows)} /> : null}
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiCard title="Open pipeline · setup" value={formatByCurrency(summary.openSetup, true)} caption={`${summary.openCount} open deals · ${formatByCurrency(summary.openMonthly, true)}/mo recurring`} tone="cyan" />
-        <KpiCard title="Won this month" value={String(summary.wonThisMonth)} caption={summary.wonThisMonth ? `${formatByCurrency(summary.wonMonthly, true)}/mo added` : "Nothing yet"} tone="mint" />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5">
+        {/* Highlight tile: the blue-tinted open pipeline (mockup). */}
+        <div
+          className="card hov rv flex flex-col gap-2 border-blue/30 p-5"
+          style={{ ...rv(0), background: "linear-gradient(160deg,color-mix(in srgb,var(--blue) 16%,transparent),color-mix(in srgb,var(--blue) 3%,transparent))" }}
+        >
+          <span className="text-[12.5px] text-blue">Open pipeline · setup</span>
+          <span className="font-display text-[34px] font-medium leading-[1.05] tracking-[-0.03em] tabular-nums">{maybeCount(formatByCurrency(summary.openSetup, true))}</span>
+          <span className="text-[12px] leading-[1.4] text-blue">
+            {summary.openCount} open deals · {formatByCurrency(summary.openMonthly, true)}/mo recurring
+          </span>
+        </div>
+        <KpiCard title="Won this month" value={String(summary.wonThisMonth)} caption={summary.wonThisMonth ? `${formatByCurrency(summary.wonMonthly, true)}/mo added` : "Nothing yet"} tone="cyan" />
         <KpiCard title="Waiting on the client" value={String(summary.waitingOnClient)} caption="Quote sent, deposit not paid" tone="amber" />
         <KpiCard title="Average setup" value={formatByCurrency(summary.avgSetup, true)} caption="Across open deals" />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2.5">
         <ViewBar page="deals" fields={fields} rows={rows} value={view} onChange={setView} placeholder="Search company or contact" />
-        <label className="ml-auto flex items-center gap-2 text-[13px] text-text-2">
-          <input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />
+        <label className="ml-auto flex cursor-pointer items-center gap-2 text-[13px] text-text-2">
+          <input type="checkbox" className="h-[18px] w-[18px] accent-lime" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} />
           Show lost and older won deals
         </label>
       </div>
@@ -207,11 +227,11 @@ const DealsList = () => {
               sortValue: (r) => r.company.name.toLowerCase(),
               render: (r) => (
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <Link to={`/deals/${r.deal.id}`} className="truncate font-medium hover:text-cyan">
+                  <Link to={`/deals/${r.deal.id}`} className="truncate font-medium transition-colors hover:text-lime">
                     {r.company.name}
                   </Link>
-                  <span className="flex min-w-0 items-center gap-2 text-[12px] text-text-3">
-                    <span className={r.deal.brand === "gllarix" ? "text-cyan" : "text-amber"}>{r.deal.brand === "gllarix" ? "Gllarix" : "Arcadian"}</span>
+                  <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-text-3">
+                    <span className={`font-semibold ${r.deal.brand === "gllarix" ? "text-lime" : "text-blue"}`}>{r.deal.brand === "gllarix" ? "Gllarix" : "Arcadian"}</span>
                     <span aria-hidden="true">·</span>
                     <span className="truncate">{r.contactName ?? "No contact yet"}</span>
                   </span>
@@ -228,9 +248,9 @@ const DealsList = () => {
               render: (r) => (
                 <span className="flex min-w-0 flex-col">
                   <span className="num truncate">
-                    {formatMoney(r.deal.setupMinor / 100, r.deal.market)} <span className="font-sans text-[12px] text-text-3">setup</span>
+                    <span className="font-semibold">{formatMoney(r.deal.setupMinor / 100, r.deal.market)}</span> <span className="font-sans text-[12px] text-text-3">setup</span>
                   </span>
-                  <span className="num truncate text-[12px] text-text-2">
+                  <span className="num mt-0.5 truncate text-[12px] text-text-3">
                     {formatMoney(r.deal.monthlyMinor / 100, r.deal.market)}/mo{r.deal.pilot ? " · pilot" : ""}
                   </span>
                 </span>
@@ -244,7 +264,7 @@ const DealsList = () => {
               hideable: true,
               render: (r) => {
                 const ns = nextStep(r, quoteProgress(r), user.timezone);
-                return <span className={`block truncate ${ns.tone}`}>{ns.text}</span>;
+                return <span className={`block truncate font-medium ${ns.tone}`}>{ns.text}</span>;
               },
             },
             {
@@ -255,7 +275,7 @@ const DealsList = () => {
               sortValue: (r) => r.ownerName ?? "~",
               render: (r) => (
                 <span className="flex min-w-0 items-center gap-2 text-text-2">
-                  {r.ownerName ? <Avatar id={r.deal.ownerId} name={r.ownerName} size={22} /> : null}
+                  {r.ownerName ? <Avatar id={r.deal.ownerId} name={r.ownerName} size={24} /> : null}
                   <span className="truncate">{r.ownerName?.split(" ")[0] ?? "—"}</span>
                 </span>
               ),

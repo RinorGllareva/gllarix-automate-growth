@@ -5,6 +5,7 @@ import { TicketRecord } from "./TicketPage";
 import { useUser } from "@/auth/AuthContext";
 import { usePageChrome } from "@/components/shell/PageChrome";
 import { Avatar, EmptyState, KpiCard, Pill, SkeletonRows } from "@/components/ui/primitives";
+import { CountUp, rv } from "@/lib/motion";
 import { TICKET_CATEGORIES, TICKET_PRIORITY, TICKET_STATUS } from "@/config/support";
 import { useCustomColumns } from "@/components/CustomFields";
 import { ViewBar } from "@/components/ViewBar";
@@ -21,15 +22,24 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: "all", label: "All" },
 ];
 
-/** A list of tickets, most urgent first. Used on Support and on each client. */
-export const TicketList = ({ rows, showClient = true, hrefOf = (t) => `/support/${t.id}` }: { rows: TicketRow[]; showClient?: boolean; hrefOf?: (t: TicketRow) => string }) => (
-  <div className="card overflow-hidden">
-    {rows.map((t) => (
-      <Link key={t.id} to={hrefOf(t)} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-soft px-4 py-3 text-[13px] last:border-b-0 hover:bg-surface-2 sm:flex-nowrap">
-        <span className="w-14 shrink-0 font-mono text-[12px] text-text-3">{t.number}</span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-medium">{t.subject}</span>
-          <span className="truncate text-[12px] text-text-3">
+/** A list of tickets, most urgent first. Used on Support (one glass card per ticket) and on each client (rows inside its card). */
+export const TicketList = ({ rows, showClient = true, cards = false, hrefOf = (t) => `/support/${t.id}` }: { rows: TicketRow[]; showClient?: boolean; cards?: boolean; hrefOf?: (t: TicketRow) => string }) => (
+  <div className={`flex flex-col ${cards ? "gap-2.5" : "gap-1.5"}`}>
+    {rows.map((t, i) => (
+      <Link
+        key={t.id}
+        to={hrefOf(t)}
+        style={rv(Math.min(i, 10))}
+        className={
+          cards
+            ? "card hov rv flex flex-wrap items-center gap-x-4 gap-y-2 p-[18px] text-[13px] text-text sm:flex-nowrap sm:px-[22px]"
+            : "rv flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] bg-glass px-3 py-2.5 text-[13px] text-text transition-[background-color,transform] duration-200 hover:translate-x-1 hover:bg-glass-2 sm:flex-nowrap"
+        }
+      >
+        <span className="chip shrink-0 bg-glass-2 font-medium text-text-3">{t.number}</span>
+        <span className="flex min-w-0 flex-1 basis-[240px] flex-col">
+          <span className={`truncate font-medium ${cards ? "text-[15px]" : ""}`}>{t.subject}</span>
+          <span className="mt-0.5 truncate text-[12.5px] text-text-3">
             {showClient ? `${t.companyName} · ` : ""}
             {TICKET_CATEGORIES[t.category].label}
           </span>
@@ -38,8 +48,8 @@ export const TicketList = ({ rows, showClient = true, hrefOf = (t) => `/support/
         <Pill hue={TICKET_STATUS[t.status].hue} dot>
           {TICKET_STATUS[t.status].label}
         </Pill>
-        <span className={`w-40 shrink-0 text-right text-[12px] ${t.sla.overdue ? "font-medium text-coral" : "text-text-2"}`}>{t.sla.label}</span>
-        <Avatar id={t.assigneeId ?? t.id} name={t.assigneeName ?? "?"} size={22} />
+        {t.status !== "resolved" ? <span className={`chip shrink-0 ${t.sla.overdue ? "bg-peach/15 text-peach-2" : "bg-lime/15 text-lime"}`}>{t.sla.label}</span> : <span className="shrink-0 text-[12px] text-text-3">{t.sla.label}</span>}
+        <Avatar id={t.assigneeId ?? t.id} name={t.assigneeName ?? "?"} size={cards ? 30 : 24} />
       </Link>
     ))}
   </div>
@@ -105,19 +115,28 @@ const Support = () => {
     : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-[18px]">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3.5 p-1">
+        <div className="flex min-w-0 flex-[1_1_480px] flex-col">
           <h1 className="page-title m-0">Support</h1>
-          <p className="m-0 text-[14px] text-text-2">Client issues, most urgent first. Open tickets lower the client's health score.</p>
+          <p className="m-0 mt-2 max-w-[660px] text-[14px] text-text-3">Client issues, most urgent first. Open tickets lower the client's health score.</p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setCreating(true)}>
+        <button type="button" className="btn-light" onClick={() => setCreating(true)}>
           + New ticket
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiCard title="Needs us" value={String(open.length)} caption="Open, waiting for our reply or fix" tone={open.length ? "amber" : "text"} />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5">
+        <div
+          className="card hov flex flex-col border-peach/30 p-[22px]"
+          style={{ background: "linear-gradient(160deg,color-mix(in srgb,var(--peach) 18%,transparent),color-mix(in srgb,var(--peach) 4%,transparent))" }}
+        >
+          <span className="text-[12.5px] text-text-3">Needs us</span>
+          <span className={`my-1.5 font-display text-[38px] font-medium leading-[1.05] tracking-[-0.03em] tabular-nums ${open.length ? "text-peach-2" : "text-text"}`}>
+            <CountUp value={open.length} />
+          </span>
+          <span className="text-[12.5px] text-text-3">Open, waiting for our reply or fix</span>
+        </div>
         <KpiCard
           title="Past the service level"
           value={String(overdue.length)}
@@ -130,10 +149,10 @@ const Support = () => {
         <KpiCard title="First reply on time" value={onTime === null ? "—" : `${onTime}%`} caption="Of resolved tickets" tone={onTime !== null && onTime >= 90 ? "mint" : "text"} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-      <div role="tablist" aria-label="Filter tickets" className="mr-auto flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap items-center gap-2.5">
+      <div role="tablist" aria-label="Filter tickets" className="seg mr-auto">
         {FILTERS.map((f) => (
-          <button key={f.key} type="button" role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)} className={`h-8 rounded-full border px-3.5 text-[12px] ${filter === f.key ? "border-ice bg-ice text-ice-ink" : "border-line-strong text-text-2 hover:text-text"}`}>
+          <button key={f.key} type="button" role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)}>
             {f.label}
           </button>
         ))}
@@ -141,7 +160,7 @@ const Support = () => {
       </div>
       <ViewBar page="support" fields={fields} rows={rows} value={view} onChange={setView} placeholder="Number, subject, client" />
 
-      {shown.length ? <TicketList rows={shown} hrefOf={(t) => `?open=${t.id}`} /> : <EmptyState title={narrowed ? "No ticket matches these filters." : filter === "open" ? "Nothing needs us right now." : "No tickets here."} />}
+      {shown.length ? <TicketList rows={shown} cards hrefOf={(t) => `?open=${t.id}`} /> : <EmptyState title={narrowed ? "No ticket matches these filters." : filter === "open" ? "Nothing needs us right now." : "No tickets here."} />}
       <NewTicket open={creating} onClose={() => setCreating(false)} onCreated={load} />
       <Drawer
         open={!!openId}

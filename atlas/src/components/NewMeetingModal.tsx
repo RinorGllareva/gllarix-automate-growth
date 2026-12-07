@@ -75,7 +75,7 @@ const NewMeetingModal = ({ open, onClose, onBooked, initial }: { open: boolean; 
         <div className="flex flex-col gap-1.5">
           <span className="field-label">Lead</span>
           {lead ? (
-            <div className="flex items-center gap-3 border border-line-strong rounded-lg bg-inset px-3 py-2">
+            <div className="pop-in flex items-center gap-3 rounded-[16px] border border-lime/30 bg-lime/[0.06] px-3.5 py-2.5">
               <TierBadge tier={lead.lead.tier} score={lead.lead.score} />
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-[14px] font-medium">{lead.company.name}</span>
@@ -83,16 +83,22 @@ const NewMeetingModal = ({ open, onClose, onBooked, initial }: { open: boolean; 
                   {[lead.company.city, lead.company.country].filter(Boolean).join(", ")} · {lead.ownerName ?? "Unassigned"}
                 </span>
               </div>
-              <button type="button" className="btn-ghost text-[11px]" onClick={() => setLead(null)}>
+              <button type="button" className="btn-ghost text-[12.5px]" onClick={() => setLead(null)}>
                 Change
               </button>
             </div>
           ) : (
             <>
               <input autoFocus className="input" placeholder="Search a company, phone or domain" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search leads" />
-              <div className="flex max-h-56 flex-col overflow-y-auto border border-line">
-                {results.map((r) => (
-                  <button key={r.lead.id} type="button" onClick={() => pick(r)} className="flex items-center gap-3 border-b border-line-soft px-3 py-2 text-left text-[13px] last:border-b-0 hover:bg-surface-2">
+              <div className="flex max-h-56 flex-col gap-0.5 overflow-y-auto rounded-[16px] border border-line bg-glass p-1">
+                {results.map((r, i) => (
+                  <button
+                    key={r.lead.id}
+                    type="button"
+                    onClick={() => pick(r)}
+                    className="fade-up flex items-center gap-3 rounded-[12px] px-2.5 py-2 text-left text-[13px] transition-[background-color,transform] duration-200 hover:translate-x-1 hover:bg-glass-2"
+                    style={{ animationDelay: `${i * 0.03}s` }}
+                  >
                     <TierBadge tier={r.lead.tier} score={r.lead.score} />
                     <span className="min-w-0 flex-1 truncate">{r.company.name}</span>
                     <Pill hue={LEAD_STAGE_HUE[r.lead.stage]}>{STAGE_CHIP[r.lead.stage]}</Pill>

@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/overlay";
 import { EmptyState, Icon, ICONS, SkeletonRows } from "@/components/ui/primitives";
 import { AccessError, data, type DocRow, type DocsApi } from "@/data";
 import { timelineDate } from "@/lib/format";
+import { rv } from "@/lib/motion";
 import { NotionMoveChecklist } from "./NotionImport";
 
 type Home = Awaited<ReturnType<DocsApi["listDocs"]>>;
@@ -26,15 +27,15 @@ const Tree = ({ docs, current, parent = null, depth = 0 }: { docs: DocRow[]; cur
         const open = !closed[d.id];
         return (
           <li key={d.id} role="treeitem" aria-expanded={hasKids ? open : undefined} aria-selected={d.id === current}>
-            <div className={`group flex h-8 items-center gap-1 rounded-md pr-2 text-[13px] ${d.id === current ? "bg-surface-2 text-text" : "text-text-2 hover:bg-surface-2/60 hover:text-text"}`} style={{ paddingLeft: 4 + depth * 14 }}>
+            <div className={`group flex h-9 items-center gap-1 rounded-[14px] pr-2.5 text-[13.5px] transition-colors duration-200 ${d.id === current ? "bg-glass-3 font-medium text-text" : "text-text-2 hover:bg-glass-2 hover:text-text"}`} style={{ paddingLeft: 4 + depth * 14 }}>
               {hasKids ? (
-                <button type="button" aria-label={open ? `Collapse ${d.title}` : `Expand ${d.title}`} className="flex h-5 w-5 items-center justify-center rounded text-text-3 hover:text-text" onClick={() => setClosed({ ...closed, [d.id]: open })}>
-                  <Icon d="M9 6l6 6-6 6" size={12} className={`transition-transform ${open ? "rotate-90" : ""}`} />
+                <button type="button" aria-label={open ? `Collapse ${d.title}` : `Expand ${d.title}`} className="flex h-6 w-6 items-center justify-center rounded-full text-text-3 hover:bg-glass-2 hover:text-text" onClick={() => setClosed({ ...closed, [d.id]: open })}>
+                  <Icon d="M9 6l6 6-6 6" size={12} className={`transition-transform duration-300 ease-spring ${open ? "rotate-90" : ""}`} />
                 </button>
               ) : (
-                <span className="w-5" />
+                <span className="w-6" />
               )}
-              <Link to={`/docs/${d.id}`} className="flex min-w-0 flex-1 items-center gap-1.5 truncate">
+              <Link to={`/docs/${d.id}`} className="flex min-w-0 flex-1 items-center gap-2 truncate">
                 <span aria-hidden="true">{d.icon ?? "📄"}</span>
                 <span className="truncate">{d.title}</span>
               </Link>
@@ -158,24 +159,25 @@ const Docs = () => {
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="flex flex-col gap-3 lg:sticky lg:top-6 lg:self-start">
-        <div className="flex items-center justify-between">
-          <h1 className="page-title m-0 text-[22px]">Docs and wiki</h1>
+    <div className="grid gap-[18px] lg:grid-cols-[280px_minmax(0,1fr)]">
+      <aside className="flex flex-col gap-[18px] lg:sticky lg:top-6 lg:self-start">
+        <div className="card flex flex-col gap-3.5 p-[18px]">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <h1 className="page-title m-0 text-[26px]">Docs and wiki</h1>
           {home.canEdit ? (
-            <button type="button" className="btn-ghost h-8 px-2" aria-label="New page" title="New page" onClick={() => newPage(null)}>
+            <button type="button" className="btn-outline btn-sm w-9 px-0" aria-label="New page" title="New page" onClick={() => newPage(null)}>
               <Icon d={ICONS.plus} size={16} />
             </button>
           ) : null}
         </div>
-        <input type="search" className="input h-9" placeholder="Search titles and text" aria-label="Search docs" value={q} onChange={(e) => setQ(e.target.value)} />
-        <nav aria-label="Docs" className="flex flex-col">
+        <input type="search" className="input h-10 rounded-full px-4" placeholder="Search titles and text" aria-label="Search docs" value={q} onChange={(e) => setQ(e.target.value)} />
+        <nav aria-label="Docs" className="flex flex-col gap-0.5">
           {q.trim() ? (
             !hits ? (
               <span className="px-2 text-[13px] text-text-3">Searching…</span>
             ) : hits.length ? (
-              hits.map((d) => (
-                <Link key={d.id} to={`/docs/${d.id}`} className="flex flex-col gap-0.5 rounded-md px-2 py-1.5 text-[13px] text-text-2 hover:bg-surface-2 hover:text-text">
+              hits.map((d, i) => (
+                <Link key={d.id} to={`/docs/${d.id}`} style={rv(Math.min(i, 10))} className="rv flex flex-col gap-0.5 rounded-[14px] px-3 py-2 text-[13px] text-text-2 transition-colors hover:bg-glass-2 hover:text-text">
                   <span className="truncate font-medium text-text">{d.title}</span>
                   {d.snippet ? <span className="line-clamp-2 text-[12px] text-text-3">{d.snippet}</span> : null}
                 </Link>
@@ -188,16 +190,17 @@ const Docs = () => {
           )}
         </nav>
         {user.role === "admin" ? (
-          <div className="flex flex-col gap-1 border-t border-line-soft pt-2">
-            <button type="button" className="btn-ghost h-8 justify-start px-2 text-[12px]" aria-expanded={!!archived} onClick={showArchived}>
+          <div className="flex flex-col gap-1 border-t border-line-soft pt-3">
+            <button type="button" className="flex h-8 items-center gap-2 rounded-[12px] px-2 text-left text-[12.5px] text-text-3 transition-colors hover:bg-glass-2 hover:text-text" aria-expanded={!!archived} onClick={showArchived}>
+              <Icon d={ICONS.chevronRight} size={12} className={`transition-transform duration-300 ease-spring ${archived ? "rotate-90" : ""}`} />
               {archived ? "Hide archived pages" : "Archived pages"}
             </button>
             {archived ? (
               archived.length ? (
                 archived.map((d) => (
-                  <span key={d.id} className="flex items-center justify-between gap-2 px-2 text-[12px] text-text-2">
+                  <span key={d.id} className="fade-up flex items-center justify-between gap-2 rounded-[12px] px-2 py-1 text-[12.5px] text-text-2">
                     <span className="truncate">{d.title}</span>
-                    <button type="button" className="shrink-0 text-cyan hover:underline" onClick={() => restore(d)}>
+                    <button type="button" className="shrink-0 font-medium text-lime hover:text-text" onClick={() => restore(d)}>
                       Restore
                     </button>
                   </span>
@@ -208,21 +211,22 @@ const Docs = () => {
             ) : null}
           </div>
         ) : null}
+        </div>
         {home.move ? <NotionMoveChecklist move={home.move} onChanged={loadHome} /> : null}
       </aside>
 
-      <article className="flex min-w-0 flex-col gap-4">
+      <article key={draft ? "edit" : (page?.id ?? "none")} className="card fade-up flex min-w-0 flex-col gap-4 p-[22px] sm:p-[28px]">
         {!page ? (
           <EmptyState title="No pages yet. Create one, or import your Notion workspace." />
         ) : draft ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex gap-2">
-              <input className="input h-11 w-14 text-center text-[20px]" aria-label="Icon (emoji)" maxLength={4} value={draft.icon} placeholder="📄" onChange={(e) => setDraft({ ...draft, icon: e.target.value })} />
-              <input className="input h-11 flex-1 text-[20px] font-semibold" aria-label="Title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+          <div className="flex flex-col gap-3.5">
+            <div className="flex gap-2.5">
+              <input className="input h-14 w-16 rounded-[16px] text-center text-[24px]" aria-label="Icon (emoji)" maxLength={4} value={draft.icon} placeholder="📄" onChange={(e) => setDraft({ ...draft, icon: e.target.value })} />
+              <input className="input h-14 flex-1 rounded-[16px] font-display text-[26px] font-medium tracking-[-0.02em]" aria-label="Title" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
             </div>
             <label className="flex items-center gap-2 text-[13px] text-text-2">
               Inside
-              <select className="input h-8 w-auto" value={draft.parentId ?? ""} onChange={(e) => setDraft({ ...draft, parentId: e.target.value || null })}>
+              <select className="input h-9 w-auto rounded-full px-3.5" value={draft.parentId ?? ""} onChange={(e) => setDraft({ ...draft, parentId: e.target.value || null })}>
                 <option value="">Top level</option>
                 {home.docs
                   .filter((d) => d.id !== page.id)
@@ -236,7 +240,7 @@ const Docs = () => {
             <div className="grid gap-4 xl:grid-cols-2">
               <textarea
                 aria-label="Page text (Markdown)"
-                className="input h-auto min-h-[460px] resize-y py-3 font-mono text-[13px] leading-relaxed"
+                className="input h-auto min-h-[460px] resize-y rounded-[16px] px-4 py-3.5 font-mono text-[13px] leading-relaxed transition-[border-color,box-shadow] focus:border-lime/50 focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--lime)_16%,transparent)]"
                 value={draft.body}
                 onChange={(e) => setDraft({ ...draft, body: e.target.value })}
                 onKeyDown={(e) => {
@@ -247,12 +251,12 @@ const Docs = () => {
                 }}
                 placeholder={"# Heading\n- a list\n- [ ] a checkbox\n[link to a page](/docs/…)"}
               />
-              <div className="hidden rounded-xl border border-line p-5 xl:block">
+              <div className="hidden rounded-[18px] border border-line bg-glass p-5 xl:block">
                 <Markdown text={draft.body} empty={<span className="text-text-3">Preview</span>} />
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className="btn-primary" onClick={save}>
+              <button type="button" className="btn-light" onClick={save}>
                 Save
               </button>
               <button type="button" className="btn-outline" onClick={() => setDraft(null)}>
@@ -265,7 +269,7 @@ const Docs = () => {
           <RecordPage
             sideFrom="2xl"
             breadcrumb={[{ label: "Docs", to: "/docs" }, ...breadcrumbs.map((b) => ({ label: b.title, to: `/docs/${b.id}` }))]}
-            status={page.source === "notion" ? <span className="chip border-line-strong text-text-2">Imported from Notion</span> : undefined}
+            status={page.source === "notion" ? <span className="chip">Imported from Notion</span> : undefined}
             title={
               <span className="flex items-center gap-3">
                 <span aria-hidden="true">{page.icon ?? "📄"}</span>
@@ -275,7 +279,7 @@ const Docs = () => {
             actions={
               home.canEdit ? (
                 <>
-                  <button type="button" className="btn-primary h-9" onClick={() => setDraft({ title: page.title, body: page.body, parentId: page.parentId, icon: page.icon ?? "" })}>
+                  <button type="button" className="btn-light btn-sm" onClick={() => setDraft({ title: page.title, body: page.body, parentId: page.parentId, icon: page.icon ?? "" })}>
                     Edit
                   </button>
                   <RowMenu
@@ -303,7 +307,7 @@ const Docs = () => {
             properties={
               <PropertyRow
                 items={[
-                  { label: "Inside", value: breadcrumbs.length ? <Link to={`/docs/${breadcrumbs[breadcrumbs.length - 1].id}`} className="hover:text-cyan">{breadcrumbs[breadcrumbs.length - 1].title}</Link> : "Top level" },
+                  { label: "Inside", value: breadcrumbs.length ? <Link to={`/docs/${breadcrumbs[breadcrumbs.length - 1].id}`} className="hover:text-lime">{breadcrumbs[breadcrumbs.length - 1].title}</Link> : "Top level" },
                   { label: "Edited by", value: page.updatedByName ?? "—" },
                   { label: "Updated", value: <span className="text-text-2">{timelineDate(page.updatedAt, user.timezone)}</span> },
                   { label: "Subpages", value: String(home.docs.filter((d) => d.parentId === page.id).length) },
@@ -315,7 +319,7 @@ const Docs = () => {
                 id: "page",
                 label: "Page",
                 content: (
-                  <div className="max-w-3xl">
+                  <div className="max-w-3xl text-[14.5px] leading-[1.7]">
                     <Markdown text={page.body} empty={<span className="text-text-3">{home.canEdit ? "Empty page. Press Edit to write it." : "Empty page."}</span>} />
                   </div>
                 ),
@@ -330,7 +334,7 @@ const Docs = () => {
                   empty="No subpages."
                   action={
                     home.canEdit ? (
-                      <button type="button" className="text-[12px] text-cyan hover:underline" onClick={() => newPage(page.id)}>
+                      <button type="button" className="text-[12.5px] font-medium text-lime hover:text-text" onClick={() => newPage(page.id)}>
                         + Subpage
                       </button>
                     ) : undefined

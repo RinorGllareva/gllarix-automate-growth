@@ -92,9 +92,9 @@ const NewTicket = ({ open, clientId, onClose, onCreated }: { open: boolean; clie
         </div>
         <label className="flex flex-col gap-1.5">
           <span className="field-label">{f.channel === "internal" ? "What we found" : "What the client said"}</span>
-          <textarea className="input h-auto min-h-[96px] py-2.5" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+          <textarea className="input h-auto min-h-[96px] rounded-[16px] py-2.5" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
         </label>
-        <span className="text-[12px] text-text-3">Urgent tickets and "receptionist down" alert every founder and the implementer, and get half the usual time.</span>
+        <span className="rounded-[14px] bg-glass px-3.5 py-2.5 text-[12.5px] text-text-3">Urgent tickets and "receptionist down" alert every founder and the implementer, and get half the usual time.</span>
         <button type="submit" className="btn-primary" disabled={busy || !f.clientId || !f.subject.trim()}>
           Log ticket
         </button>

@@ -6,6 +6,7 @@ import { EmptyState, Pill } from "@/components/ui/primitives";
 import { autoMapColumns, IMPORT_SCHEMAS, type ImportFieldDef } from "@/config/importSchemas";
 import { data, IMPORT_ENTITIES, type EntityImportJob, type EntityImportResult, type ImportEntity } from "@/data";
 import { tableDate } from "@/lib/format";
+import { rv } from "@/lib/motion";
 import { parseTable, type ParsedTable } from "@/services/fileParse";
 
 type Step = "pick" | "map" | "preview" | "done";
@@ -141,39 +142,50 @@ const ImportCenter = () => {
   const counts = preview ? { create: preview.rows.filter((r) => r.status === "create").length, duplicate: preview.rows.filter((r) => r.status === "duplicate").length, error: preview.rows.filter((r) => r.status === "error").length } : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="page-title m-0">Import Center</h1>
-        <p className="m-0 max-w-3xl text-[14px] text-text-2">One wizard for every list: upload a CSV, Excel (.xlsx) or JSON file, match the columns, check the preview, import. Every import can be undone as a whole.</p>
-      </div>
+    <div className="flex flex-col gap-[18px]">
+      <header className="flex flex-wrap items-end gap-x-6 gap-y-3.5 px-1">
+        <div className="min-w-0 flex-[1_1_480px]">
+          <h1 className="page-title m-0">Import Center</h1>
+          <p className="mb-0 mt-2 max-w-[660px] text-[14px] text-text-3">One wizard for every list: upload a CSV, Excel (.xlsx) or JSON file, match the columns, check the preview, import. Every import can be undone as a whole.</p>
+        </div>
+      </header>
 
       {step === "pick" || !entity ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <Link to="/leads/import" className="card flex flex-col gap-2 p-4 hover:border-line-strong">
-            <span className="text-[15px] font-semibold">Leads</span>
-            <span className="text-[13px] text-text-2">Its own wizard: duplicate rules, country checks, scoring and ready-made mappings for HubSpot, Pipedrive, Apollo and Notion exports.</span>
-            <span className="mt-auto text-[12px] text-cyan">Open the lead import →</span>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3.5">
+          <Link to="/leads/import" className="card rv flex flex-col gap-2 p-[22px]" style={rv(0)}>
+            <span className="font-display text-[17px] font-medium">Leads</span>
+            <span className="text-[13px] text-text-3">Its own wizard: duplicate rules, country checks, scoring and ready-made mappings for HubSpot, Pipedrive, Apollo and Notion exports.</span>
+            <span className="mt-auto pt-1 text-[12.5px] font-medium text-lime">Open the lead import →</span>
           </Link>
-          {IMPORT_ENTITIES.map((e) => (
-            <button key={e} type="button" className="card flex flex-col gap-2 p-4 text-left hover:border-line-strong" onClick={() => start(e)}>
-              <span className="text-[15px] font-semibold">{IMPORT_SCHEMAS[e].label}</span>
-              <span className="text-[13px] text-text-2">{IMPORT_SCHEMAS[e].help}</span>
-              <span className="mt-auto text-[12px] text-cyan">Import {IMPORT_SCHEMAS[e].label.toLowerCase()} →</span>
+          {IMPORT_ENTITIES.map((e, i) => (
+            <button key={e} type="button" className="card rv flex flex-col gap-2 p-[22px] text-left" style={rv(i + 1)} onClick={() => start(e)}>
+              <span className="font-display text-[17px] font-medium">{IMPORT_SCHEMAS[e].label}</span>
+              <span className="text-[13px] text-text-3">{IMPORT_SCHEMAS[e].help}</span>
+              <span className="mt-auto pt-1 text-[12.5px] font-medium text-lime">Import {IMPORT_SCHEMAS[e].label.toLowerCase()} →</span>
             </button>
           ))}
         </div>
       ) : (
-        <section aria-label={`Import ${schema!.label}`} className="card flex flex-col gap-5 p-5">
+        <section aria-label={`Import ${schema!.label}`} className="card flex flex-col gap-[18px] p-[22px]">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[16px] font-semibold">Import {schema!.label.toLowerCase()}</span>
-            <ol className="m-0 flex list-none gap-3 p-0 text-[12px] text-text-3">
-              {(["map", "preview", "done"] as const).map((s, i) => (
-                <li key={s} className={step === s ? "font-medium text-text" : ""}>
-                  {i + 1}. {s === "map" ? "File and columns" : s === "preview" ? "Preview" : "Done"}
-                </li>
-              ))}
+            <h2 className="m-0 text-[18px]">Import {schema!.label.toLowerCase()}</h2>
+            <ol className="m-0 flex list-none flex-wrap gap-2 p-0 text-[12.5px]">
+              {(["map", "preview", "done"] as const).map((s, i) => {
+                const at = (["map", "preview", "done"] as const).indexOf(step as "map" | "preview" | "done");
+                const cls = step === s ? "border-blue/30 bg-blue/[0.08] text-text" : "border-transparent text-text-3";
+                return (
+                  <li key={s} aria-current={step === s ? "step" : undefined} className={`flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 transition-colors duration-300 ${cls}`}>
+                    <span
+                      className={`grid h-6 w-6 place-items-center rounded-full text-[12px] font-semibold ${step === s ? "bg-blue text-[#141311]" : i < at ? "bg-lime/20 text-lime" : "border border-line-strong"}`}
+                    >
+                      {i + 1}
+                    </span>
+                    {s === "map" ? "File and columns" : s === "preview" ? "Preview" : "Done"}
+                  </li>
+                );
+              })}
             </ol>
-            <button type="button" className="btn-ghost h-8 text-[12px]" onClick={() => (setStep("pick"), setEntity(null))}>
+            <button type="button" className="btn-ghost h-9 px-1 text-[12.5px]" onClick={() => (setStep("pick"), setEntity(null))}>
               Choose another list
             </button>
           </div>
@@ -194,7 +206,7 @@ const ImportCenter = () => {
                   </select>
                 </Field>
                 <Field label="File (CSV, XLSX or JSON)">
-                  <input className="input py-1.5" type="file" accept=".csv,.xlsx,.json,text/csv,application/json" onChange={(e) => onFile(e.target.files?.[0])} />
+                  <input className="input py-2 file:mr-3 file:rounded-full file:border-0 file:bg-glass-2 file:px-3 file:py-1 file:text-[12px] file:text-text" type="file" accept=".csv,.xlsx,.json,text/csv,application/json" onChange={(e) => onFile(e.target.files?.[0])} />
                 </Field>
               </div>
               {table ? (
@@ -203,16 +215,20 @@ const ImportCenter = () => {
                     {table.fileName}
                     {table.sheet ? ` · sheet "${table.sheet}"` : ""} · {table.rows.length} rows · {mappingNote}
                   </span>
-                  <div className="overflow-x-auto rounded-lg border border-line">
-                    <div className="grid min-w-[640px] grid-cols-[minmax(0,1fr)_220px_minmax(0,1.4fr)] gap-3 border-b border-line bg-surface-2 px-4 py-2 text-[12px] text-text-3">
+                  <div className="overflow-x-auto rounded-[18px] border border-line-soft bg-glass px-2 pb-1.5">
+                    <div className="grid min-w-[640px] grid-cols-[minmax(0,1fr)_220px_minmax(0,1.4fr)] gap-3 px-2 py-3 text-[12px] font-medium text-text-3">
                       <span>Column in the file</span>
                       <span>Goes into</span>
                       <span>First values</span>
                     </div>
-                    {table.headers.map((h) => (
-                      <div key={h} className="grid min-w-[640px] grid-cols-[minmax(0,1fr)_220px_minmax(0,1.4fr)] items-center gap-3 border-b border-line-soft px-4 py-2 text-[13px] last:border-b-0">
+                    {table.headers.map((h, i) => (
+                      <div
+                        key={h}
+                        className="fade-up grid min-w-[640px] grid-cols-[minmax(0,1fr)_220px_minmax(0,1.4fr)] items-center gap-3 border-t border-line-soft px-2 py-2 text-[13px]"
+                        style={{ animationDelay: `${i * 30}ms` }}
+                      >
                         <span className="truncate font-medium">{h}</span>
-                        <select aria-label={`Map ${h}`} className="input h-8" value={mapping[h] ?? ""} onChange={(e) => setMapping({ ...mapping, [h]: e.target.value || null })}>
+                        <select aria-label={`Map ${h}`} className="input h-9" value={mapping[h] ?? ""} onChange={(e) => setMapping({ ...mapping, [h]: e.target.value || null })}>
                           <option value="">Don't import</option>
                           {fields.map((f) => (
                             <option key={f.key} value={f.key} disabled={Object.entries(mapping).some(([hh, k]) => k === f.key && hh !== h)}>
@@ -242,7 +258,7 @@ const ImportCenter = () => {
                         ))}
                     </ul>
                   ) : null}
-                  {missing.length ? <span className="text-[12px] text-amber">Still needed: {missing.map((f) => f.label).join(", ")}</span> : null}
+                  {missing.length ? <span className="text-[12.5px] text-gold">Still needed: {missing.map((f) => f.label).join(", ")}</span> : null}
                   <button type="button" className="btn-primary self-start" disabled={busy || !!missing.length || !target} onClick={runPreview}>
                     {busy ? "Checking…" : "Preview"}
                   </button>
@@ -258,9 +274,13 @@ const ImportCenter = () => {
                 <Pill hue="amber">{counts.duplicate} duplicates (skipped)</Pill>
                 <Pill hue="coral">{counts.error} can't import</Pill>
               </div>
-              <div className="max-h-96 overflow-y-auto rounded-lg border border-line">
-                {preview.rows.map((r) => (
-                  <div key={r.row} className="grid grid-cols-[48px_110px_minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-3 border-b border-line-soft px-4 py-2 text-[13px] last:border-b-0">
+              <div className="max-h-96 overflow-y-auto rounded-[18px] border border-line-soft bg-glass px-2 py-1">
+                {preview.rows.map((r, i) => (
+                  <div
+                    key={r.row}
+                    className={`fade-up grid grid-cols-[48px_110px_minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-3 px-2 py-2.5 text-[13px] ${i ? "border-t border-line-soft" : ""}`}
+                    style={{ animationDelay: `${Math.min(i, 20) * 25}ms` }}
+                  >
                     <span className="font-mono text-[12px] text-text-3">{r.row}</span>
                     <Pill hue={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</Pill>
                     <span className="truncate">{r.label}</span>
@@ -280,7 +300,7 @@ const ImportCenter = () => {
           ) : null}
 
           {step === "done" && result?.job ? (
-            <div className="flex flex-col gap-3 text-[13px]">
+            <div className="pop-in flex flex-col gap-3 rounded-[18px] border border-lime/[0.22] bg-lime/[0.08] p-4 text-[13.5px]">
               <span>
                 Imported {result.job.created} {schema!.label.toLowerCase()}. {result.job.duplicates} duplicates skipped, {result.job.failed} rows couldn't be imported.
               </span>
@@ -297,14 +317,14 @@ const ImportCenter = () => {
         </section>
       )}
 
-      <section aria-label="Past imports" className="flex flex-col gap-3">
-        <span className="text-[15px] font-semibold">Past imports</span>
+      <section aria-label="Past imports" className="card flex flex-col gap-2 p-[22px]">
+        <h2 className="m-0 pb-1 text-[16px]">Past imports</h2>
         {jobs.length ? (
-          <div className="card">
-            {jobs.map((j) => (
-              <div key={j.id} className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-2.5 text-[13px] last:border-b-0">
+          <div className="flex flex-col gap-1.5">
+            {jobs.map((j, i) => (
+              <div key={j.id} className="rv flex flex-wrap items-center gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[13px] transition hover:translate-x-1 hover:bg-glass-2" style={rv(i)}>
                 <span className="w-24 text-text-3">{tableDate(j.createdAt)}</span>
-                <span className="w-28">{IMPORT_SCHEMAS[j.entity].label}</span>
+                <span className="w-28 font-medium">{IMPORT_SCHEMAS[j.entity].label}</span>
                 <span className="min-w-0 flex-1 truncate">
                   {j.sourceName} · {j.fileName}
                 </span>
@@ -312,9 +332,9 @@ const ImportCenter = () => {
                   {j.created} new · {j.duplicates} dup · {j.failed} failed
                 </span>
                 {j.undoneAt ? (
-                  <span className="text-[12px] text-text-3">Undone {tableDate(j.undoneAt)}</span>
+                  <span className="chip bg-glass-2 text-text-3">Undone {tableDate(j.undoneAt)}</span>
                 ) : (
-                  <button type="button" className="btn-ghost h-8 text-[12px]" onClick={() => undo(j)}>
+                  <button type="button" className="btn-outline btn-sm" onClick={() => undo(j)}>
                     Undo
                   </button>
                 )}
@@ -324,9 +344,9 @@ const ImportCenter = () => {
         ) : (
           <EmptyState title="No imports yet. Pick a list above to start." />
         )}
-        <span className="text-[12px] text-text-3">
+        <span className="pt-1 text-[12px] text-text-3">
           Lead imports are listed on{" "}
-          <Link to="/leads/import" className="text-cyan hover:underline">
+          <Link to="/leads/import" className="text-lime hover:underline">
             the lead import page
           </Link>
           .

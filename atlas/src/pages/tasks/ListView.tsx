@@ -7,14 +7,16 @@ import { COLLAPSED_BY_DEFAULT, PRIORITY_META, STATUS_META } from "@/config/tasks
 import { data, type GroupBy, type SavedView, type SortBy, type TaskFilters, type TaskPatch, type TaskPriority, type TaskRow, type TaskStatus, type ViewConfig } from "@/data";
 import { isTypingTarget } from "@/lib/hotkeys";
 import { EMPTY_FILTERS, filterTasks, groupTasks, hours, listSummary, myWorkGroups, nextStatus, sortTasks, type TaskGroup } from "@/services/tasks";
-import { AiTag, Flag, isOverdue, shortDue, StatusPill, taskEmoji, todayKey, ToolbarSlot, useTasks } from "./shared";
+import { AiTag, Flag, isOverdue, pillt, shortDue, StatusPill, taskEmoji, Tick, todayKey, ToolbarSlot, useTasks } from "./shared";
 import { Avatar, Icon, ICONS } from "@/components/ui/primitives";
 import { CATEGORY_HUE, hueTint, hueVar, PRIORITY_HUE, type Hue } from "@/config/colors";
 import { DataTable, type Column } from "@/components/DataTable";
 
 const GROUPS: [GroupBy, string][] = [["status", "Status"], ["owner", "Owner"], ["priority", "Priority"], ["category", "Category"], ["due_week", "Due week"], ["none", "None"]];
 const SORTS: [SortBy, string][] = [["manual", "Manual"], ["due", "Due"], ["priority", "Priority"], ["created", "Created"]];
-const plain = "border-0 bg-transparent p-0 text-[12px] focus:outline-none focus-visible:outline-1";
+const plain = "border-0 bg-transparent p-0 text-[12.5px] focus:outline-none focus-visible:outline-1";
+/** Glass pill holding a native select (Group / Sort / View). */
+const selPill = "flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line-strong bg-glass px-3.5 text-[12.5px] font-medium text-text-2 transition-colors hover:border-line-button hover:text-text";
 
 const activeFilterCount = (f: TaskFilters) =>
   f.owners.length + f.priorities.length + f.categories.length + f.tags.length + (f.dueFrom ? 1 : 0) + (f.dueTo ? 1 : 0) + (f.ai !== null ? 1 : 0) + (f.hasDeps !== null ? 1 : 0) + (f.q ? 1 : 0);
@@ -28,7 +30,7 @@ const GroupTag = ({ tone, children }: { tone: string; children: ReactNode }) => 
 
 /** Rounded tag (Notion select property). */
 const Tag = ({ hue, children }: { hue: Hue; children: ReactNode }) => (
-  <span className="inline-flex h-[22px] max-w-full items-center gap-1 truncate whitespace-nowrap rounded-md px-2 text-[12px]" style={{ background: hueTint(hue, 18), color: hue === "text-3" ? "var(--text-2)" : hueVar(hue) }}>
+  <span className="inline-flex h-[22px] max-w-full items-center gap-1 truncate whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium" style={{ background: hueTint(hue, 18), color: hue === "text-3" ? "var(--text-2)" : hueVar(hue) }}>
     {children}
   </span>
 );
@@ -45,17 +47,18 @@ const taskColumns = (home: ReturnType<typeof useTasks>["home"], onPatch: (id: st
         const t = row.task;
         const closed = t.status === "done" || t.status === "cancelled";
         return (
-          <span className="flex w-full min-w-0 items-center gap-2">
-            <span className="shrink-0 text-[15px] leading-none" aria-hidden="true">
+          <span className="flex w-full min-w-0 items-center gap-2.5">
+            <Tick done={t.status === "done"} label={t.status === "done" ? `Mark ${t.title} not done` : `Mark ${t.title} done`} onClick={() => onPatch(t.id, { status: t.status === "done" ? "todo" : "done" })} />
+            <span className="shrink-0 text-[16px] leading-none" aria-hidden="true">
               {taskEmoji(t)}
             </span>
-            <button type="button" onClick={() => onOpen(t.id)} className="flex min-w-0 items-center gap-2 text-left text-[14px]">
-              <span className={`truncate font-medium ${closed ? "text-text-3 line-through" : ""}`}>{t.title}</span>
-              {row.subtasks.total ? <span className="num shrink-0 font-mono text-[11px] text-text-3">☰ {row.subtasks.done}/{row.subtasks.total}</span> : null}
+            <button type="button" onClick={() => onOpen(t.id)} className="flex min-w-0 items-center gap-2 text-left text-[13.5px]">
+              <span className={`truncate font-medium transition-colors duration-300 ${closed ? "text-text-3 line-through" : ""}`}>{t.title}</span>
+              {row.subtasks.total ? <span className="num shrink-0 text-[11.5px] text-text-3">☰ {row.subtasks.done}/{row.subtasks.total}</span> : null}
               {t.createdByAi ? <AiTag /> : null}
-              {row.waitingOnOpen ? <span className="shrink-0 text-[11px] text-amber" title="Waiting on unfinished tasks">waiting</span> : null}
+              {row.waitingOnOpen ? <span className="chip shrink-0 bg-gold/15 text-gold" title="Waiting on unfinished tasks">waiting</span> : null}
             </button>
-            <button type="button" onClick={() => onOpen(t.id)} tabIndex={-1} className="ml-auto hidden h-6 shrink-0 items-center gap-1 rounded-md border border-line-strong bg-surface px-1.5 text-[11px] font-medium text-text-2 hover:text-text group-hover:flex">
+            <button type="button" onClick={() => onOpen(t.id)} tabIndex={-1} className="ml-auto hidden h-6 shrink-0 items-center gap-1 rounded-full border border-line-strong bg-glass-2 px-2.5 text-[11.5px] font-medium text-text-2 hover:text-text group-hover:flex">
               Open
             </button>
           </span>
@@ -206,7 +209,7 @@ const InlineAdd = ({ onAdd }: { onAdd: (title: string) => Promise<void> }) => {
   const [open, setOpen] = useState(false);
   if (!open)
     return (
-      <button type="button" className="flex h-9 min-w-[980px] items-center gap-1.5 border-b border-line-soft pl-[38px] text-left text-[13px] text-text-3 hover:bg-surface-2/60 hover:text-text" onClick={() => setOpen(true)}>
+      <button type="button" className="flex h-10 min-w-[980px] items-center gap-1.5 border-b border-line-soft pl-[38px] text-left text-[13px] text-text-3 transition-colors hover:bg-glass hover:text-lime" onClick={() => setOpen(true)}>
         <Icon d={ICONS.plus} size={14} /> New task
       </button>
     );
@@ -229,10 +232,10 @@ const InlineAdd = ({ onAdd }: { onAdd: (title: string) => Promise<void> }) => {
 const FilterPanel = ({ f, setF, onClose }: { f: TaskFilters; setF: (f: TaskFilters) => void; onClose: () => void }) => {
   const { home } = useTasks();
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
-  const chip = (on: boolean) => `h-7 border px-2 text-[11px] ${on ? "border-ice bg-ice text-ice-ink" : "border-line-strong text-text-2 hover:text-text"}`;
+  const chip = (on: boolean) => pillt(on, true);
   return (
-    <div className="absolute right-0 top-10 z-30 flex w-[min(92vw,420px)] flex-col gap-4 rounded-lg border border-line-strong bg-surface p-4 text-[12px] shadow-card" role="dialog" aria-label="Filter tasks">
-      <input className="input h-9" placeholder="Search titles, descriptions, tags" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
+    <div className="pop-surface pop-in absolute right-0 top-11 z-30 flex w-[min(92vw,420px)] origin-top-right flex-col gap-4 rounded-[22px] border border-line-strong p-4 text-[12px]" role="dialog" aria-label="Filter tasks">
+      <input className="input h-10 rounded-full px-4" placeholder="Search titles, descriptions, tags" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
       <div className="flex flex-col gap-2">
         <span className="label-caps">Owner</span>
         <div className="flex flex-wrap gap-1.5">
@@ -265,9 +268,9 @@ const FilterPanel = ({ f, setF, onClose }: { f: TaskFilters; setF: (f: TaskFilte
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="label-caps">Due</span>
-        <input type="date" aria-label="Due from" className="input h-8 w-36" value={f.dueFrom ?? ""} onChange={(e) => setF({ ...f, dueFrom: e.target.value || null })} />
+        <input type="date" aria-label="Due from" className="input h-9 w-36" value={f.dueFrom ?? ""} onChange={(e) => setF({ ...f, dueFrom: e.target.value || null })} />
         <span className="text-text-3">to</span>
-        <input type="date" aria-label="Due to" className="input h-8 w-36" value={f.dueTo ?? ""} onChange={(e) => setF({ ...f, dueTo: e.target.value || null })} />
+        <input type="date" aria-label="Due to" className="input h-9 w-36" value={f.dueTo ?? ""} onChange={(e) => setF({ ...f, dueTo: e.target.value || null })} />
       </div>
       <div className="flex flex-wrap gap-1.5">
         <button type="button" className={chip(f.ai === true)} onClick={() => setF({ ...f, ai: f.ai === true ? null : true })}>
@@ -278,10 +281,10 @@ const FilterPanel = ({ f, setF, onClose }: { f: TaskFilters; setF: (f: TaskFilte
         </button>
       </div>
       <div className="flex justify-between">
-        <button type="button" className="btn-ghost h-8 text-[11px]" onClick={() => setF(EMPTY_FILTERS)}>
+        <button type="button" className="btn-ghost" onClick={() => setF(EMPTY_FILTERS)}>
           Clear
         </button>
-        <button type="button" className="btn-outline h-8 text-[11px]" onClick={onClose}>
+        <button type="button" className="btn-outline btn-sm" onClick={onClose}>
           Done
         </button>
       </div>
@@ -374,14 +377,14 @@ const ListView = ({ listId, spaceId, myWork, title }: { listId?: string; spaceId
   const nFilters = activeFilterCount(config.filters);
 
   const toolbar = (
-      <div className={`flex flex-wrap items-center justify-end gap-1.5 ${slot ? "contents" : "relative"}`}>
+      <div className={`flex flex-wrap items-center justify-end gap-2 ${slot ? "contents" : "relative"}`}>
         {summary ? (
-          <span className="mr-1.5 hidden text-[12px] text-text-3 2xl:inline">
+          <span className="mr-1.5 hidden text-[12.5px] text-text-3 2xl:inline">
             {summary.open} open · {summary.hours} h{summary.mostDueBy ? ` · most due before ${shortDue(summary.mostDueBy)}` : ""}
           </span>
         ) : null}
         {!myWork ? (
-          <label className="flex h-8 items-center gap-1.5 rounded-md bg-inset px-2.5 text-[12px] text-text-2">
+          <label className={selPill}>
             Group:
             <select aria-label="Group by" className={`${plain} text-text`} value={config.groupBy} onChange={(e) => setConfig({ ...config, groupBy: e.target.value as GroupBy })}>
               {GROUPS.map(([v, l]) => (
@@ -392,7 +395,7 @@ const ListView = ({ listId, spaceId, myWork, title }: { listId?: string; spaceId
             </select>
           </label>
         ) : null}
-        <label className="flex h-8 items-center gap-1.5 rounded-md bg-inset px-2.5 text-[12px] text-text-2">
+        <label className={selPill}>
           Sort:
           <select aria-label="Sort by" className={`${plain} text-text`} value={config.sort} onChange={(e) => setConfig({ ...config, sort: e.target.value as SortBy })}>
             {SORTS.map(([v, l]) => (
@@ -402,10 +405,10 @@ const ListView = ({ listId, spaceId, myWork, title }: { listId?: string; spaceId
             ))}
           </select>
         </label>
-        <button type="button" className={`h-8 rounded-md px-2.5 text-[12px] ${nFilters ? "bg-cyan-tint text-cyan" : "bg-inset text-text-2 hover:text-text"}`} onClick={() => setShowFilter((x) => !x)} aria-expanded={showFilter}>
+        <button type="button" className={pillt(nFilters > 0 || showFilter)} onClick={() => setShowFilter((x) => !x)} aria-expanded={showFilter}>
           Filter{nFilters ? ` · ${nFilters}` : ""}
         </button>
-        <label className="flex h-8 items-center gap-1.5 rounded-md bg-inset px-2.5 text-[12px] text-text-2">
+        <label className={selPill}>
           View:
           <select
             aria-label="Saved views"
@@ -452,7 +455,7 @@ const ListView = ({ listId, spaceId, myWork, title }: { listId?: string; spaceId
               }
             }}
           >
-            <input autoFocus className="input h-8 w-40" placeholder="View name" value={naming} onChange={(e) => setNaming(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setNaming(null)} />
+            <input autoFocus className="input h-9 w-40 rounded-full px-3.5" placeholder="View name" value={naming} onChange={(e) => setNaming(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setNaming(null)} />
           </form>
         ) : null}
         {showFilter ? <FilterPanel f={config.filters} setF={(f) => setConfig({ ...config, filters: f })} onClose={() => setShowFilter(false)} /> : null}
@@ -465,9 +468,9 @@ const ListView = ({ listId, spaceId, myWork, title }: { listId?: string; spaceId
       {slot ? createPortal(toolbar, slot) : toolbar}
 
       {selected.size ? (
-        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border border-cyan-line bg-surface px-3 py-2 text-[12px]" role="toolbar" aria-label="Bulk edit">
-          <span className="text-cyan">{selected.size} selected</span>
-          <select aria-label="Set status" className="input h-8 w-auto" value="" onChange={(e) => e.target.value && bulk({ status: e.target.value as TaskStatus })}>
+        <div className="pop-surface pop-in sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-[20px] border border-lime/40 px-3 py-2 text-[12.5px]" role="toolbar" aria-label="Bulk edit">
+          <span className="chip bg-lime/15 text-lime">{selected.size} selected</span>
+          <select aria-label="Set status" className="input h-9 w-auto rounded-full px-3.5 text-[12.5px]" value="" onChange={(e) => e.target.value && bulk({ status: e.target.value as TaskStatus })}>
             <option value="">Status…</option>
             {(Object.keys(STATUS_META) as TaskStatus[]).map((s) => (
               <option key={s} value={s}>
@@ -475,7 +478,7 @@ const ListView = ({ listId, spaceId, myWork, title }: { listId?: string; spaceId
               </option>
             ))}
           </select>
-          <select aria-label="Set owner" className="input h-8 w-auto" value="" onChange={(e) => e.target.value && bulk({ assigneeIds: [e.target.value] })}>
+          <select aria-label="Set owner" className="input h-9 w-auto rounded-full px-3.5 text-[12.5px]" value="" onChange={(e) => e.target.value && bulk({ assigneeIds: [e.target.value] })}>
             <option value="">Owner…</option>
             {home.users.map((u) => (
               <option key={u.id} value={u.id}>
@@ -483,7 +486,7 @@ const ListView = ({ listId, spaceId, myWork, title }: { listId?: string; spaceId
               </option>
             ))}
           </select>
-          <select aria-label="Set priority" className="input h-8 w-auto" value="" onChange={(e) => e.target.value && bulk({ priority: e.target.value as TaskPriority })}>
+          <select aria-label="Set priority" className="input h-9 w-auto rounded-full px-3.5 text-[12.5px]" value="" onChange={(e) => e.target.value && bulk({ priority: e.target.value as TaskPriority })}>
             <option value="">Priority…</option>
             {(Object.keys(PRIORITY_META) as TaskPriority[]).map((p) => (
               <option key={p} value={p}>
@@ -491,8 +494,8 @@ const ListView = ({ listId, spaceId, myWork, title }: { listId?: string; spaceId
               </option>
             ))}
           </select>
-          <input type="date" aria-label="Set due date" className="input h-8 w-auto" onChange={(e) => e.target.value && bulk({ dueAt: e.target.value })} />
-          <select aria-label="Move to list" className="input h-8 w-auto" value="" onChange={(e) => e.target.value && bulk({ listId: e.target.value })}>
+          <input type="date" aria-label="Set due date" className="input h-9 w-auto rounded-full px-3.5 text-[12.5px]" onChange={(e) => e.target.value && bulk({ dueAt: e.target.value })} />
+          <select aria-label="Move to list" className="input h-9 w-auto rounded-full px-3.5 text-[12.5px]" value="" onChange={(e) => e.target.value && bulk({ listId: e.target.value })}>
             <option value="">Move to…</option>
             {home.spaces.flatMap((x) =>
               x.lists.map((l) => (
@@ -502,10 +505,10 @@ const ListView = ({ listId, spaceId, myWork, title }: { listId?: string; spaceId
               )),
             )}
           </select>
-          <button type="button" className="btn-ghost h-8 text-[11px] text-coral" onClick={() => window.confirm(`Move ${selected.size} tasks to the trash?`) && bulk({ delete: true })}>
+          <button type="button" className="btn-danger btn-sm" onClick={() => window.confirm(`Move ${selected.size} tasks to the trash?`) && bulk({ delete: true })}>
             Delete
           </button>
-          <button type="button" className="btn-ghost ml-auto h-8 text-[11px]" onClick={() => setSelected(new Set())}>
+          <button type="button" className="btn-ghost ml-auto" onClick={() => setSelected(new Set())}>
             Clear
           </button>
         </div>
@@ -514,14 +517,23 @@ const ListView = ({ listId, spaceId, myWork, title }: { listId?: string; spaceId
       {!rows ? (
         <SkeletonRows rows={8} />
       ) : (
-        <div tabIndex={0} aria-label={`${title}: use J and K to move`} className="min-w-0 rounded-lg">
+        <div tabIndex={0} aria-label={`${title}: use J and K to move`} className="card min-w-0 px-3.5 pb-2.5 pt-2.5">
+          <div className="flex flex-wrap items-baseline gap-2.5 px-1 pb-1 pt-2">
+            <h2 className="m-0 text-[16px]">{title}</h2>
+            {summary ? (
+              <span className="text-[12.5px] text-text-3">
+                {summary.open} open · {summary.hours} h
+              </span>
+            ) : null}
+          </div>
           <DataTable<TaskRow>
             id="tasks"
             label={title}
             variant="plain"
             minWidth={980}
-            rowHeight={38}
+            rowHeight={42}
             rowKey={(r) => r.task.id}
+            rowClassName={(r) => (r.task.status === "done" ? "opacity-70" : "")}
             focusedKey={visibleRows[focus]?.task.id ?? null}
             columns={columns}
             selection={{
@@ -550,7 +562,7 @@ const ListView = ({ listId, spaceId, myWork, title }: { listId?: string; spaceId
           />
         </div>
       )}
-      <p className="m-0 text-[11px] text-text-3">Keys: J/K move · Enter open · X select · S status · A assign to me · T new task</p>
+      <p className="m-0 px-1 text-[12px] text-text-3">Keys: J/K move · Enter open · X select · S status · A assign to me · T new task</p>
     </div>
   );
 };

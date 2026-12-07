@@ -5,10 +5,10 @@ import type { Stage } from "./leads";
  * One color per category, used everywhere the category appears (pipeline columns, chips, calendar events, avatars).
  * Values are hue token names from src/styles/tokens.css, so both themes work.
  */
-export type Hue = "cyan" | "mint" | "lavender" | "amber" | "coral" | "blue" | "teal" | "orange" | "pink" | "lime" | "text-3";
+export type Hue = "cyan" | "mint" | "lavender" | "amber" | "coral" | "blue" | "teal" | "orange" | "pink" | "lime" | "sky" | "peach" | "lilac" | "gold" | "cream" | "text-3";
 
 export const DEAL_STAGE_HUE: Record<string, Hue> = {
-  qualified: "cyan",
+  qualified: "lime",
   meeting_booked: "blue",
   meeting_held: "lavender",
   opportunity: "orange",
@@ -20,10 +20,10 @@ export const DEAL_STAGE_HUE: Record<string, Hue> = {
 
 export const LEAD_STAGE_HUE: Record<Stage, Hue> = {
   new: "teal",
-  researched: "lime",
-  contacted: "cyan",
+  researched: "sky",
+  contacted: "cream",
   replied: "lavender",
-  qualified: "cyan",
+  qualified: "lime",
   meeting_booked: "blue",
   meeting_completed: "lavender",
   opportunity: "orange",
@@ -48,13 +48,13 @@ export const PRIORITY_HUE: Record<string, Hue> = { urgent: "coral", high: "orang
 export const MEETING_TYPE_HUE: Record<string, Hue> = { video: "blue", phone: "teal", in_person: "pink" };
 
 export const CATEGORY_HUE: Record<string, Hue> = {
-  Development: "lavender", Sales: "cyan", "Lead gen": "mint", Management: "pink", Finance: "amber", Operations: "teal", Research: "lime", Delivery: "orange", Marketing: "pink",
+  Development: "lavender", Sales: "lime", "Lead gen": "mint", Management: "pink", Finance: "amber", Operations: "teal", Research: "sky", Delivery: "orange", Marketing: "pink",
 };
 
-export const BRAND_HUE = { gllarix: "cyan", arcadian: "amber" } as const;
+export const BRAND_HUE = { gllarix: "lime", arcadian: "blue" } as const;
 
 /** People get a stable color from their id (avatars, calendar rows, owners). */
-const PEOPLE: Hue[] = ["blue", "pink", "teal", "orange", "lavender", "lime", "cyan", "amber"];
+const PEOPLE: Hue[] = ["blue", "pink", "teal", "orange", "lavender", "lime", "sky", "amber"];
 export const personHue = (id: string | null | undefined): Hue => {
   if (!id) return "text-3";
   let h = 0;

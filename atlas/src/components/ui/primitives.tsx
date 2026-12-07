@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { hueTint, hueVar, personHue, pillStyle, type Hue } from "@/config/colors";
+import { hueVar, personHue, pillStyle, type Hue } from "@/config/colors";
+import { maybeCount } from "@/lib/motion";
 
 export const Icon = ({ d, size = 18, className }: { d: string; size?: number; className?: string }) => (
   <svg
@@ -48,7 +49,7 @@ export const ICONS = {
 
 /** Colored pill for a stage, status or category (config/colors.ts). */
 export const Pill = ({ hue, children, dot = false, className = "" }: { hue: Hue; children: ReactNode; dot?: boolean; className?: string }) => (
-  <span className={`inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-md border px-2 text-[11px] font-medium leading-none ${className}`} style={pillStyle(hue)}>
+  <span className={`inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-semibold leading-none ${className}`} style={{ ...pillStyle(hue), borderColor: "transparent" }}>
     {dot ? <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: hueVar(hue) }} /> : null}
     {children}
   </span>
@@ -56,6 +57,12 @@ export const Pill = ({ hue, children, dot = false, className = "" }: { hue: Hue;
 
 /** Small square color marker. */
 export const Dot = ({ hue, size = 8 }: { hue: Hue; size?: number }) => <span className="inline-block shrink-0 rounded-full" style={{ width: size, height: size, background: hueVar(hue) }} />;
+
+/** Solid avatar fills (kept in both themes, like the mockups). */
+const AVATAR_FILL: Partial<Record<Hue, string>> = {
+  lime: "#C9F26B", cyan: "#C9F26B", blue: "#9BBEF5", pink: "#EBA8CB", teal: "#8ED6C9", orange: "#F0B072", lavender: "#C6B4F0", lilac: "#C6B4F0",
+  sky: "#9FD4E6", amber: "#F5D47A", gold: "#F5D47A", peach: "#E8957A", coral: "#E8957A", mint: "#A6E3B5", cream: "#E9E4DA",
+};
 
 /** Initials avatar in the person's color. */
 export const Avatar = ({ id, name, size = 24, title, round = true }: { id: string | null | undefined; name: string | null | undefined; size?: number; title?: string; round?: boolean }) => {
@@ -69,8 +76,8 @@ export const Avatar = ({ id, name, size = 24, title, round = true }: { id: strin
   return (
     <span
       title={title ?? name ?? undefined}
-      className={`inline-flex shrink-0 items-center justify-center font-medium leading-none ${round ? "rounded-full" : ""}`}
-      style={{ width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.4)), color: hueVar(hue), background: hueTint(hue, 22), border: `1px solid color-mix(in srgb, var(--${hue}) 50%, transparent)` }}
+      className={`inline-flex shrink-0 items-center justify-center font-semibold leading-none ${round ? "rounded-full" : "rounded-[10px]"}`}
+      style={{ width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.4)), color: AVATAR_FILL[hue] ? "#141311" : "#F2F0EC", background: AVATAR_FILL[hue] ?? "#5E5A55" }}
     >
       {initials}
     </span>
@@ -79,7 +86,7 @@ export const Avatar = ({ id, name, size = 24, title, round = true }: { id: strin
 
 /** System / Light / Dark switch (user menu). */
 export const ThemeSwitch = ({ value, onChange }: { value: "system" | "light" | "dark"; onChange: (v: "system" | "light" | "dark") => void }) => (
-  <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 border border-line-strong">
+  <div role="radiogroup" aria-label="Theme" className="seg grid grid-cols-3">
     {(["system", "light", "dark"] as const).map((v) => (
       <button
         key={v}
@@ -87,7 +94,7 @@ export const ThemeSwitch = ({ value, onChange }: { value: "system" | "light" | "
         role="radio"
         aria-checked={value === v}
         onClick={() => onChange(v)}
-        className={`h-8 text-[12px] font-medium ${value === v ? "bg-ice text-ice-ink" : "text-text-2 hover:bg-surface-2 hover:text-text"}`}
+        className={`!h-8 !px-2 capitalize ${value === v ? "on" : ""}`}
       >
         {v}
       </button>
@@ -99,23 +106,23 @@ export const ThemeSwitch = ({ value, onChange }: { value: "system" | "light" | "
 export const AtlasMark = ({ size = 28 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
     <path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z" />
-    <path d="M12 8v8M8 10.3l8 3.4" />
+    <path d="M8.5 15.5L12 8l3.5 7.5" />
   </svg>
 );
 
 export type Tier = "A" | "B" | "C" | "D";
 
 const TIER_CLASS: Record<Tier, string> = {
-  A: "border-mint bg-mint-tint text-mint",
-  B: "border-cyan bg-cyan-tint text-cyan",
-  C: "border-lavender bg-lavender-tint text-lavender",
-  D: "border-line-strong bg-surface-2 text-text-3",
+  A: "border-lime/45 text-lime",
+  B: "border-lime/30 text-lime/80",
+  C: "border-lavender/45 text-lavender",
+  D: "border-line-strong text-text-3",
 };
 
-/** Bordered mono label, e.g. "A 80". */
+/** Outlined pill, e.g. "A 80" (the mockups' .tier). */
 export const TierBadge = ({ tier, score }: { tier: Tier; score?: number }) => (
   <span
-    className={`inline-flex h-6 min-w-10 items-center justify-center rounded-md border px-1.5 font-mono text-[11px] ${TIER_CLASS[tier]}`}
+    className={`inline-flex h-6 min-w-10 items-center justify-center whitespace-nowrap rounded-full border px-[9px] text-[12px] font-semibold tabular-nums ${TIER_CLASS[tier]}`}
     aria-label={score === undefined ? `Tier ${tier}` : `Tier ${tier}, score ${score}`}
   >
     {tier}
@@ -125,7 +132,12 @@ export const TierBadge = ({ tier, score }: { tier: Tier; score?: number }) => (
 
 export type Brand = "gllarix" | "arcadian";
 
-export const BrandChip = ({ brand }: { brand: Brand }) => <Pill hue={brand === "gllarix" ? "cyan" : "amber"}>{brand === "gllarix" ? "Gllarix" : "Arcadian"}</Pill>;
+/** Solid brand chip (the mockups' .s-gl / .s-arc): Gllarix lime, Arcadian blue, dark ink in both themes. */
+export const BrandChip = ({ brand }: { brand: Brand }) => (
+  <span className="inline-flex h-[22px] items-center whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-semibold leading-none text-[#141311]" style={{ background: brand === "gllarix" ? "#C9F26B" : "#9BBEF5" }}>
+    {brand === "gllarix" ? "Gllarix" : "Arcadian"}
+  </span>
+);
 
 export const StageChip = ({ children, hue = "text-3" }: { children: ReactNode; hue?: Hue }) => (
   <Pill hue={hue} dot>
@@ -165,30 +177,30 @@ export const KpiCard = ({
   onClick?: () => void;
   active?: boolean;
 }) => {
-  const toneClass = { text: "text-text", mint: "text-mint", cyan: "text-cyan", lavender: "text-lavender", amber: "text-amber", coral: "text-coral" }[tone];
+  const toneClass = { text: "text-text", mint: "text-mint", cyan: "text-lime", lavender: "text-lavender", amber: "text-gold", coral: "text-peach-2" }[tone];
   const body = (
     <>
-      <div className="flex items-baseline gap-2">
-        {index ? <span className="font-mono text-[11px] text-text-3">{index}</span> : null}
-        <span className="text-[13px] font-medium text-text-2">{title}</span>
+      <div className="flex items-baseline gap-1.5 text-[12.5px] text-text-3">
+        {index ? <span className="text-dim">{index}</span> : null}
+        <span>{title}</span>
       </div>
-      <span className={`text-[28px] font-semibold leading-none tracking-[-0.02em] tabular-nums ${toneClass}`}>{value}</span>
-      {caption ? <span className="text-[12px] text-text-3">{caption}</span> : null}
+      <span className={`my-1.5 font-display text-[38px] font-medium leading-[1.05] tracking-[-0.03em] tabular-nums ${toneClass}`}>{maybeCount(value)}</span>
+      {caption ? <span className="text-[12.5px] text-text-3">{caption}</span> : null}
     </>
   );
   return onClick ? (
-    <button type="button" aria-pressed={active} onClick={onClick} className={`card flex flex-col gap-2 p-[18px] text-left transition-colors hover:border-line-strong ${active ? "border-app" : ""}`}>
+    <button type="button" aria-pressed={active} onClick={onClick} className={`card hov flex flex-col p-[22px] text-left ${active ? "!border-lime/60" : ""}`}>
       {body}
     </button>
   ) : (
-    <div className="card flex flex-col gap-2 p-[18px]">{body}</div>
+    <div className="card hov flex flex-col p-[22px]">{body}</div>
   );
 };
 
 /** One sentence on why it's empty, plus the next action. */
 export const EmptyState = ({ title, action }: { title: string; action?: ReactNode }) => (
-  <div className="flex flex-col items-start gap-4 border border-dashed border-line px-6 py-10">
-    <p className="m-0 max-w-xl text-[15px] leading-relaxed text-text-2">{title}</p>
+  <div className="flex flex-col items-start gap-4 rounded-[16px] border border-dashed border-line-strong px-6 py-8">
+    <p className="m-0 max-w-xl text-[14px] leading-relaxed text-text-2">{title}</p>
     {action}
   </div>
 );
@@ -224,10 +236,10 @@ export const Toggle = ({
       aria-checked={checked}
       aria-label={ariaLabel}
       onClick={() => onChange(!checked)}
-      className={`relative h-[22px] w-10 shrink-0 rounded-full border transition-colors disabled:cursor-not-allowed ${checked ? "border-transparent bg-app" : "border-line-strong bg-inset"}`}
+      className={`relative h-7 w-[46px] shrink-0 rounded-full transition-colors duration-250 disabled:cursor-not-allowed ${checked ? "bg-accent" : "bg-glass-3"}`}
     >
       <span
-        className={`absolute top-[2px] h-4 w-4 rounded-full shadow-card transition-[left,background-color] ${checked ? "left-[20px] bg-ice-ink" : "left-[2px] bg-text-3"}`}
+        className={`absolute left-[3px] top-[3px] h-[22px] w-[22px] rounded-full transition-[transform,background-color] duration-[350ms] ease-spring ${checked ? "translate-x-[18px] bg-accent-ink" : "bg-white"}`}
       />
     </button>
     {label}

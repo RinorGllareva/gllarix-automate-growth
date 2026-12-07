@@ -18,39 +18,53 @@ import NewTicket from "@/pages/support/NewTicket";
 import { TicketList } from "@/pages/support/Support";
 import { downloadText, tableDate } from "@/lib/format";
 import { money, monthLabel } from "@/services/billing";
+import { maybeCount, rv } from "@/lib/motion";
 
 const STATUS_LABEL: Record<ClientCard["status"], string> = { live: "Live", onboarding: "Onboarding", paused: "Paused", churned: "Churned", proposal: "Proposal" };
-const RISK = { low: { label: "Low", cls: "text-mint" }, medium: { label: "Medium", cls: "text-amber" }, high: { label: "High", cls: "text-coral" } } as const;
+const RISK = { low: { label: "Low", cls: "text-mint" }, medium: { label: "Medium", cls: "text-gold" }, high: { label: "High", cls: "text-peach-2" } } as const;
+/** Chip tints (mockup .c-lime / .c-gold / .c-peach). */
+const STATUS_CHIP: Record<ClientCard["status"], string> = {
+  live: "bg-lime/15 text-lime",
+  onboarding: "bg-gold/15 text-gold",
+  paused: "bg-gold/15 text-gold",
+  churned: "bg-glass-2 text-text-3",
+  proposal: "bg-blue/20 text-blue",
+};
+const RISK_CHIP = { low: "bg-mint/15 text-mint", medium: "bg-gold/15 text-gold", high: "bg-peach/20 text-peach-2" } as const;
+const tint = (hue: string, a = 14, b = 3) => `linear-gradient(160deg,color-mix(in srgb,var(--${hue}) ${a}%,transparent),color-mix(in srgb,var(--${hue}) ${b}%,transparent))`;
 
 const shortDate = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso));
 const mrrText = (mrr: ClientsOverview["mrr"]) =>
   mrr ? (Object.entries(mrr) as ["USD" | "EUR", number][]).map(([c, v]) => money(v, c, false)).join(" + ") || "$0" : null;
 
-/** A client card (10_CLIENTS_AND_USAGE.md): name · status · plan · progress bar · mono line. The selected card is ice. */
-const Card = ({ card, selected }: { card: ClientCard; selected: boolean }) => {
+/** A client card (10_CLIENTS_AND_USAGE.md, mockup .cl): name · status · plan · progress bar · usage line. The selected card is lit. */
+const Card = ({ card, selected, index = 0 }: { card: ClientCard; selected: boolean; index?: number }) => {
   const user = useUser();
   // Proposal cards open the deal; roles without Deals see the card without a link (no Forbidden page).
   const linked = card.status !== "proposal" || canAccess(user.role, "deals");
-  const cls = `flex flex-col gap-2 border p-4 ${selected ? "border-ice bg-ice text-ice-ink" : "border-line bg-surface hover:border-line-strong"}`;
+  const cls = `rv flex flex-col gap-2 rounded-[20px] border p-4 text-text transition duration-300 ease-ease hover:translate-x-[3px] ${selected ? "border-line-button bg-glass-3" : "border-line bg-glass hover:bg-glass-2"}`;
   const body = (
     <>
-    <span className="flex items-center justify-between gap-3">
-      <span className="truncate text-[15px]">{card.companyName}</span>
-      <span className={`shrink-0 text-[12px] font-medium ${selected ? "" : card.status === "churned" ? "text-text-3" : card.status === "paused" ? "text-amber" : "text-text-2"}`}>{STATUS_LABEL[card.status]}</span>
+    <span className="flex items-center gap-2">
+      <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium">{card.companyName}</span>
+      <span className={`chip shrink-0 ${STATUS_CHIP[card.status]}`}>{STATUS_LABEL[card.status]}</span>
     </span>
-    <span className="truncate text-[12px] opacity-80">{card.plan}</span>
-    <span className={`h-[3px] ${selected ? "bg-ice-ink/20" : "bg-line"}`}>
-      <span className={`block h-[3px] ${selected ? "bg-ice-ink" : card.over ? "bg-amber" : "bg-cyan"}`} style={{ width: `${Math.round(card.progress * 100)}%` }} />
+    <span className="truncate text-[12.5px] text-text-3">{card.plan}</span>
+    <span className="track h-[5px]">
+      <span
+        className={`fill block ${card.over ? "bg-peach" : card.status === "live" ? "bg-blue" : card.status === "churned" ? "bg-text-3" : "bg-gold"}`}
+        style={{ width: `${Math.max(2, Math.round(card.progress * 100))}%` }}
+      />
     </span>
-    <span className="num truncate font-mono text-[11px] opacity-80">{card.line}</span>
+    <span className="num truncate text-[11.5px] text-text-3">{card.line}</span>
     </>
   );
   return linked ? (
-    <Link to={card.href} aria-current={selected ? "true" : undefined} className={cls}>
+    <Link to={card.href} aria-current={selected ? "true" : undefined} className={cls} style={rv(index)}>
       {body}
     </Link>
   ) : (
-    <div className={cls} title="Waiting for the deposit">
+    <div className={cls} style={rv(index)} title="Waiting for the deposit">
       {body}
     </div>
   );
@@ -165,31 +179,37 @@ const UsageChart = ({ d }: { d: ClientDetail }) => {
     return { date, minutes: byDate.get(date) ?? null };
   });
   const max = Math.max(10, ...bars.map((b) => b.minutes ?? 0));
+  // Bars grow up from the baseline once the chart is on screen.
+  const [grown, setGrown] = useState(false);
+  useEffect(() => {
+    const t = window.requestAnimationFrame(() => setGrown(true));
+    return () => window.cancelAnimationFrame(t);
+  }, []);
   return (
-    <section aria-label="Minutes per day" className="card flex flex-col gap-3 px-5 py-[18px]">
-      <div className="flex flex-wrap justify-between gap-2 text-[11px] tracking-[0.22em] text-label">
-        <span>Minutes per day</span>
-        <span className="num">
-          {d.usage.used.toLocaleString("en-US")} USED · {d.usage.included.toLocaleString("en-US")} INCLUDED
+    <section aria-label="Minutes per day" className="card flex flex-col gap-3.5 p-[22px]">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <h3 className="m-0 text-[14px] font-medium">Minutes per day</h3>
+        <span className="num text-[12px] text-text-3">
+          {d.usage.used.toLocaleString("en-US")} used · {d.usage.included.toLocaleString("en-US")} included
         </span>
       </div>
-      <div className="flex h-[150px] items-end gap-[3px] border-b border-line" role="img" aria-label={`${d.usage.used} minutes used of ${d.usage.included} included${d.usage.overFrom ? `, over the limit from ${shortDate(d.usage.overFrom)}` : ""}`}>
-        {bars.map((b) => (
+      <div className="flex h-[150px] items-end gap-1.5 border-b border-line pb-1" role="img" aria-label={`${d.usage.used} minutes used of ${d.usage.included} included${d.usage.overFrom ? `, over the limit from ${shortDate(d.usage.overFrom)}` : ""}`}>
+        {bars.map((b, i) => (
           <div
             key={b.date}
             title={b.minutes === null ? `${b.date} · no data yet` : `${b.date} · ${b.minutes} min`}
-            className={`min-w-0 flex-1 ${b.minutes === null ? "bg-line-soft" : d.usage.overFrom && b.date >= d.usage.overFrom ? "bg-amber" : "bg-cyan"}`}
-            style={{ height: b.minutes === null ? 2 : `${Math.max(2, Math.round((b.minutes / max) * 140))}px` }}
+            className={`min-w-0 flex-1 rounded-t-[4px] transition-[height,background-color] duration-700 ease-ease ${b.minutes === null ? "bg-glass-2" : d.usage.overFrom && b.date >= d.usage.overFrom ? "bg-peach" : "bg-blue"}`}
+            style={{ height: !grown ? 2 : b.minutes === null ? 2 : `${Math.max(2, Math.round((b.minutes / max) * 140))}px`, transitionDelay: `${150 + i * 20}ms` }}
           />
         ))}
       </div>
-      <div className="flex flex-wrap gap-5 text-[12px] text-text-2">
+      <div className="flex flex-wrap gap-4 text-[12px] text-text-2">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 bg-cyan" />
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-blue" />
           Included
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 bg-amber" />
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-peach" />
           Over the limit{d.usage.overFrom ? ` (from ${shortDate(d.usage.overFrom)})` : ""}
         </span>
       </div>
@@ -199,8 +219,8 @@ const UsageChart = ({ d }: { d: ClientDetail }) => {
 
 const Row = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
   <div className="flex justify-between gap-4">
-    <span className="text-text-2">{label}</span>
-    <span className={`num text-right font-mono ${tone ?? ""}`}>{value}</span>
+    <span className="text-text-3">{label}</span>
+    <span className={`num text-right ${tone ?? ""}`}>{value}</span>
   </div>
 );
 
@@ -276,9 +296,9 @@ const Onboarding = ({ d, onChange, large = false }: { d: ClientDetail; onChange:
   const user = useUser();
   const nameOf = (id: string | null) => (id === user.id ? "you" : id ? "team" : "automation");
   return (
-    <section aria-label={`Onboarding · ${d.companyName}`} className={`flex flex-col gap-2.5 rounded-xl border border-line ${large ? "p-5" : "p-4"}`}>
-      <span className="label-caps">Onboarding · {d.companyName}</span>
-      {ONBOARDING_STEPS.map((st) => {
+    <section aria-label={`Onboarding · ${d.companyName}`} className={`card flex flex-col gap-2 ${large ? "p-[22px]" : "rounded-[22px] p-[18px]"}`}>
+      <h2 className={`m-0 mb-1 font-medium ${large ? "text-[16px]" : "text-[13.5px]"}`}>Onboarding · {d.companyName}</h2>
+      {ONBOARDING_STEPS.map((st, i) => {
         const step = d.onboarding.find((x) => x.key === st.key)!;
         const toggle = async () => {
           try {
@@ -289,22 +309,30 @@ const Onboarding = ({ d, onChange, large = false }: { d: ClientDetail; onChange:
             toast((err as Error).message, "error");
           }
         };
+        // The prototype's .ck checklist row: a box that fills lime with a springy tick.
         const label = (
           <>
-            <span className="w-4 font-mono">{step.done ? "✓" : "○"}</span>
-            <span className="flex-1">
+            <span
+              aria-hidden="true"
+              className={`grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full text-[10.5px] font-bold transition-colors duration-300 ${step.done ? "bg-lime text-[#141311]" : "border-[1.5px] border-dim text-transparent"}`}
+            >
+              <span className={`transition-transform duration-[350ms] ease-spring ${step.done ? "scale-100" : "scale-0"}`}>✓</span>
+            </span>
+            <span className="sr-only">{step.done ? "Done: " : "To do: "}</span>
+            <span className="flex-1 leading-[1.4]">
               {st.label}
               {st.auto ? <span className="text-text-3"> · automatic</span> : null}
             </span>
-            <span className="num text-[11px] text-text-3">{step.doneAt ? `${shortDate(step.doneAt)} · ${nameOf(step.doneBy)}` : ""}</span>
+            <span className="num whitespace-nowrap text-[11.5px] text-text-3">{step.doneAt ? `${shortDate(step.doneAt)} · ${nameOf(step.doneBy)}` : ""}</span>
           </>
         );
+        const row = `rv flex items-start gap-2.5 rounded-[14px] px-2.5 py-2 text-left ${large ? "text-[13.5px]" : "text-[12.5px]"} ${step.done ? "text-text" : "text-text-2"}`;
         return d.can.onboard && !(st.key === "go_live" && step.done) ? (
-          <button key={st.key} type="button" onClick={toggle} className={`flex items-center gap-2.5 text-left text-[13px] hover:text-text ${step.done ? "text-text" : "text-text-2"}`}>
+          <button key={st.key} type="button" onClick={toggle} style={rv(i)} className={`${row} border border-line bg-glass transition hover:bg-glass-2 hover:text-text active:scale-[.99]`}>
             {label}
           </button>
         ) : (
-          <div key={st.key} className={`flex items-center gap-2.5 text-[13px] ${step.done ? "text-text" : "text-text-2"}`}>
+          <div key={st.key} style={rv(i)} className={row}>
             {label}
           </div>
         );
@@ -324,12 +352,12 @@ const ClientTickets = ({ clientId }: { clientId: string }) => {
   if (!rows) return null;
   const open = rows.filter((r) => r.status !== "resolved");
   return (
-    <div className="flex flex-col gap-2">
-      <span className="flex items-center justify-between">
-        <span className="text-[15px] font-semibold">
+    <div className="card flex flex-col gap-2.5 p-[22px]">
+      <span className="flex items-center justify-between gap-3">
+        <h2 className="m-0 text-[16px]">
           Support · {open.length} open{rows.length > open.length ? ` · ${rows.length - open.length} resolved` : ""}
-        </span>
-        <button type="button" className="btn-outline h-8 text-[12px]" onClick={() => setCreating(true)}>
+        </h2>
+        <button type="button" className="btn-outline btn-sm" onClick={() => setCreating(true)}>
           + New ticket
         </button>
       </span>
@@ -387,20 +415,20 @@ const ClientMain = ({ d, onChange, setPeriod }: { d: ClientDetail; onChange: () 
         status={
           <>
             <BrandChip brand={d.deal.brand} />
-            <span className="chip border-line-strong text-text-2">{STATUS_LABEL[d.client.status]}</span>
-            {d.health ? <span className={`text-[13px] ${RISK[d.health.risk].cls}`}>{RISK[d.health.risk].label} churn risk</span> : null}
+            <span className={`chip ${STATUS_CHIP[d.client.status]}`}>{STATUS_LABEL[d.client.status]}</span>
+            {d.health ? <span className={`chip ${RISK_CHIP[d.health.risk]}`}>{RISK[d.health.risk].label} churn risk</span> : null}
           </>
         }
         title={d.companyName}
         actions={
           <>
             {d.can.report && d.client.status !== "onboarding" ? (
-              <button type="button" className="btn-outline h-9" onClick={sendReport}>
+              <button type="button" className="btn-light" onClick={sendReport}>
                 Send monthly report
               </button>
             ) : null}
             {user.role === "admin" || user.role === "implementer" ? (
-              <button type="button" className="btn-outline h-9" onClick={() => setEditing(true)}>
+              <button type="button" className="btn-outline" onClick={() => setEditing(true)}>
                 Edit account
               </button>
             ) : null}
@@ -444,7 +472,7 @@ const ClientMain = ({ d, onChange, setPeriod }: { d: ClientDetail; onChange: () 
       {d.client.status === "onboarding" ? (
         <>
           <Onboarding d={d} onChange={onChange} large />
-          <p className="m-0 text-[13px] text-text-2">
+          <p className="m-0 px-1 text-[13px] text-text-3">
             Usage, invoices and health start when the client goes live. The last step starts the Stripe subscription
             {d.deal.pilot ? " with the pilot's first month free" : ""}.
           </p>
@@ -453,41 +481,41 @@ const ClientMain = ({ d, onChange, setPeriod }: { d: ClientDetail; onChange: () 
         <>
           {d.usage.metered ? (
             <>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3">
                 {[
                   { label: "Calls answered", v: d.kpis.callsAnswered, cls: "text-text" },
-                  { label: "After-hours captured", v: d.kpis.afterHours, cls: "text-cyan" },
-                  { label: "Jobs booked", v: d.kpis.jobsBooked, cls: "text-mint" },
-                  { label: "Missed", v: d.kpis.missed, cls: "text-lavender" },
-                ].map((k) => (
-                  <div key={k.label} className="card flex flex-col gap-2 p-4">
-                    <span className="text-[12px] text-text-3">{k.label}</span>
-                    <span className={`num text-[30px] font-light ${k.cls}`}>{k.v.toLocaleString("en-US")}</span>
+                  { label: "After-hours captured", v: d.kpis.afterHours, cls: "text-blue" },
+                  { label: "Jobs booked", v: d.kpis.jobsBooked, cls: "text-lime" },
+                  { label: "Missed", v: d.kpis.missed, cls: "text-lilac" },
+                ].map((k, i) => (
+                  <div key={k.label} className="card hov rv flex flex-col rounded-[22px] p-[18px]" style={rv(i)}>
+                    <span className="text-[12.5px] text-text-3">{k.label}</span>
+                    <span className={`num mt-1.5 font-display text-[34px] font-medium leading-[1.05] tracking-[-0.03em] ${k.cls}`}>{maybeCount(k.v.toLocaleString("en-US"))}</span>
                   </div>
                 ))}
               </div>
               <UsageChart d={d} />
             </>
           ) : (
-            <p className="m-0 rounded-xl border border-line p-4 text-[13px] text-text-2">No usage metering for this plan (no AI receptionist minutes). Invoices cover the monthly fee only.</p>
+            <p className="card m-0 p-[22px] text-[13px] text-text-2">No usage metering for this plan (no AI receptionist minutes). Invoices cover the monthly fee only.</p>
           )}
 
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="flex flex-wrap gap-4">
             {f ? (
-              <div className="flex flex-col gap-2 rounded-xl border border-line px-[18px] py-4 text-[13px]">
+              <div className="card flex flex-[1_1_260px] flex-col gap-2.5 p-[22px] text-[13.5px]">
                 {f.next ? (
                   <>
-                    <span className="label-caps">Next invoice · {shortDate(f.next.date)}</span>
+                    <h3 className="m-0 mb-1 text-[14px] font-medium">Next invoice · {shortDate(f.next.date)}</h3>
                     {f.next.lines.length ? f.next.lines.map((l) => <Row key={l.description} label={l.description.replace(/ · [A-Z][a-z]+ \d{4}$/, "")} value={fmt(l.amountMinor)} />) : <span className="text-text-3">Nothing to bill yet.</span>}
-                    <div className="flex justify-between border-t border-line pt-2">
+                    <div className="flex items-baseline justify-between border-t border-line pt-2.5 font-semibold">
                       <span>Total</span>
-                      <span className="num font-mono text-cyan">{fmt(f.next.totalMinor)}</span>
+                      <span className="num text-[18px]">{fmt(f.next.totalMinor)}</span>
                     </div>
-                    <span className="text-[11px] text-text-3">Overage so far this month; final at month end.</span>
+                    <span className="text-[12px] text-text-3">Overage so far this month; final at month end.</span>
                   </>
                 ) : (
                   <>
-                    <span className="label-caps">Invoice · {monthLabel(d.period, "short")}</span>
+                    <h3 className="m-0 mb-1 text-[14px] font-medium">Invoice · {monthLabel(d.period, "short")}</h3>
                     {(() => {
                       const inv = f.invoices.find((i) => i.period === d.period);
                       return inv ? (
@@ -495,9 +523,9 @@ const ClientMain = ({ d, onChange, setPeriod }: { d: ClientDetail; onChange: () 
                           {inv.lines.map((l) => (
                             <Row key={l.description} label={l.description} value={fmt(l.amountMinor)} />
                           ))}
-                          <div className="flex justify-between border-t border-line pt-2">
+                          <div className="flex items-baseline justify-between border-t border-line pt-2.5 font-semibold">
                             <span>Total · {inv.status}</span>
-                            <span className="num font-mono text-cyan">{fmt(inv.totalMinor)}</span>
+                            <span className="num text-[18px]">{fmt(inv.totalMinor)}</span>
                           </div>
                         </>
                       ) : (
@@ -508,8 +536,11 @@ const ClientMain = ({ d, onChange, setPeriod }: { d: ClientDetail; onChange: () 
                 )}
               </div>
             ) : null}
-            <div className="flex flex-col gap-2 rounded-xl border border-line px-[18px] py-4 text-[13px]">
-              <span className="label-caps">Health</span>
+            <div
+              className={`card flex flex-[1.3_1_320px] flex-col gap-2.5 p-[22px] text-[13.5px] ${d.health && d.health.risk !== "low" ? "border-peach/30" : ""}`}
+              style={d.health && d.health.risk !== "low" ? { background: tint("peach") } : undefined}
+            >
+              <h3 className="m-0 mb-1 text-[14px] font-medium">Health</h3>
               {d.costs ? (
                 <>
                   <Row label="Our usage cost (est.)" value={money(d.costs.usageCostMinor, f?.currency ?? "USD", false)} />
@@ -523,12 +554,12 @@ const ClientMain = ({ d, onChange, setPeriod }: { d: ClientDetail; onChange: () 
               {d.health ? (
                 <>
                   <div className="flex justify-between gap-4">
-                    <span className="text-text-2">Churn risk</span>
+                    <span className="text-text-3">Churn risk</span>
                     <span className={`text-right ${RISK[d.health.risk].cls}`}>
                       {RISK[d.health.risk].label} · {d.health.reason}
                     </span>
                   </div>
-                  <span className="num text-[11px] text-text-3">
+                  <span className="num text-[12px] text-text-3">
                     Score {d.health.score} · usage {d.health.parts.usage}/40 · bookings {d.health.parts.bookings}/30 · payment {d.health.parts.payment}/20 · tickets {d.health.parts.tickets}/10
                   </span>
                 </>
@@ -552,32 +583,32 @@ const ClientMain = ({ d, onChange, setPeriod }: { d: ClientDetail; onChange: () 
                   content: (
                     <>
       {f?.invoices.length || d.reports.length ? (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           {f?.invoices.length ? (
-            <section aria-label="Invoices" className="flex flex-col overflow-hidden rounded-xl border border-line">
-              <span className="label-caps border-b border-line px-[18px] py-3">Invoices · Stripe test mode</span>
-              {f.invoices.slice(0, 8).map((i) => (
-                <div key={i.id} className="flex justify-between gap-3 border-b border-line-soft px-[18px] py-2 text-[13px] last:border-b-0">
+            <section aria-label="Invoices" className="card flex flex-col p-[22px] pb-3">
+              <h3 className="m-0 mb-2 text-[14px] font-medium">Invoices · Stripe test mode</h3>
+              {f.invoices.slice(0, 8).map((i, n) => (
+                <div key={i.id} className="rv flex items-center justify-between gap-3 border-t border-line-soft px-1 py-[11px] text-[13px] transition-colors hover:bg-glass" style={rv(n)}>
                   <span className="text-text-2">
                     {shortDate(i.issuedAt)} · {i.period === "go-live" ? "go-live" : monthLabel(i.period, "short")}
                   </span>
-                  <span className="flex gap-3">
-                    <span className="num font-mono">{fmt(i.totalMinor)}</span>
-                    <span className={i.status === "paid" ? "text-mint" : "text-amber"}>{i.status}</span>
+                  <span className="flex items-center gap-3">
+                    <span className="num font-semibold">{fmt(i.totalMinor)}</span>
+                    <span className={`chip ${i.status === "paid" ? "bg-lime/15 text-lime" : "bg-gold/15 text-gold"}`}>{i.status}</span>
                   </span>
                 </div>
               ))}
             </section>
           ) : null}
           {d.reports.length ? (
-            <section aria-label="Monthly reports" className="flex flex-col overflow-hidden rounded-xl border border-line">
-              <span className="label-caps border-b border-line px-[18px] py-3">Reports sent</span>
-              {d.reports.slice(0, 8).map((r) => (
-                <div key={r.id} className="flex justify-between gap-3 border-b border-line-soft px-[18px] py-2 text-[13px] last:border-b-0">
+            <section aria-label="Monthly reports" className="card flex flex-col p-[22px] pb-3">
+              <h3 className="m-0 mb-2 text-[14px] font-medium">Reports sent</h3>
+              {d.reports.slice(0, 8).map((r, n) => (
+                <div key={r.id} className="rv flex items-center justify-between gap-3 border-t border-line-soft px-1 py-[11px] text-[13px] transition-colors hover:bg-glass" style={rv(n)}>
                   <span className="text-text-2">
                     {monthLabel(r.period)} · {r.sentBy ? "by hand" : "month-end job"}
                   </span>
-                  <a href={`/r/${r.token}`} target="_blank" rel="noopener">
+                  <a href={`/r/${r.token}`} target="_blank" rel="noopener" className="font-medium text-lime transition-colors hover:text-text">
                     Open ↗
                   </a>
                 </div>
@@ -598,19 +629,19 @@ const ClientMain = ({ d, onChange, setPeriod }: { d: ClientDetail; onChange: () 
             content: d.tasks.length ? (
               <>
       {d.tasks.length ? (
-        <section aria-label="Client tasks" className="flex flex-col overflow-hidden rounded-xl border border-line">
-          <span className="label-caps border-b border-line px-[18px] py-3">Tasks</span>
-          {d.tasks.map((t) => (
-            <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-[18px] py-2.5 text-[13px] last:border-b-0">
-              <Link to={`/tasks/${t.id}`} className={t.doneAt ? "text-text-3 line-through" : "text-text hover:text-cyan"}>
+        <section aria-label="Client tasks" className="card flex flex-col p-[22px] pb-3">
+          <h3 className="m-0 mb-2 text-[14px] font-medium">Tasks</h3>
+          {d.tasks.map((t, n) => (
+            <div key={t.id} className={`rv flex flex-wrap items-center justify-between gap-3 border-t border-line-soft px-1 py-2.5 text-[13.5px] transition-colors hover:bg-glass ${t.doneAt ? "opacity-70" : ""}`} style={rv(n)}>
+              <Link to={`/tasks/${t.id}`} className={t.doneAt ? "text-text-3 line-through" : "text-text transition-colors hover:text-lime"}>
                 {t.title}
               </Link>
               <span className="flex items-center gap-3">
-                <span className="num text-[12px] text-text-3">{t.doneAt ? `done ${shortDate(t.doneAt)}` : `due ${tableDate(t.dueAt)}`}</span>
+                <span className="num text-[12.5px] text-text-3">{t.doneAt ? `done ${shortDate(t.doneAt)}` : `due ${tableDate(t.dueAt)}`}</span>
                 {!t.doneAt && (user.role === "admin" || t.assigneeId === user.id) ? (
                   <button
                     type="button"
-                    className="btn-ghost h-8 text-[11px]"
+                    className="btn-outline btn-sm"
                     onClick={async () => {
                       await data.completeClientTask(t.id);
                       onChange();
@@ -622,7 +653,7 @@ const ClientMain = ({ d, onChange, setPeriod }: { d: ClientDetail; onChange: () 
                 {!t.doneAt && t.type === "export_data" && (user.role === "admin" || user.role === "implementer") ? (
                   <button
                     type="button"
-                    className="btn-ghost h-8 text-[11px]"
+                    className="btn-ghost h-9 text-[12.5px]"
                     onClick={async () => downloadText(`${d.companyName.replace(/\W+/g, "-").toLowerCase()}-usage.csv`, await data.exportClientUsage(d.client.id))}
                   >
                     Export CSV
@@ -731,17 +762,23 @@ const ClientsPage = () => {
   if (!overview) return <SkeletonRows rows={8} />;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+    <div className="grid items-start gap-[18px] lg:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]">
       <section aria-label="Clients" className="flex min-w-0 flex-col gap-3">
-        <h1 className="page-title m-0 mb-1.5">Clients</h1>
+        <h1 className="page-title m-0 mb-1 text-[clamp(36px,4vw,44px)]">Clients</h1>
         <div className="flex items-center gap-2">
-          <input type="search" className="input h-9 min-w-0 flex-1" placeholder="Find a client" aria-label="Find a client" value={q} onChange={(e) => setQ(e.target.value)} />
-          <button type="button" className="btn-ghost h-9 text-[12px]" aria-pressed={asTable} onClick={() => setAsTable((x) => !x)}>
+          <label className="flex h-[42px] min-w-0 flex-1 items-center gap-2.5 rounded-full border border-line bg-glass-2 px-3.5 transition focus-within:border-lime/50 focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--lime)_10%,transparent)]">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" className="shrink-0 text-text-3">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <input type="search" className="min-w-0 flex-1 border-0 bg-transparent text-[13.5px] text-text outline-none placeholder:text-text-3" placeholder="Find a client" aria-label="Find a client" value={q} onChange={(e) => setQ(e.target.value)} />
+          </label>
+          <button type="button" className="btn-outline h-[42px] px-3.5 text-[13px] !text-lime" aria-pressed={asTable} onClick={() => setAsTable((x) => !x)}>
             {asTable ? "Cards" : "Table"}
           </button>
         </div>
         {onlyOnboarding ? (
-          <button type="button" className="btn-ghost self-start text-[11px]" onClick={() => setParams({})}>
+          <button type="button" className="chip self-start bg-gold/15 text-gold transition-colors hover:bg-gold/25" onClick={() => setParams({})}>
             Onboarding only · show all
           </button>
         ) : null}
@@ -760,7 +797,7 @@ const ClientsPage = () => {
               { key: "use", header: "Use", width: "56px", align: "right", sortValue: (c) => c.progress, render: (c) => <span className={`num text-[12px] ${c.over ? "text-amber" : ""}`}>{Math.round(c.progress * 100)}%</span> },
             ]}
           />
-        ) : cards.length ? cards.map((c) => <Card key={c.id} card={c} selected={c.id === selectedId} />) : needle ? <EmptyState title="No client matches." /> : <EmptyState title={onlyOnboarding ? "Nobody is onboarding right now." : "No clients yet. A paid deposit turns a won deal into a client."} />}
+        ) : cards.length ? cards.map((c, i) => <Card key={c.id} card={c} index={i} selected={c.id === selectedId} />) : needle ? <EmptyState title="No client matches." /> : <EmptyState title={onlyOnboarding ? "Nobody is onboarding right now." : "No clients yet. A paid deposit turns a won deal into a client."} />}
         {sideOnboarding ? <Onboarding d={sideOnboarding} onChange={refresh} /> : null}
       </section>
       {detail && detail.client.id === selectedId ? (

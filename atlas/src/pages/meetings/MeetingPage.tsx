@@ -9,6 +9,7 @@ import { AccessError, data, type Activity, type MeetingRow } from "@/data";
 import { timelineDate } from "@/lib/format";
 import { Forbidden } from "@/pages/StatusPages";
 import { localHHMM, zoneAbbr } from "@/services/time";
+import { rv } from "@/lib/motion";
 import { ApprovalPanel, STATUS } from "./Meetings";
 import { MeetingActions } from "@/components/MeetingActions";
 import { ActivityTimeline, NextStepCard, PropertyRow, RecordPage } from "@/components/record/Record";
@@ -87,16 +88,17 @@ const MeetingPage = () => {
             : "Send the quote, or book the follow-up meeting.";
 
   const notesTab = (
-    <div className="flex min-w-0 flex-col gap-6">
-      <section aria-label="Notes" className="card flex flex-col gap-2 p-5">
+    <div className="flex min-w-0 flex-col gap-[18px]">
+      <section aria-label="Notes" className="card flex flex-col gap-3 p-[22px]">
         <span className="flex items-center justify-between">
-          <span className="text-[15px] font-semibold">{upcoming ? "Prep" : "Notes"}</span>
-          <span className="text-[12px] text-text-3" aria-live="polite">
+          <h2 className="m-0 text-[16px]">{upcoming ? "Prep" : "Notes"}</h2>
+          <span className={`flex items-center gap-1.5 text-[12px] ${saved === "saving" ? "text-text-2" : "text-text-3"}`} aria-live="polite">
+            <span className={`h-1.5 w-1.5 rounded-full ${saved === "saving" ? "animate-pulse bg-gold" : "bg-lime"}`} aria-hidden="true" />
             {saved === "saving" ? "Saving…" : saved === "saved" ? "Saved" : "Saved automatically"}
           </span>
         </span>
         <textarea
-          className="input h-auto min-h-[180px] resize-y bg-surface py-3 text-[14px] leading-relaxed"
+          className="input h-auto min-h-[180px] resize-y !rounded-[16px] py-3 text-[14px] leading-relaxed"
           aria-label={upcoming ? "Prep notes" : "Meeting notes"}
           readOnly={!canEdit}
           value={notes}
@@ -112,17 +114,17 @@ const MeetingPage = () => {
         />
       </section>
 
-      <section aria-label="Recording" className="card flex flex-col gap-2 p-5">
-        <span className="text-[15px] font-semibold">Recording</span>
+      <section aria-label="Recording" className="card flex flex-col gap-3 p-[22px]">
+        <h2 className="m-0 text-[16px]">Recording</h2>
         {m.recordingUrl ? (
           <>
             <audio controls src={m.recordingUrl} className="w-full" aria-label={`Recording of the meeting with ${row.company.name}`} />
-            <a href={m.recordingUrl} target="_blank" rel="noreferrer" className="text-[12px] text-cyan hover:underline">
+            <a href={m.recordingUrl} target="_blank" rel="noreferrer" className="btn-ghost self-start text-[12.5px]">
               Open the recording ↗
             </a>
           </>
         ) : (
-          <span className="text-[13px] text-text-2">
+          <span className="text-[13px] text-text-3">
             {upcoming ? "Phone and video meetings over 60 seconds are recorded and attached here." : "No recording attached. Add the key points to the notes instead."}
           </span>
         )}
@@ -142,14 +144,14 @@ const MeetingPage = () => {
         </>
       }
       title={
-        <Link to={`/leads/${row.lead.id}`} className="hover:text-cyan" title="Open the lead">
+        <Link to={`/leads/${row.lead.id}`} className="transition-colors hover:text-lime" title="Open the lead">
           {row.company.name}
         </Link>
       }
       actions={
         <>
           {canEdit && user.role !== "implementer" ? (
-            <Link to={`/deals/new?lead=${row.lead.id}`} className="btn-primary h-9">
+            <Link to={`/deals/new?lead=${row.lead.id}`} className="btn-primary btn-sm">
               Create quote
             </Link>
           ) : null}
@@ -173,8 +175,8 @@ const MeetingPage = () => {
             {
               label: "Runs it",
               value: (
-                <span className="flex items-center gap-1.5">
-                  <Avatar id={m.ownerId ?? m.bookedBy} name={row.ownerName} size={20} />
+                <span className="flex items-center gap-2">
+                  <Avatar id={m.ownerId ?? m.bookedBy} name={row.ownerName} size={24} />
                   {row.ownerName ?? "No owner"}
                 </span>
               ),
@@ -191,13 +193,14 @@ const MeetingPage = () => {
           label: "Before this meeting",
           count: history.length || undefined,
           content: (
-            <section aria-label="History with this lead" className="card flex flex-col gap-2.5 p-5">
+            <section aria-label="History with this lead" className="card flex flex-col gap-1 p-[22px]">
               {history.length ? (
-                history.map((a) => (
-                  <div key={a.id} className="flex gap-3 text-[13px]">
-                    <span className="w-14 shrink-0 font-mono text-[12px] text-text-3">{timelineDate(a.at, user.timezone)}</span>
+                history.map((a, i) => (
+                  <div key={a.id} className="rv flex gap-3 rounded-[14px] px-2 py-2.5 text-[13px] transition-colors duration-200 hover:bg-glass" style={rv(i * 0.5)}>
+                    <span className="num w-14 shrink-0 text-[12px] text-text-3">{timelineDate(a.at, user.timezone)}</span>
+                    <span className="mt-[6px] h-2 w-2 shrink-0 rounded-full bg-blue" aria-hidden="true" />
                     <span className="min-w-0">
-                      <span className="block text-text-2">{a.title}</span>
+                      <span className="block text-text">{a.title}</span>
                       {a.detail ? <span className="block truncate text-[12px] text-text-3">{a.detail}</span> : null}
                     </span>
                   </div>
@@ -205,8 +208,8 @@ const MeetingPage = () => {
               ) : (
                 <span className="text-[13px] text-text-3">No calls or emails logged yet.</span>
               )}
-              <Link to={`/leads/${row.lead.id}`} className="text-[12px] text-cyan hover:underline">
-                Full history on the lead
+              <Link to={`/leads/${row.lead.id}`} className="btn-ghost mt-2 self-start text-[12.5px]">
+                Full history on the lead →
               </Link>
             </section>
           ),
@@ -217,10 +220,10 @@ const MeetingPage = () => {
         <>
           <NextStepCard text={step} />
           <ApprovalPanel row={row} isAdmin={isAdmin} canMark={canMark} onChanged={load} embedded />
-          <section aria-label="Attendees" className="card flex flex-col gap-3 p-4">
-            <span className="text-[12px] font-medium text-text-3">Who's on it</span>
-            <div className="flex items-start gap-3 text-[13px]">
-              <Avatar id={c?.id ?? m.id} name={m.withWhom} size={28} />
+          <section aria-label="Attendees" className="card flex flex-col gap-3 p-[22px]">
+            <h2 className="m-0 text-[16px]">Who's on it</h2>
+            <div className="mini flex items-start gap-3 text-[13px]">
+              <Avatar id={c?.id ?? m.id} name={m.withWhom} size={34} />
               <span className="flex min-w-0 flex-col">
                 <span className="font-medium">{m.withWhom}</span>
                 <span className="text-[12px] text-text-3">

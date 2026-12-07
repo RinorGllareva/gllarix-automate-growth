@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useUser } from "@/auth/AuthContext";
 import { Modal, useToast } from "@/components/ui/overlay";
-import { EmptyState, SkeletonRows } from "@/components/ui/primitives";
+import { EmptyState, Icon, ICONS, SkeletonRows, Toggle } from "@/components/ui/primitives";
+import { CountUp, rv } from "@/lib/motion";
 import { DEFAULT_STATUSES, STATUS_META } from "@/config/tasks";
 import { data, type Action, type Automation, type AutomationRun, type Condition, type GoalKpi, type GoalView, type TaskStatus, type TaskTemplate, type TemplateItem, type TriggerType } from "@/data";
 import { KPI_LABEL } from "@/services/automations";
 import { useTasks } from "./shared";
+
+const BOLT = "M13 2L4.5 13.5H11L10 22l8.5-11.5H12z";
 
 const TRIGGERS: Record<TriggerType, string> = { deal_won: "A deal is won", task_status_changed: "A task's status changes", task_created: "A task is created", due_date_passed: "A due date passes" };
 
@@ -175,7 +178,7 @@ const AutomationEditor = ({ templates, existing, onClose, onSaved }: { templates
           ) : (
             <input className="input" value={text} onChange={(e) => setText(e.target.value)} aria-label="Tag" />
           )}
-          <span className="text-[11px] text-text-3">Messages can use {"{{task}}"} and {"{{company}}"}. Actions never trigger other automations.</span>
+          <span className="text-[12px] text-text-3">Messages can use {"{{task}}"} and {"{{company}}"}. Actions never trigger other automations.</span>
         </div>
         <div className="flex justify-end gap-3">
           <button type="button" className="btn-ghost" onClick={onClose}>
@@ -244,13 +247,13 @@ const TemplateEditor = ({ template, onClose, onSaved }: { template: TaskTemplate
                   </option>
                 ))}
               </select>
-              <button type="button" aria-label={`Remove task ${i + 1}`} className="btn-ghost h-8 px-2 text-text-3 hover:text-coral" onClick={() => setItems(items.filter((_, j) => j !== i))} disabled={items.length === 1}>
+              <button type="button" aria-label={`Remove task ${i + 1}`} className="grid h-8 w-8 place-items-center rounded-full text-text-3 transition-colors hover:bg-peach/15 hover:text-peach-2 disabled:opacity-40" onClick={() => setItems(items.filter((_, j) => j !== i))} disabled={items.length === 1}>
                 ×
               </button>
             </div>
           ))}
-          <span className="text-[11px] text-text-3">Columns: title · due after N days · estimate in hours · who gets it.</span>
-          <button type="button" className="btn-outline self-start h-8 text-[12px]" onClick={() => setItems([...items, blank])}>
+          <span className="text-[12px] text-text-3">Columns: title · due after N days · estimate in hours · who gets it.</span>
+          <button type="button" className="btn-outline btn-sm self-start" onClick={() => setItems([...items, blank])}>
             + Task
           </button>
         </div>
@@ -282,69 +285,81 @@ export const AutomationsView = ({ intro }: { intro?: ReactNode }) => {
   const admin = user.role === "admin";
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="page-title m-0">Automations</h1>
+    <div className="flex flex-col gap-[18px]">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3.5 p-1">
+        <h1 className="page-title m-0 flex-[1_1_480px]">Automations</h1>
         {admin ? (
-          <button type="button" className="btn-primary h-9 text-[11px]" onClick={() => setCreating(true)}>
+          <button type="button" className="btn-light" onClick={() => setCreating(true)}>
+            <Icon d={ICONS.plus} size={15} />
             New automation
           </button>
         ) : null}
       </div>
       {intro}
-      {intro ? <span className="-mb-2 text-[15px] font-semibold">Your rules</span> : null}
-      <section aria-label="Automations" className="card flex flex-col">
-        {d.automations.map((a) => (
-          <div key={a.id} className="flex flex-wrap items-start justify-between gap-3 border-b border-line-soft px-4 py-3 text-[13px] last:border-b-0">
+      <div className="flex flex-wrap items-start gap-[18px]">
+      <section aria-label="Automations" className="card flex min-w-0 flex-[1.5_1_480px] flex-col gap-2.5 p-[22px]">
+        <div className="flex items-baseline gap-2">
+          <h2 className="m-0 text-[16px]">Your rules</h2>
+          <span className="text-[12.5px] text-text-3">
+            <CountUp value={d.automations.filter((a) => a.active).length} /> of {d.automations.length} on
+          </span>
+        </div>
+        {d.automations.map((a, i) => (
+          <div key={a.id} style={rv(Math.min(i, 8))} className="mini hov rv flex items-start gap-3.5 text-[13px]">
+            <span className={`mt-0.5 shrink-0 transition-colors duration-300 ${a.active ? "text-lime" : "text-dim"}`}>
+              <Icon d={BOLT} size={18} />
+            </span>
             <span className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className={a.active ? "" : "text-text-3"}>{a.name}</span>
-              <span className="text-[12px] text-text-2">
+              <span className={`text-[14px] font-medium ${a.active ? "" : "text-text-3"}`}>{a.name}</span>
+              <span className="text-[12.5px] text-text-3">
                 When {TRIGGERS[a.trigger.type].toLowerCase()}
                 {a.conditions.length ? ` and ${a.conditions.map(describeCondition).join(" and ")}` : ""}: {a.actions.map((x) => describeAction(x, d.templates)).join("; ")}.
               </span>
-              <span className="text-[11px] text-text-3">
-                {a.runs} run{a.runs === 1 ? "" : "s"}
-                {a.lastRunAt ? ` · last ${a.lastRunAt.slice(0, 16).replace("T", " ")}` : ""}
+              <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-dim">
+                <span>
+                  {a.runs} run{a.runs === 1 ? "" : "s"}
+                  {a.lastRunAt ? ` · last ${a.lastRunAt.slice(0, 16).replace("T", " ")}` : ""} · {a.active ? "Active" : "Paused"}
+                </span>
+                {admin ? (
+                  <>
+                    <button type="button" className="font-medium text-text-2 transition-colors hover:text-text" onClick={() => setEditing(a)}>
+                      Edit
+                    </button>
+                    <button type="button" className="font-medium text-peach-2 transition-colors hover:text-text" onClick={async () => window.confirm(`Delete "${a.name}"?`) && (await data.deleteAutomation(a.id), load())}>
+                      Delete
+                    </button>
+                  </>
+                ) : null}
               </span>
             </span>
-            {admin ? (
-              <span className="flex items-center gap-3">
-                <label className="flex items-center gap-1.5 text-[12px] text-text-2">
-                  <input type="checkbox" checked={a.active} onChange={async (e) => (await data.setAutomationActive(a.id, e.target.checked), load())} className="accent-[var(--cyan)]" />
-                  Active
-                </label>
-                <button type="button" className="text-[12px] text-text-2 hover:text-text" onClick={() => setEditing(a)}>
-                  Edit
-                </button>
-                <button type="button" className="text-[12px] text-coral" onClick={async () => window.confirm(`Delete "${a.name}"?`) && (await data.deleteAutomation(a.id), load())}>
-                  Delete
-                </button>
-              </span>
-            ) : null}
+            {admin ? <Toggle checked={a.active} onChange={async (next) => (await data.setAutomationActive(a.id, next), load())} label="" ariaLabel={`${a.name}: active`} /> : null}
           </div>
         ))}
+        {!d.automations.length ? <span className="text-[13px] text-text-3">No rules yet.</span> : null}
       </section>
 
-      <section aria-label="Task templates" className="card flex flex-col">
-        <span className="flex items-center justify-between border-b border-line px-4 py-2.5">
-          <span className="label-caps">Task templates</span>
+      <section aria-label="Task templates" className="card flex min-w-0 flex-[1_1_320px] flex-col gap-2.5 p-[22px]">
+        <span className="flex items-center">
+          <h2 className="m-0 text-[16px]">Task templates</h2>
           {admin ? (
-            <button type="button" className="btn-outline h-8 text-[12px]" onClick={() => setTpl("new")}>
+            <button type="button" className="btn-ghost ml-auto" onClick={() => setTpl("new")}>
               + Template
             </button>
           ) : null}
         </span>
-        {d.templates.map((t) => (
-          <div key={t.id} className="border-b border-line-soft last:border-b-0">
-            <button type="button" className="flex w-full justify-between gap-3 px-4 py-3 text-left text-[13px] hover:bg-surface-2" onClick={() => setOpenTpl(openTpl === t.id ? null : t.id)} aria-expanded={openTpl === t.id}>
-              <span>
-                {t.name} <span className="text-text-3">· {t.description}</span>
+        {d.templates.map((t, i) => (
+          <div key={t.id} style={rv(Math.min(i, 8))} className="mini rv flex flex-col p-0">
+            <button type="button" className="flex w-full items-start justify-between gap-3 rounded-[18px] p-4 text-left text-[13px] transition-colors hover:bg-glass" onClick={() => setOpenTpl(openTpl === t.id ? null : t.id)} aria-expanded={openTpl === t.id}>
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="text-[14px] font-medium">{t.name}</span>
+                <span className="text-[12.5px] text-text-3">{t.description}</span>
+                <span className="chip mt-1.5 self-start bg-glass-2 font-medium text-text">{t.items.length} tasks</span>
               </span>
-              <span className="text-text-3">{t.items.length} tasks</span>
+              <Icon d={ICONS.chevronRight} size={15} className={`mt-1 shrink-0 text-text-3 transition-transform duration-300 ease-spring ${openTpl === t.id ? "rotate-90" : ""}`} />
             </button>
             {openTpl === t.id ? (
-              <div className="flex flex-col gap-2 bg-bg-deep px-10 py-3">
-                <ol className="m-0 flex flex-col gap-1 text-[12px] text-text-2">
+              <div className="fade-up flex flex-col gap-2.5 border-t border-line-soft px-4 pb-4 pt-3">
+                <ol className="m-0 flex list-decimal flex-col gap-1 pl-4 text-[12.5px] text-text-2">
                   {t.items.map((it, i) => (
                     <li key={i}>
                       {it.title} · due +{it.dueOffsetDays} days · {it.estimateHours ?? "—"} h · {it.role.replace("_", " ")}
@@ -354,13 +369,13 @@ export const AutomationsView = ({ intro }: { intro?: ReactNode }) => {
                   ))}
                 </ol>
                 {admin ? (
-                  <span className="flex gap-2">
-                    <button type="button" className="btn-outline h-8 text-[12px]" onClick={() => setTpl(t)}>
+                  <span className="flex items-center gap-3">
+                    <button type="button" className="btn-outline btn-sm" onClick={() => setTpl(t)}>
                       Edit template
                     </button>
                     <button
                       type="button"
-                      className="btn-ghost h-8 text-[12px] text-coral"
+                      className="text-[12.5px] font-medium text-peach-2 transition-colors hover:text-text"
                       onClick={async () => {
                         if (!window.confirm(`Delete the "${t.name}" template?`)) return;
                         try {
@@ -380,19 +395,20 @@ export const AutomationsView = ({ intro }: { intro?: ReactNode }) => {
           </div>
         ))}
       </section>
+      </div>
 
-      <section aria-label="Run log" className="card flex flex-col">
-        <span className="label-caps border-b border-line px-4 py-3">Run log</span>
-        {d.runs.map((r) => (
-          <div key={r.id} className="grid grid-cols-[120px_minmax(0,1fr)_minmax(0,1.4fr)] gap-3 border-b border-line-soft px-4 py-2 text-[12px] last:border-b-0">
-            <span className="font-mono text-text-3">{r.at.slice(5, 16).replace("T", " ")}</span>
+      <section aria-label="Run log" className="card flex flex-col gap-1.5 p-[22px]">
+        <h2 className="m-0 pb-1 text-[16px]">Run log</h2>
+        {d.runs.map((r, i) => (
+          <div key={r.id} style={rv(Math.min(i, 10))} className="rv grid grid-cols-[120px_minmax(0,1fr)_minmax(0,1.4fr)] gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[12.5px] transition-[background-color,transform] duration-200 hover:translate-x-1 hover:bg-glass-2">
+            <span className="tabular-nums text-text-3">{r.at.slice(5, 16).replace("T", " ")}</span>
             <span className="truncate">{d.automations.find((a) => a.id === r.automationId)?.name ?? r.automationId}</span>
-            <span className={`truncate ${r.ok ? "text-text-2" : "text-coral"}`}>
+            <span className={`truncate ${r.ok ? "text-text-2" : "text-peach-2"}`}>
               {r.subject} · {r.result}
             </span>
           </div>
         ))}
-        {!d.runs.length ? <span className="px-4 py-3 text-[13px] text-text-3">Nothing has run yet. Win a deal or move a task to Review to see one.</span> : null}
+        {!d.runs.length ? <span className="text-[13px] text-text-3">Nothing has run yet. Win a deal or move a task to Review to see one.</span> : null}
       </section>
       {creating || editing ? (
         <AutomationEditor
@@ -435,47 +451,48 @@ export const GoalsView = () => {
     load();
   }, [load]);
   if (!goals) return <SkeletonRows rows={4} />;
-  const tone = { done: "var(--mint)", on_track: "var(--cyan)", behind: "var(--amber)", overdue: "var(--coral)" } as const;
+  const tone = { done: "var(--mint)", on_track: "var(--lime)", behind: "var(--gold)", overdue: "var(--peach-2)" } as const;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-col gap-[18px]">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3.5 p-1">
         <h1 className="page-title m-0">Goals</h1>
         {user.role === "admin" ? (
-          <button type="button" className="btn-primary h-9 text-[11px]" onClick={() => setForm({ title: "", kpi: "mrr_eur", target: "", dueAt: "", ownerId: user.id })}>
+          <button type="button" className="btn-light btn-sm" onClick={() => setForm({ title: "", kpi: "mrr_eur", target: "", dueAt: "", ownerId: user.id })}>
             New goal
           </button>
         ) : null}
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-3.5 lg:grid-cols-2">
         {goals.map((g) => (
-          <section key={g.goal.id} aria-label={g.goal.title} className="card flex flex-col gap-2.5 p-5">
+          <section key={g.goal.id} aria-label={g.goal.title} className="card hov flex flex-col gap-2.5 p-[22px]">
             <div className="flex justify-between gap-3">
-              <span className="text-[15px]">{g.goal.title}</span>
-              <span className="text-[12px] font-medium " style={{ color: tone[g.status] }}>
+              <h2 className="m-0 text-[16px]">{g.goal.title}</h2>
+              <span className="chip capitalize" style={{ color: tone[g.status], background: `color-mix(in srgb, ${tone[g.status]} 15%, transparent)` }}>
                 {g.status.replace("_", " ")}
               </span>
             </div>
-            <span className="num text-[28px] font-light">
-              {KPI_LABEL[g.goal.kpi].unit}
-              {g.current.toLocaleString("en-US")} <span className="text-[14px] text-text-3">/ {KPI_LABEL[g.goal.kpi].unit}{g.goal.target.toLocaleString("en-US")}</span>
+            <span className="num font-display text-[38px] font-medium leading-[1.05] tracking-[-0.03em]">
+              <CountUp value={`${KPI_LABEL[g.goal.kpi].unit}${g.current.toLocaleString("en-US")}`} /> <span className="text-[14px] text-text-3">/ {KPI_LABEL[g.goal.kpi].unit}{g.goal.target.toLocaleString("en-US")}</span>
             </span>
-            <span className="relative h-[3px] bg-line">
-              <span className="absolute left-0 top-0 h-[3px]" style={{ width: `${Math.round(g.pct * 100)}%`, background: tone[g.status] }} />
-              <span className="absolute -top-1 h-[11px] w-px bg-text-3" style={{ left: `${Math.round(g.elapsed * 100)}%` }} title="Where it should be today" />
+            <span className="relative">
+              <span className="track block h-1.5">
+                <span className="fill block" style={{ width: `${Math.round(g.pct * 100)}%`, background: tone[g.status] }} />
+              </span>
+              <span className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-text-2" style={{ left: `${Math.round(g.elapsed * 100)}%` }} title="Where it should be today" />
             </span>
-            <span className="text-[12px] text-text-3">
+            <span className="text-[12.5px] text-text-3">
               {KPI_LABEL[g.goal.kpi].label} · due {g.goal.dueAt} · {g.ownerName ?? "no owner"} · {g.tasks.open} open / {g.tasks.done} done linked tasks
             </span>
             {user.role === "admin" ? (
-              <button type="button" className="self-start text-[11px] text-coral" onClick={async () => window.confirm(`Delete "${g.goal.title}"?`) && (await data.deleteGoal(g.goal.id), load())}>
+              <button type="button" className="self-start text-[12px] font-medium text-peach-2 hover:text-text" onClick={async () => window.confirm(`Delete "${g.goal.title}"?`) && (await data.deleteGoal(g.goal.id), load())}>
                 Delete
               </button>
             ) : null}
           </section>
         ))}
       </div>
-      <p className="m-0 text-[12px] text-text-3">Values come from the same data as Reports. Link a task to a goal from the task's Fields card.</p>
+      <p className="m-0 px-1 text-[12px] text-text-3">Values come from the same data as Reports. Link a task to a goal from the task's Fields card.</p>
       {form ? (
         <Modal open onClose={() => setForm(null)} title="New goal">
           <form

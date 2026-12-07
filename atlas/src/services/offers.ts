@@ -6,6 +6,9 @@ import { compute, formatMoney, selectionFromItems } from "./pricing";
 export const LEAD_OFFER: Record<ListType, { name: string; items: string[] }> = {
   trades: { name: "Never miss a job", items: ["rec_m"] },
   developers: { name: "3D sales suite", items: ["d3_p"] },
+  law: { name: "Never miss a client", items: ["rec_m"] },
+  dental: { name: "Never miss a patient", items: ["rec_m"] },
+  realtors: { name: "Never miss a buyer", items: ["rec_m"] },
 };
 
 export interface SuggestedOffer {

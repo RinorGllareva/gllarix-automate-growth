@@ -81,7 +81,7 @@ export const RowMenu = ({ items, label = "More actions" }: { items: MenuItem[]; 
           e.stopPropagation();
           setOpen((x) => !x);
         }}
-        className="flex h-7 w-7 items-center justify-center rounded-md text-text-3 hover:bg-surface-2 hover:text-text"
+        className="flex h-8 w-8 items-center justify-center rounded-full text-text-3 transition-colors hover:bg-glass-2 hover:text-text"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <circle cx="5" cy="12" r="1.7" />
@@ -90,7 +90,7 @@ export const RowMenu = ({ items, label = "More actions" }: { items: MenuItem[]; 
         </svg>
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 top-8 z-40 flex min-w-40 flex-col rounded-lg border border-line-strong bg-surface p-1 text-[13px] shadow-pop">
+        <div role="menu" className="pop-surface pop-in absolute right-0 top-9 z-40 flex min-w-40 origin-top-right flex-col rounded-[18px] border border-line-strong p-1.5 text-[13px]">
           {shown.map((i) => (
             <button
               key={i.label}
@@ -101,7 +101,7 @@ export const RowMenu = ({ items, label = "More actions" }: { items: MenuItem[]; 
                 setOpen(false);
                 i.onSelect();
               }}
-              className={`flex h-8 items-center rounded-md px-2.5 text-left hover:bg-surface-2 ${i.danger ? "text-coral" : "text-text"}`}
+              className={`flex h-9 items-center rounded-[12px] px-3 text-left transition-[background-color,transform] duration-150 hover:translate-x-[3px] hover:bg-glass-2 ${i.danger ? "text-coral" : "text-text"}`}
             >
               {i.label}
             </button>

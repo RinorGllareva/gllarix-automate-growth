@@ -3,8 +3,9 @@ import { Link } from "react-router-dom";
 import { useUser } from "@/auth/AuthContext";
 import { usePageChrome } from "@/components/shell/PageChrome";
 import { Modal, useToast } from "@/components/ui/overlay";
-import { Avatar, EmptyState, Pill, SkeletonRows } from "@/components/ui/primitives";
-import { BRAND_HUE, DEAL_STAGE_HUE, hueTint, hueVar } from "@/config/colors";
+import { Avatar, EmptyState, Icon, ICONS, SkeletonRows } from "@/components/ui/primitives";
+import { DEAL_STAGE_HUE, hueVar } from "@/config/colors";
+import { rv } from "@/lib/motion";
 import { LOST_REASONS } from "@/config/targets";
 import { BDR_MAX_STAGE, data, DEAL_STAGE_LABEL, DEAL_STAGES, type DealRow, type DealStage, type PipelineQuery, type User } from "@/data";
 import { localHHMM } from "@/services/time";
@@ -45,6 +46,9 @@ const Pipeline = () => {
   const [reason, setReason] = useState<string>(LOST_REASONS[0]);
   const [note, setNote] = useState("");
   const [dragOver, setDragOver] = useState<DealStage | null>(null);
+  /** The card being dragged (dimmed and tilted) and the last card moved (pops into its new column). */
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [moved, setMoved] = useState<string | null>(null);
   const [q, setQ] = useState("");
   // The accountant reads the pipeline value; deal pages aren't theirs, so cards don't link there.
   const dealLinks = canAccess(user.role, "deals");
@@ -89,6 +93,7 @@ const Pipeline = () => {
     }
     try {
       await data.moveDeal(row.deal.id, { stage, ...extra });
+      setMoved(row.deal.id);
       toast(row.deal.stage === "lost" ? `${row.company.name} reopened in ${DEAL_STAGE_LABEL[stage]}` : `${row.company.name} → ${DEAL_STAGE_LABEL[stage]}`, "good");
       setPending(null);
       setNote("");
@@ -101,6 +106,7 @@ const Pipeline = () => {
   const onDrop = (stage: DealStage) => (e: DragEvent) => {
     e.preventDefault();
     setDragOver(null);
+    setDragging(null);
     const row = rows?.find((r) => r.deal.id === e.dataTransfer.getData("text/plain"));
     if (row) move(row, stage);
   };
@@ -131,32 +137,44 @@ const Pipeline = () => {
   const month = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: user.timezone }).format(new Date());
   const owners = users.filter((u) => ["admin", "bdr", "closer"].includes(u.role) && u.active);
 
+  const stageCounts = BOARD.filter((s) => s !== "won").map((s) => ({ stage: s, n: rows.filter((r) => r.deal.stage === s).length }));
+  const openCount = stageCounts.reduce((sum, s) => sum + s.n, 0);
+
   return (
-    <div className="flex h-[calc(100vh-72px-4rem)] min-h-[480px] flex-col gap-4">
-      <div className="flex shrink-0 flex-wrap items-end justify-between gap-4">
-        <h1 className="page-title m-0">Pipeline</h1>
+    <div className="flex h-[calc(100vh-72px-4rem)] min-h-[480px] flex-col gap-[18px]">
+      <section className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3.5 px-1">
+        <div className="min-w-0">
+          <h1 className="page-title m-0">Pipeline</h1>
+          <p className="m-0 mt-2 max-w-[660px] text-[14px] text-text-3">
+            {openCount} open deals · {sumText(open, "setupMinor")} setup{!canMove ? " · read-only for your role" : ""}
+          </p>
+        </div>
+        <span className="flex-1" />
         <div className="flex flex-wrap items-center gap-2">
-          <input type="search" className="input h-9 w-48" placeholder="Company or contact" aria-label="Search deals" value={q} onChange={(e) => setQ(e.target.value)} />
-          <label className="flex h-9 items-center gap-2 text-[12px] text-text-2">
-            <input type="checkbox" checked={!!query.includeLost} onChange={(e) => setQuery({ ...query, includeLost: e.target.checked })} />
+          <label className="flex h-[42px] w-[230px] items-center gap-2.5 rounded-full border border-line bg-glass-2 px-4 transition-[border-color,box-shadow] duration-200 focus-within:border-lime/50 focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_10%,transparent)]">
+            <Icon d={ICONS.search} size={15} className="shrink-0 text-text-3" />
+            <input
+              type="search"
+              className="w-full border-0 bg-transparent text-[13.5px] text-text outline-none placeholder:text-text-3"
+              placeholder="Company or contact"
+              aria-label="Search deals"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+          </label>
+          <label className="flex h-[42px] cursor-pointer items-center gap-2 px-1 text-[13px] text-text-2">
+            <input type="checkbox" className="h-[18px] w-[18px] accent-[var(--accent)]" checked={!!query.includeLost} onChange={(e) => setQuery({ ...query, includeLost: e.target.checked })} />
             Show lost
           </label>
-          <div role="radiogroup" aria-label="Brand" className="flex overflow-hidden rounded-lg border border-line-strong">
+          <div role="radiogroup" aria-label="Brand" className="seg">
             {(["both", "gllarix", "arcadian"] as const).map((b) => (
-              <button
-                key={b}
-                type="button"
-                role="radio"
-                aria-checked={query.brand === b}
-                onClick={() => setQuery({ ...query, brand: b })}
-                className={`h-8 px-3 text-[12px] font-medium ${query.brand === b ? "bg-ice text-ice-ink" : "text-text-2 hover:bg-surface-2 hover:text-text"}`}
-              >
+              <button key={b} type="button" role="radio" aria-checked={query.brand === b} onClick={() => setQuery({ ...query, brand: b })} className={`capitalize ${query.brand === b ? "on" : ""}`}>
                 {b === "both" ? "Both brands" : b}
               </button>
             ))}
           </div>
           {isAdmin || user.role === "viewer" ? (
-            <select aria-label="Owner" className="input h-9 w-44" value={query.ownerId} onChange={(e) => setQuery({ ...query, ownerId: e.target.value })}>
+            <select aria-label="Owner" className="input h-[42px] w-44 !rounded-full !bg-glass-2 px-4 text-[13px]" value={query.ownerId} onChange={(e) => setQuery({ ...query, ownerId: e.target.value })}>
               <option value="all">Every owner</option>
               {owners.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -166,11 +184,37 @@ const Pipeline = () => {
             </select>
           ) : null}
         </div>
-      </div>
-      {!canMove ? <span className="text-[12px] text-text-3">Read-only for your role.</span> : null}
+      </section>
 
-      <div className="flex min-h-0 flex-1 gap-2.5 overflow-x-auto pb-1">
-        {(query.includeLost ? [...BOARD, "lost" as DealStage] : BOARD).map((stage) => {
+      {openCount ? (
+        <section className="flex shrink-0 flex-col gap-2.5" aria-label="Deals per stage">
+          <div className="flex h-3 gap-1.5 overflow-hidden rounded-full">
+            {stageCounts
+              .filter((s) => s.n)
+              .map((s) => (
+                <div
+                  key={s.stage}
+                  title={`${DEAL_STAGE_LABEL[s.stage]}: ${s.n}`}
+                  className="origin-left animate-[grow-x_0.9s_var(--ease)_both] rounded-full"
+                  style={{ flex: s.n, background: hueVar(DEAL_STAGE_HUE[s.stage]) }}
+                />
+              ))}
+          </div>
+          <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-[12px] text-text-3">
+            {stageCounts
+              .filter((s) => s.n)
+              .map((s) => (
+                <span key={s.stage} className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full" style={{ background: hueVar(DEAL_STAGE_HUE[s.stage]) }} />
+                  {DEAL_STAGE_LABEL[s.stage]} {Math.round((s.n / openCount) * 100)}%
+                </span>
+              ))}
+          </div>
+        </section>
+      ) : null}
+
+      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto pb-2">
+        {(query.includeLost ? [...BOARD, "lost" as DealStage] : BOARD).map((stage, ci) => {
           const needle = q.trim().toLowerCase();
           const cards = rows
             .filter((r) => r.deal.stage === stage && (!needle || `${r.company.name} ${r.contactName ?? ""} ${r.ownerName ?? ""}`.toLowerCase().includes(needle)))
@@ -188,21 +232,20 @@ const Pipeline = () => {
               }}
               onDragLeave={() => setDragOver((d) => (d === stage ? null : d))}
               onDrop={onDrop(stage)}
-              className="flex h-full w-[216px] shrink-0 flex-col overflow-hidden rounded-lg bg-surface"
-              style={{ borderTop: `3px solid ${hueVar(hue)}`, boxShadow: dragOver === stage ? `inset 0 0 0 1px ${hueVar(hue)}` : undefined }}
+              className={`rv flex h-full min-h-[180px] w-[236px] shrink-0 flex-col overflow-hidden rounded-[24px] border transition-[background-color,border-color] duration-200 ${
+                dragOver === stage ? "border-lime/40 bg-lime/[0.06]" : "border-line-soft bg-glass"
+              }`}
+              style={rv(3 + ci * 0.6)}
             >
-              <div className="flex shrink-0 flex-col gap-0.5 px-3 py-2" style={{ background: hueTint(hue, 12) }}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-[12px] font-medium" style={{ color: hueVar(hue) }}>
-                    {won ? `Won · ${query.allWon ? "all" : month}` : DEAL_STAGE_LABEL[stage]}
-                  </span>
-                  <span className="min-w-6 px-1.5 text-center font-mono text-[11px]" style={{ background: hueTint(hue, 22), color: hueVar(hue) }}>
-                    {cards.length}
-                  </span>
+              <div className="flex shrink-0 flex-col gap-1 px-4 pb-1.5 pt-3.5">
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: hueVar(hue) }} />
+                  <span className="truncate text-[13.5px] font-medium text-text">{won ? `Won · ${query.allWon ? "all" : month}` : DEAL_STAGE_LABEL[stage]}</span>
+                  <span className="chip ml-auto bg-glass-2 tabular-nums text-text">{cards.length}</span>
                 </div>
-                <span className="font-mono text-[11px] text-text-2">{won ? `MRR ${sumText(cards, "monthlyMinor", money)}` : sumText(cards, "setupMinor")}</span>
+                <span className="text-[12px] text-text-3">{won ? `MRR ${sumText(cards, "monthlyMinor", money)}` : sumText(cards, "setupMinor")}</span>
               </div>
-              <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-1.5">
+              <div className="flex min-h-0 flex-1 flex-col gap-[9px] overflow-y-auto px-3 pb-3 pt-1.5">
                 {cards.map((r) => {
                   const age = daysIn(r.deal.stageChangedAt);
                   const tz = r.company.timezone ?? user.timezone;
@@ -221,42 +264,45 @@ const Pipeline = () => {
                       tabIndex={0}
                       draggable={canMove && (isAdmin || (r.deal.ownerId === user.id && r.deal.stage !== "won"))}
                       title={stage === "lost" ? "Drag into a stage to reopen" : undefined}
-                      onDragStart={(e) => e.dataTransfer.setData("text/plain", r.deal.id)}
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData("text/plain", r.deal.id);
+                        setDragging(r.deal.id);
+                      }}
+                      onDragEnd={() => setDragging(null)}
                       onKeyDown={onCardKey(r)}
                       aria-label={`${r.company.name}, ${DEAL_STAGE_LABEL[stage]}. Shift and arrow keys move it.`}
-                      className="group flex shrink-0 flex-col gap-1.5 rounded-md bg-surface-2 px-2.5 py-2 shadow-card outline-none hover:bg-[color-mix(in_srgb,var(--surface-2)_70%,var(--line-strong))] focus-visible:outline focus-visible:outline-1 focus-visible:outline-cyan"
+                      className={`group flex shrink-0 flex-col gap-2 rounded-[18px] border border-line p-[13px] outline-none transition-[transform,box-shadow,opacity] duration-[250ms] ease-[var(--ease)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-lime ${
+                        canMove ? "cursor-grab active:cursor-grabbing" : ""
+                      } ${dragging === r.deal.id ? "rotate-2 scale-[0.98] opacity-40" : "hover:-translate-y-0.5 hover:shadow-[0_12px_26px_rgba(0,0,0,0.3)]"} ${moved === r.deal.id ? "pop-in" : ""}`}
+                      style={{ background: `linear-gradient(170deg, color-mix(in srgb, ${hueVar(hue)} 18%, transparent), var(--glass) 72%)` }}
                     >
                       {dealLinks ? (
-                        <Link to={`/deals/${r.deal.id}`} className="truncate text-[13px] font-medium leading-tight hover:text-cyan" draggable={false} title={r.company.name}>
+                        <Link to={`/deals/${r.deal.id}`} className="line-clamp-2 text-[14px] font-medium leading-[1.3] text-text hover:text-lime" draggable={false} title={r.company.name}>
                           {r.company.name}
                         </Link>
                       ) : (
-                        <span className="truncate text-[13px] font-medium leading-tight" title={r.company.name}>
+                        <span className="line-clamp-2 text-[14px] font-medium leading-[1.3]" title={r.company.name}>
                           {r.company.name}
                         </span>
                       )}
-                      {stage === "lost" && r.deal.lostReason ? <span className="truncate text-[11px] text-text-3">{r.deal.lostReason}</span> : null}
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-mono text-[12px] text-text">{money(r.deal.setupMinor, r.deal.currency)}</span>
-                        <span className="font-mono text-[11px] text-text-3">+{money(r.deal.monthlyMinor, r.deal.currency)}/mo</span>
+                      {stage === "lost" && r.deal.lostReason ? <span className="truncate text-[12px] text-peach-2">{r.deal.lostReason}</span> : null}
+                      <div className="flex flex-wrap items-baseline gap-x-1.5">
+                        <span className="font-display text-[18px] font-medium tracking-[-0.02em] text-text">{money(r.deal.setupMinor, r.deal.currency)}</span>
+                        <span className="text-[12px] text-text-3">+{money(r.deal.monthlyMinor, r.deal.currency)}/mo</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <Pill hue={BRAND_HUE[r.deal.brand]} className="h-[18px] px-1.5 text-[10px]">
+                        <span className="chip" style={{ background: r.deal.brand === "gllarix" ? "var(--lime)" : "var(--blue)", color: "#141311" }}>
                           {r.deal.brand === "gllarix" ? "Gllarix" : "Arcadian"}
-                        </Pill>
-                        {r.deal.pilot ? (
-                          <Pill hue="lime" className="h-[18px] px-1.5 text-[10px]">
-                            Pilot
-                          </Pill>
-                        ) : null}
+                        </span>
+                        {r.deal.pilot ? <span className="chip border-line-button font-medium text-text-2">Pilot</span> : null}
                       </div>
-                      <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]">
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          <Avatar id={r.deal.ownerId} name={r.ownerName ?? "Unassigned"} size={18} />
-                          <span className={`truncate font-mono ${stale ? "text-amber" : r.nextMeetingAt ? "text-blue" : "text-text-3"}`}>{meta}</span>
+                      <div className="flex items-center justify-between gap-2 text-[12px]">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <Avatar id={r.deal.ownerId} name={r.ownerName ?? "Unassigned"} size={24} />
+                          <span className={`truncate ${stale ? "text-amber" : r.nextMeetingAt ? "text-blue" : "text-text-3"}`}>{meta}</span>
                         </span>
                         {canMove && !won && allowedTarget(r, "lost") ? (
-                          <button type="button" className="text-[11px] text-text-3 opacity-0 hover:text-coral focus:opacity-100 group-hover:opacity-100" onClick={() => move(r, "lost")}>
+                          <button type="button" className="rounded-full px-2 py-0.5 text-[11.5px] text-text-3 opacity-0 transition-[opacity,color,background-color] duration-200 hover:bg-peach/15 hover:text-peach-2 focus:opacity-100 group-hover:opacity-100" onClick={() => move(r, "lost")}>
                             Lost
                           </button>
                         ) : null}
@@ -264,10 +310,15 @@ const Pipeline = () => {
                     </article>
                   );
                 })}
-                {!cards.length ? <span className="px-1 py-3 text-[12px] text-text-3">No deals</span> : null}
+                {!cards.length ? (
+                  <div className="rounded-[18px] border border-dashed border-line-strong px-3.5 py-[22px] text-center text-[12.5px] text-text-3">
+                    <div className="text-text">No deals</div>
+                    {stage === "lost" ? "Nothing lost here." : "Drop a card here."}
+                  </div>
+                ) : null}
               </div>
               {won ? (
-                <button type="button" className="btn-ghost m-3 shrink-0" onClick={() => setQuery({ ...query, allWon: !query.allWon })}>
+                <button type="button" className="btn-ghost mx-4 mb-3.5 shrink-0 self-start" onClick={() => setQuery({ ...query, allWon: !query.allWon })}>
                   {query.allWon ? "This month only" : "See earlier months"}
                 </button>
               ) : null}
@@ -283,14 +334,16 @@ const Pipeline = () => {
             }}
             onDragLeave={() => setDragOver((d) => (d === "lost" ? null : d))}
             onDrop={onDrop("lost")}
-            className="flex h-full w-[120px] shrink-0 items-center justify-center rounded-lg border border-dashed text-center text-[12px]"
-            style={{ borderColor: hueVar("coral"), color: hueVar("coral"), background: dragOver === "lost" ? hueTint("coral", 18) : hueTint("coral", 6) }}
+            className={`rv grid h-full min-h-[180px] w-[200px] shrink-0 place-items-center rounded-[24px] border-[1.5px] border-dashed p-4 text-center text-[13px] text-peach-2 transition-[background-color,border-color] duration-200 ${
+              dragOver === "lost" ? "border-peach/70 bg-peach/[0.12]" : "border-peach/40"
+            }`}
+            style={rv(7)}
           >
             Drop here to mark lost
           </section>
         ) : null}
       </div>
-      <span className="shrink-0 text-[11px] text-text-3">
+      <span className="shrink-0 px-1 text-[12px] text-dim">
         Drag cards between stages, or focus a card and press Shift + ← / →. Deals older than {STALE_DAYS} days in a stage show their age in amber. Values come from each deal's
         latest quote, or list prices from the price book until it has one.
       </span>
