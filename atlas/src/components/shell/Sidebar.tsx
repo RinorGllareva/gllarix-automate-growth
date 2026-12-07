@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth, useUser } from "@/auth/AuthContext";
 import { data, ROLE_LABEL, type QueueView } from "@/data";
 import { QUEUE_UPDATED } from "@/lib/events";
 import { localHHMM, zoneAbbr } from "@/services/time";
 import { APPS, appEntriesFor, appForPath, appsForRole, canAccess, homePathFor, NAV_ITEMS, type AppDef } from "@/lib/nav";
-import { AtlasMark, Icon, ICONS, ThemeSwitch } from "@/components/ui/primitives";
+import { Icon, ICONS, ThemeSwitch } from "@/components/ui/primitives";
 import { useTheme } from "@/lib/theme";
 import { CalendarSettingsModal } from "@/components/CalendarSettings";
 import { setPageJobsVisible, usePageJobsVisible } from "./PageJob";
@@ -29,6 +29,7 @@ const windowText = (view: QueueView | null, tz: string) => {
   return `Next: ${next.windowName} opens ${localHHMM(start, tz)} ${zoneAbbr(tz)}`;
 };
 
+/** Lime queue widget (the mockups' .qw): done / capacity, a filling bar and the next calling window. */
 const QueueCard = ({ capacity, tz }: { capacity: number; tz: string }) => {
   const [view, setView] = useState<QueueView | null>(null);
   useEffect(() => {
@@ -43,24 +44,17 @@ const QueueCard = ({ capacity, tz }: { capacity: number; tz: string }) => {
   }, []);
   const done = view?.done ?? 0;
   return (
-    <div className="flex flex-col gap-2.5 border border-line rounded-lg bg-surface px-3.5 pb-4 pt-3.5">
-      <div className="flex justify-between text-[12px] font-medium text-label">
+    <div className="flex flex-col gap-2.5 rounded-xl border p-4 text-[12.5px]" style={{ background: "color-mix(in srgb, var(--accent) 8%, transparent)", borderColor: "color-mix(in srgb, var(--accent) 22%, transparent)" }}>
+      <div className="flex items-baseline text-text-2">
         <span>Queue</span>
-        <span className="num tracking-normal">
-          {done} / {capacity}
+        <span className="num ml-auto text-[15px] font-semibold text-text">
+          {done} <span className="font-medium text-label">/ {capacity}</span>
         </span>
       </div>
-      <div
-        className="h-[3px] bg-line"
-        role="progressbar"
-        aria-label="Queue progress"
-        aria-valuemin={0}
-        aria-valuemax={capacity}
-        aria-valuenow={done}
-      >
-        <div className="h-[3px] bg-cyan" style={{ width: `${Math.min(100, (done / capacity) * 100)}%` }} />
+      <div className="track h-1.5" role="progressbar" aria-label="Queue progress" aria-valuemin={0} aria-valuemax={capacity} aria-valuenow={done}>
+        <div className="h-full rounded-full transition-[width] duration-[1200ms] ease-ease" style={{ width: `${Math.max(2, Math.min(100, (done / capacity) * 100))}%`, background: "var(--accent)" }} />
       </div>
-      <span className="text-[12px] text-text-2">{windowText(view, tz)}</span>
+      <span className="leading-[1.45] text-text-2">{windowText(view, tz)}</span>
     </div>
   );
 };
@@ -74,16 +68,15 @@ const readCollapsed = () => {
   }
 };
 
-const UserMenu = ({ compact = false }: { compact?: boolean }) => {
-  const user = useUser();
-  const { signOut } = useAuth();
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const theme = useTheme();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const jobsOn = usePageJobsVisible();
+/** Fixed tile fills (the mockups keep these in both themes). */
+export const APP_FILL: Record<AppDef["hue"], string> = { lime: "#C9F26B", cream: "#E9E4DA", gold: "#F5D47A", peach: "#E8957A", lilac: "#C6B4F0", blue: "#9BBEF5" };
 
+/** Small popover that springs in from its corner (the mockups' .apps / .pop). */
+export const popClass = (open: boolean, origin = "origin-top") =>
+  `${origin} transition-[transform,opacity] duration-300 ease-spring ${open ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none -translate-y-1.5 scale-[.94] opacity-0"}`;
+
+const useDismiss = (open: boolean, setOpen: (v: boolean) => void) => {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
@@ -95,7 +88,22 @@ const UserMenu = ({ compact = false }: { compact?: boolean }) => {
       document.removeEventListener("mousedown", close);
       document.removeEventListener("keydown", close);
     };
-  }, [open]);
+  }, [open, setOpen]);
+  return ref;
+};
+
+const menuItem =
+  "flex h-10 items-center rounded-[12px] px-3 text-left text-[13px] text-text-2 transition-[background-color,color,transform] duration-150 hover:translate-x-[3px] hover:bg-glass-2 hover:text-text";
+
+const UserMenu = ({ compact = false }: { compact?: boolean }) => {
+  const user = useUser();
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const ref = useDismiss(open, setOpen);
+  const theme = useTheme();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const jobsOn = usePageJobsVisible();
 
   return (
     <div ref={ref} className="relative">
@@ -106,31 +114,32 @@ const UserMenu = ({ compact = false }: { compact?: boolean }) => {
         onClick={() => setOpen((o) => !o)}
         aria-label={compact ? `${user.name} · account menu` : undefined}
         title={compact ? user.name : undefined}
-        className={`flex w-full items-center gap-3 py-1 text-left hover:bg-surface-2 ${compact ? "justify-center px-0" : "px-1"}`}
+        className={`flex w-full items-center gap-3 rounded-[18px] bg-glass p-2.5 text-left transition-colors hover:bg-glass-2 ${compact ? "justify-center" : ""}`}
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-line-button rounded-lg bg-surface text-[12px] tracking-[0.08em]">
+        <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full text-[13px] font-semibold text-[#141311]" style={{ background: "#E9E4DA" }}>
           {initials(user.name)}
         </span>
-        <span className={`min-w-0 flex-col gap-0.5 ${compact ? "hidden" : "flex"}`}>
-          <span className="truncate text-[13px]">{user.name}</span>
-          <span className="text-[11px] text-label">{ROLE_LABEL[user.role]}</span>
+        <span className={`min-w-0 flex-col leading-[1.3] ${compact ? "hidden" : "flex"}`}>
+          <span className="truncate font-medium">{user.name}</span>
+          <span className="text-[12px] text-text-3">{ROLE_LABEL[user.role]}</span>
         </span>
+        {compact ? null : <Icon d="M8 9l4-4 4 4M8 15l4 4 4-4" size={14} className="ml-auto text-text-3" />}
       </button>
       {open ? (
-        <div role="menu" className={`absolute bottom-12 left-0 z-30 flex flex-col ${compact ? "w-60" : "right-0"} border border-line-strong rounded-lg bg-surface py-1 shadow-card`}>
-          <div className="border-b border-line-soft px-3.5 py-2.5">
-            <div className="truncate text-[13px]">{user.email}</div>
-            <div className="mt-1 text-[11px] text-text-3">Timezone · {user.timezone}</div>
+        <div role="menu" className="pop-surface pop-in absolute bottom-[calc(100%+8px)] left-0 z-40 flex w-64 origin-bottom-left flex-col gap-0.5 rounded-xl border border-line-strong p-2">
+          <div className="px-3 pb-2 pt-1.5">
+            <div className="truncate text-[13px] font-medium">{user.email}</div>
+            <div className="mt-0.5 text-[11.5px] text-text-3">Timezone · {user.timezone}</div>
           </div>
-          <div className="flex flex-col gap-1.5 border-b border-line-soft px-3.5 py-2.5">
-            <span className="text-[12px] font-medium text-label">Theme</span>
+          <div className="flex flex-col gap-1.5 px-3 pb-2">
+            <span className="text-[12px] text-text-3">Theme</span>
             <ThemeSwitch value={theme.pref} onChange={theme.setPref} />
           </div>
           {user.role !== "viewer" ? (
             <button
               type="button"
               role="menuitem"
-              className="h-10 px-3.5 text-left text-[13px] text-text-2 hover:bg-surface-2 hover:text-text"
+              className={menuItem}
               onClick={() => {
                 setOpen(false);
                 setSettingsOpen(true);
@@ -139,13 +148,13 @@ const UserMenu = ({ compact = false }: { compact?: boolean }) => {
               Calendar and alerts
             </button>
           ) : null}
-          <button type="button" role="menuitem" className="h-10 px-3.5 text-left text-[13px] text-text-2 hover:bg-surface-2 hover:text-text" onClick={() => setPageJobsVisible(!jobsOn)}>
+          <button type="button" role="menuitem" className={menuItem} onClick={() => setPageJobsVisible(!jobsOn)}>
             {jobsOn ? "Hide page tips" : "Show what each page is for"}
           </button>
           <button
             type="button"
             role="menuitem"
-            className="h-10 px-3.5 text-left text-[13px] text-text-2 hover:bg-surface-2 hover:text-text"
+            className={menuItem}
             onClick={async () => {
               await signOut();
               navigate("/login", { replace: true });
@@ -160,14 +169,12 @@ const UserMenu = ({ compact = false }: { compact?: boolean }) => {
   );
 };
 
-/** Rounded square with the app's icon in its accent color. */
-const AppTile = ({ app, size = 28 }: { app: AppDef; size?: number }) => (
-  <span
-    className="inline-flex shrink-0 items-center justify-center rounded-lg"
-    style={{ width: size, height: size, color: `var(--${app.hue})`, background: `color-mix(in srgb, var(--${app.hue}) 16%, transparent)`, boxShadow: `inset 0 1px 0 color-mix(in srgb, var(--${app.hue}) 25%, transparent)` }}
-    aria-hidden="true"
-  >
-    <Icon d={app.icon} size={Math.round(size * 0.58)} />
+/** Solid rounded tile with the app's icon in near-black. */
+const AppTile = ({ app, size = 38, radius = 12 }: { app: AppDef; size?: number; radius?: number }) => (
+  <span className="grid shrink-0 place-items-center text-[#141311]" style={{ width: size, height: size, borderRadius: radius, background: APP_FILL[app.hue] }} aria-hidden="true">
+    <svg width={Math.round(size * 0.47)} height={Math.round(size * 0.47)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d={app.icon} />
+    </svg>
   </span>
 );
 
@@ -176,19 +183,7 @@ const AppSwitcher = ({ current, apps, compact }: { current: AppDef; apps: AppDef
   const user = useUser();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
+  const ref = useDismiss(open, setOpen);
   return (
     <div ref={ref} className="relative">
       <button
@@ -198,53 +193,85 @@ const AppSwitcher = ({ current, apps, compact }: { current: AppDef; apps: AppDef
         aria-label={`App: ${current.label}. Switch app`}
         title={compact ? `${current.label} · switch app` : undefined}
         onClick={() => setOpen((o) => !o)}
-        className={`flex w-full items-center gap-2.5 rounded-lg border border-line py-1.5 text-left transition-colors hover:border-line-strong hover:bg-surface-2 ${compact ? "justify-center px-1" : "px-2"}`}
-        style={{ background: "var(--card-gradient)", boxShadow: "var(--card-shadow)" }}
+        data-ripple
+        className={`flex w-full items-center gap-3 rounded-[18px] border border-line bg-glass-2 p-2.5 text-left transition-[background-color,transform] duration-150 hover:bg-glass-3 active:scale-[.98] ${compact ? "justify-center" : ""}`}
       >
         <AppTile app={current} />
         {compact ? null : (
           <>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-[14px] font-semibold leading-tight">{current.label}</span>
-              <span className="truncate text-[11px] text-text-3">{current.blurb}</span>
+              <span className="truncate text-[11.5px] text-text-3">{current.blurb}</span>
             </span>
             <Icon d="M8 9l4-4 4 4M8 15l4 4 4-4" size={14} className="text-text-3" />
           </>
         )}
       </button>
-      {open ? (
-        <div role="menu" aria-label="Apps" className="absolute left-0 top-[calc(100%+6px)] z-40 flex w-72 flex-col gap-0.5 rounded-2xl border border-line-strong bg-surface p-1.5 shadow-pop">
-          {apps.map((a) => {
-            const first = appEntriesFor(a, user.role).find((e) => !e.soon && e.to);
-            const on = a.id === current.id;
-            return (
-              <button
-                key={a.id}
-                type="button"
-                role="menuitem"
-                aria-current={on || undefined}
-                onClick={() => {
-                  setOpen(false);
-                  if (first?.to) navigate(first.to);
-                }}
-                className={`flex items-center gap-3 rounded-lg px-2 py-2 text-left ${on ? "bg-surface-2" : "hover:bg-surface-2/70"}`}
-              >
-                <AppTile app={a} size={32} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-[14px] font-medium">{a.label}</span>
-                  <span className="truncate text-[12px] text-text-3">{a.blurb}</span>
-                </span>
-                {on ? <Icon d="M5 12l5 5L20 7" size={14} className="text-text-2" /> : null}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+      <div
+        role="menu"
+        aria-label="Apps"
+        aria-hidden={!open}
+        className={`pop-surface absolute left-0 top-[calc(100%+8px)] z-50 flex w-[244px] flex-col gap-0.5 rounded-xl border border-line-strong p-2 ${popClass(open)}`}
+      >
+        {apps.map((a) => {
+          const first = appEntriesFor(a, user.role).find((e) => !e.soon && e.to);
+          const on = a.id === current.id;
+          return (
+            <button
+              key={a.id}
+              type="button"
+              role="menuitem"
+              tabIndex={open ? 0 : -1}
+              aria-current={on || undefined}
+              onClick={() => {
+                setOpen(false);
+                if (first?.to) navigate(first.to);
+              }}
+              className={`flex items-center gap-3 rounded-[14px] p-2.5 text-left transition-[background-color,transform] duration-150 hover:translate-x-[3px] hover:bg-glass-2 ${on ? "bg-glass-2" : ""}`}
+            >
+              <AppTile app={a} size={32} radius={10} />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-[13.5px] font-semibold">{a.label}</span>
+                <span className="text-[11.5px] leading-[1.35] text-text-3">{a.blurb}</span>
+              </span>
+              {on ? <Icon d="M5 12.5l4.5 4.5L19 7.5" size={14} className="text-lime" /> : null}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 };
 
-const Sidebar = () => {
+/** Open inbound requests (the peach badge on Inbound). Quietly absent where the data source doesn't have it. */
+const useInboundOpen = (enabled: boolean) => {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    const refresh = () => {
+      try {
+        data
+          .inboundHome()
+          .then((h) => {
+            if (live) setN(h.kpis.open);
+          })
+          .catch(() => undefined);
+      } catch {
+        /* not wired in this data source */
+      }
+    };
+    refresh();
+    const t = window.setInterval(refresh, 60_000);
+    return () => {
+      live = false;
+      window.clearInterval(t);
+    };
+  }, [enabled]);
+  return n;
+};
+
+const Sidebar = ({ mobileOpen = false, onNavigate }: { mobileOpen?: boolean; onNavigate?: () => void }) => {
   const user = useUser();
   const { pathname } = useLocation();
   const apps = appsForRole(user.role);
@@ -255,6 +282,8 @@ const Sidebar = () => {
   const app = lastApp.current;
   const entries = appEntriesFor(app, user.role);
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  const compact = collapsed && !mobileOpen;
+  const inboundOpen = useInboundOpen(app.id === "sell" && canAccess(user.role, "inbound"));
   const toggle = () =>
     setCollapsed((c) => {
       try {
@@ -275,40 +304,71 @@ const Sidebar = () => {
     .filter((e) => e.to && (pathname === e.to || pathname.startsWith(`${e.to}/`)))
     .sort((a, b) => b.to!.length - a.to!.length)[0]?.to;
 
+  // Sliding highlight behind the active page (springs from item to item; jumps when the app changes).
+  const navRef = useRef<HTMLElement>(null);
+  const [ind, setInd] = useState<{ top: number; height: number; instant: boolean } | null>(null);
+  const lastKey = useRef("");
+  useLayoutEffect(() => {
+    const el = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    const key = `${app.id}:${compact}`;
+    const instant = lastKey.current !== key;
+    lastKey.current = key;
+    setInd(el ? { top: el.offsetTop, height: el.offsetHeight, instant } : null);
+  }, [activeTo, app.id, compact]);
+
   return (
     <aside
-      data-collapsed={collapsed || undefined}
-      className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-line bg-chrome pb-4 pt-5 transition-[width] duration-150 ${collapsed ? "w-[68px] px-2.5" : "w-[248px] px-3"}`}
+      data-collapsed={compact || undefined}
+      aria-label="Atlas navigation"
+      className={`fixed bottom-3 left-3 top-3 z-[60] flex shrink-0 flex-col gap-3.5 rounded-3xl border border-line px-3.5 pb-3.5 pt-[18px] transition-[transform,width] duration-[350ms] ease-ease lg:sticky lg:bottom-auto lg:left-auto lg:top-4 lg:z-30 lg:h-[calc(100vh-32px)] lg:translate-x-0 ${
+        compact ? "w-[84px]" : "w-[272px]"
+      } ${mobileOpen ? "translate-x-0" : "-translate-x-[120%]"}`}
+      style={{ background: "var(--sidebar-gradient)" }}
     >
-      <div className={`flex items-center pb-4 ${collapsed ? "flex-col gap-3" : "justify-between gap-2 px-1"}`}>
-        <Link to={homePathFor(user.role)} className="flex items-center gap-2.5 text-text" aria-label="Atlas home">
-          <AtlasMark />
-          {collapsed ? null : (
+      <div className={`flex items-center ${compact ? "flex-col gap-3" : "justify-between gap-2 px-1.5"}`}>
+        <Link to={homePathFor(user.role)} onClick={onNavigate} className="group flex items-center gap-3 text-text" aria-label="Atlas home">
+          <span
+            className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[12px] text-[#141311] transition-transform duration-500 ease-spring group-hover:-rotate-12 group-hover:scale-105"
+            style={{ background: "#C9F26B" }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5zM8.5 15.5L12 8l3.5 7.5" />
+            </svg>
+          </span>
+          {compact ? null : (
             <span className="flex flex-col">
-              <span className="text-[14px] font-semibold tracking-[0.18em]">ATLAS</span>
-              <span className="text-[10px] text-text-3">by Gllarix</span>
+              <span className="font-display text-[17px] font-semibold leading-[1.1] tracking-[0.12em]">ATLAS</span>
+              <span className="text-[11px] text-text-3">by Gllarix</span>
             </span>
           )}
         </Link>
         <button
           type="button"
           onClick={toggle}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-expanded={!collapsed}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="flex h-7 w-7 items-center justify-center rounded-md text-text-3 hover:bg-surface-2 hover:text-text"
+          aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!compact}
+          title={compact ? "Expand sidebar" : "Collapse sidebar"}
+          className="hidden h-8 w-8 place-items-center rounded-full text-text-3 transition-colors hover:bg-glass-2 hover:text-text lg:grid"
         >
-          <Icon d={collapsed ? ICONS.chevronRight : ICONS.chevronLeft} size={16} />
+          <Icon d={compact ? ICONS.chevronRight : ICONS.chevronLeft} size={16} />
         </button>
       </div>
 
-      {apps.length > 1 ? (
-        <div className="pb-4">
-          <AppSwitcher current={app} apps={apps} compact={collapsed} />
-        </div>
-      ) : null}
+      {apps.length > 1 ? <AppSwitcher current={app} apps={apps} compact={compact} /> : null}
 
-      <nav aria-label={`${app.label} pages`} className="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
+      <nav ref={navRef} aria-label={`${app.label} pages`} className="relative flex min-h-0 flex-col gap-0.5 overflow-y-auto overflow-x-hidden">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 rounded-[14px]"
+          style={{
+            top: ind?.top ?? 0,
+            height: ind?.height ?? 0,
+            opacity: ind ? 1 : 0,
+            background: "var(--glass-3)",
+            boxShadow: "inset 0 0 0 1px var(--line)",
+            transition: ind?.instant ? "none" : "top .42s var(--spring), height .3s var(--ease), opacity .2s",
+          }}
+        />
         {entries.map((e) => {
           if (e.soon)
             return (
@@ -316,35 +376,46 @@ const Sidebar = () => {
                 key={e.label}
                 title={`${e.label} · coming soon`}
                 aria-disabled="true"
-                className={`flex h-8 shrink-0 cursor-default items-center gap-2.5 rounded-lg text-[13px] text-text-3/70 ${collapsed ? "justify-center px-0" : "px-2.5"}`}
+                className={`relative flex shrink-0 cursor-default items-center gap-3 rounded-[14px] py-2.5 text-[14px] text-text-3/70 ${compact ? "justify-center px-0" : "px-3"}`}
               >
-                <Icon d={e.icon} size={16} className="opacity-60" />
-                {collapsed ? null : (
+                <Icon d={e.icon} size={18} className="opacity-60" />
+                {compact ? null : (
                   <>
                     <span className="truncate">{e.label}</span>
-                    <span className="ml-auto rounded-md border border-line px-1.5 text-[10px] font-medium text-text-3">Soon</span>
+                    <span className="ml-auto rounded-full bg-glass-2 px-2 py-0.5 text-[10.5px] font-medium text-text-3">Soon</span>
                   </>
                 )}
               </span>
             );
           const active = e.to === activeTo;
+          const badge = e.to === "/inbound" && inboundOpen ? inboundOpen : 0;
           return (
             <Link
               key={e.label}
               to={e.to!}
+              onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              aria-label={collapsed ? e.label : undefined}
-              title={collapsed ? `${e.label}${e.key ? ` · G ${e.key}` : ""}` : undefined}
-              className={`group relative flex h-8 shrink-0 items-center gap-2.5 rounded-lg text-[13.5px] font-medium transition-colors ${collapsed ? "justify-center px-0" : "px-2.5"} ${
-                active ? "bg-surface-2 text-text shadow-card" : "text-text-2 hover:bg-surface-2/60 hover:text-text"
+              aria-label={compact ? e.label : undefined}
+              title={compact ? `${e.label}${e.key ? ` · G ${e.key}` : ""}` : undefined}
+              className={`group relative flex shrink-0 items-center gap-3 rounded-[14px] py-2.5 text-[14px] transition-[color,transform] duration-200 hover:translate-x-[3px] ${compact ? "justify-center px-0" : "px-3"} ${
+                active ? "font-medium text-text" : "text-text-2 hover:text-text"
               }`}
             >
-              {active ? <span className="absolute -left-3 top-1.5 h-5 w-[3px] rounded-r-full bg-app" aria-hidden="true" /> : null}
-              <Icon d={e.icon} size={16} className={active ? "text-app" : "text-text-3 group-hover:text-text-2"} />
-              {collapsed ? null : (
+              <span className="transition-transform duration-300 ease-spring group-hover:scale-110">
+                <Icon d={e.icon} size={18} />
+              </span>
+              {compact ? (
+                badge ? (
+                  <span className="absolute right-3 top-2 h-2 w-2 rounded-full bg-peach" aria-hidden="true" />
+                ) : null
+              ) : (
                 <>
-                  <span className="truncate">{e.label}</span>
-                  {e.key ? (
+                  <span className="flex-1 truncate">{e.label}</span>
+                  {badge ? (
+                    <span className="badge" aria-label={`${badge} waiting`}>
+                      {badge}
+                    </span>
+                  ) : e.key ? (
                     <span className="ml-auto hidden items-center gap-0.5 group-hover:flex">
                       <kbd className="kbd">G</kbd>
                       <kbd className="kbd">{e.key}</kbd>
@@ -357,20 +428,23 @@ const Sidebar = () => {
         })}
       </nav>
 
-      <div className="mt-auto flex flex-col gap-3 pt-4">
-        {user.dailyCapacity && !collapsed && app.id === "sell" ? <QueueCard capacity={user.dailyCapacity} tz={user.timezone} /> : null}
+      <div className="mt-auto flex flex-col gap-2.5 pt-2">
+        {user.dailyCapacity && !compact && app.id === "sell" ? <QueueCard capacity={user.dailyCapacity} tz={user.timezone} /> : null}
         {canAccess(user.role, "admin") ? (
           <Link
             to="/admin"
-            aria-label={collapsed ? "Settings" : undefined}
-            title={collapsed ? "Settings · G A" : undefined}
-            className={`flex h-8 items-center gap-2.5 rounded-lg text-[13.5px] font-medium ${collapsed ? "justify-center" : "px-2.5"} ${pathname.startsWith("/admin") ? "bg-surface-2 text-text" : "text-text-2 hover:bg-surface-2/60 hover:text-text"}`}
+            onClick={onNavigate}
+            aria-label={compact ? "Settings" : undefined}
+            title={compact ? "Settings · G A" : undefined}
+            className={`flex items-center gap-3 rounded-[14px] py-2.5 text-[14px] transition-[background-color,color,transform] duration-200 hover:translate-x-1 hover:bg-glass ${compact ? "justify-center" : "px-3"} ${
+              pathname.startsWith("/admin") ? "bg-glass-2 text-text" : "text-text-2 hover:text-text"
+            }`}
           >
-            <Icon d={NAV_ITEMS.find((n) => n.id === "admin")!.icon} size={16} className="text-text-3" />
-            {collapsed ? null : "Settings"}
+            <Icon d={NAV_ITEMS.find((n) => n.id === "admin")!.icon} size={18} />
+            {compact ? null : "Settings"}
           </Link>
         ) : null}
-        <UserMenu compact={collapsed} />
+        <UserMenu compact={compact} />
       </div>
     </aside>
   );

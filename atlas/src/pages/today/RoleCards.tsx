@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { useUser } from "@/auth/AuthContext";
 import { useToast } from "@/components/ui/overlay";
 import { Icon } from "@/components/ui/primitives";
+import { CountUp, rv } from "@/lib/motion";
 import { MEETING_BONUS_MINOR, CASH_RESERVE_EUR } from "@/config/targets";
 import { COMPETITOR_CHECK_DAYS } from "@/config/marketing";
 import { data, type Commission, type TodayStats } from "@/data";
@@ -37,30 +38,34 @@ export const MyMoney = ({ stats }: { stats: TodayStats }) => {
   const commission = total - bonusMinor;
   const waiting = stats.meetingsAwaitingApproval;
   return (
-    <section aria-label="Your money this month" className="card flex flex-col gap-3 px-5 py-[18px]">
-      <span className="flex items-center justify-between">
-        <span className="label-caps">Your money this month</span>
-        <Link to="/commissions" className="text-[12px] text-cyan hover:underline">
+    <section
+      aria-label="Your money this month"
+      className="card hov flex flex-col gap-3 border-lime/25 p-[22px]"
+      style={{ background: "linear-gradient(160deg,color-mix(in srgb,var(--lime) 14%,transparent),color-mix(in srgb,var(--lime) 3%,transparent))" }}
+    >
+      <span className="flex items-center justify-between gap-3">
+        <h2 className="m-0 text-[16px]">Your money this month</h2>
+        <Link to="/commissions" className="btn-ghost text-[12.5px]">
           Details
         </Link>
       </span>
-      <div className="flex items-baseline gap-3">
-        <span className="text-[28px] font-semibold leading-none tracking-[-0.02em] text-mint">{usd(total)}</span>
-        <span className="text-[12px] text-text-3">on top of your base</span>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="font-display text-[38px] font-medium leading-[1.05] tracking-[-0.03em] tabular-nums">
+          <CountUp value={usd(total)} />
+        </span>
+        <span className="text-[12.5px] text-text-3">on top of your base</span>
       </div>
-      <div className="flex flex-col gap-1 text-[13px]">
-        <span className="flex justify-between gap-3">
-          <span className="text-text-2">Meeting bonuses ({bonuses} × $15)</span>
-          <span className="num">{usd(bonusMinor)}</span>
-        </span>
-        <span className="flex justify-between gap-3">
-          <span className="text-text-2">Commission (paid on cash collected)</span>
-          <span className="num">{usd(commission)}</span>
-        </span>
-        <span className="flex justify-between gap-3">
-          <span className="text-text-2">{waiting} meeting{waiting === 1 ? "" : "s"} waiting for approval</span>
-          <span className="num text-amber">+{usd(waiting * MEETING_BONUS_MINOR)}</span>
-        </span>
+      <div className="flex flex-col gap-1.5 text-[13px]">
+        {[
+          { label: `Meeting bonuses (${bonuses} × $15)`, value: usd(bonusMinor), tone: "" },
+          { label: "Commission (paid on cash collected)", value: usd(commission), tone: "" },
+          { label: `${waiting} meeting${waiting === 1 ? "" : "s"} waiting for approval`, value: `+${usd(waiting * MEETING_BONUS_MINOR)}`, tone: "text-gold" },
+        ].map((r, i) => (
+          <span key={r.label} className="rv flex justify-between gap-3 rounded-[12px] bg-glass px-3 py-2" style={rv(i)}>
+            <span className="text-text-2">{r.label}</span>
+            <span className={`font-semibold tabular-nums ${r.tone}`}>{r.value}</span>
+          </span>
+        ))}
       </div>
       <span className="text-[12px] text-text-3">Paid by the 5th from the Atlas statement. Bonuses never come from AI scores.</span>
     </section>
@@ -82,15 +87,19 @@ export const InboundWaiting = () => {
   if (!state || !state.open) return null;
   const late = state.oldest && Date.now() - new Date(state.oldest).getTime() > state.target * 60_000;
   return (
-    <Link to="/inbound" className={`card flex items-center gap-3 px-5 py-4 hover:border-line-strong ${late ? "border-coral/50" : ""}`}>
-      <span className="text-[28px] font-semibold leading-none" style={{ color: late ? "var(--coral)" : "var(--amber)" }}>
-        {state.open}
+    <Link
+      to="/inbound"
+      className={`card group flex items-center gap-3.5 rounded-xl px-[18px] py-3.5 text-text ${late ? "border-peach/40" : "border-gold/30"}`}
+      style={{ background: `color-mix(in srgb,var(${late ? "--peach" : "--gold"}) ${late ? 14 : 10}%,transparent)` }}
+    >
+      <span className={`font-display text-[28px] font-medium leading-none tabular-nums ${late ? "text-peach-2" : "text-gold"}`}>
+        <CountUp value={state.open} />
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="text-[14px] font-medium">Inbound waiting for a reply</span>
-        <span className="text-[12px] text-text-3">Oldest {waited(state.oldest!)} ago · answer within {state.target} min</span>
+        <span className="text-[12px] text-text-2">Oldest {waited(state.oldest!)} ago · answer within {state.target} min</span>
       </span>
-      <Icon d="M5 12h14M13 6l6 6-6 6" size={16} className="ml-auto text-text-3" />
+      <Icon d="M5 12h14M13 6l6 6-6 6" size={16} className={`ml-auto shrink-0 transition-transform duration-300 group-hover:translate-x-1 ${late ? "text-peach-2" : "text-gold"}`} />
     </Link>
   );
 };
@@ -103,6 +112,14 @@ interface Item {
   /** Decide here without leaving Today (each one also links to its page). */
   inline?: { key: string; label: string; actions: { label: string; run: () => Promise<unknown>; done: string; danger?: boolean }[] }[];
 }
+
+/** Round number badges, tinted like the mockup (accent, gold, blue, peach). */
+const NB_TONE: Record<Item["tone"], string> = {
+  coral: "bg-peach/20 text-peach-2",
+  amber: "bg-gold/20 text-gold",
+  cyan: "bg-lime/15 text-lime",
+  lavender: "bg-blue/20 text-blue",
+};
 
 /** Founders: one list of decisions waiting, from every module. Each line links to where it's decided. */
 export const FounderDecisions = ({ stats }: { stats: TodayStats }) => {
@@ -217,37 +234,39 @@ export const FounderDecisions = ({ stats }: { stats: TodayStats }) => {
   }, [stats.meetingsAwaitingApproval, reload]);
 
   return (
-    <section aria-label="Needs a founder" className="card flex flex-col gap-2.5 px-5 py-[18px]">
-      <span className="label-caps">Needs a founder</span>
+    <section aria-label="Needs a founder" className="card flex flex-col gap-2 p-[22px]">
+      <h2 className="m-0 mb-1.5 text-[16px]">Needs a founder</h2>
       {!items ? (
-        <span className="text-[13px] text-text-3">Checking every module…</span>
+        <span className="typing text-[13px] text-text-3">Checking every module</span>
       ) : items.length ? (
-        items.map((i) => (
-          <div key={i.text} className="flex flex-col gap-1.5">
-            <div className="flex items-start gap-2.5 text-[13px]">
-              <span className="num w-6 shrink-0 text-right font-semibold" style={{ color: `var(--${i.tone})` }}>
-                {i.n}
-              </span>
-              <Link to={i.to} className="group flex min-w-0 flex-1 items-start gap-2 text-text-2 hover:text-text">
+        items.map((i, idx) => (
+          <div key={i.text} className="rv flex flex-col gap-1.5" style={rv(idx)}>
+            <div className="flex items-center gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[13px] leading-snug transition duration-300 hover:translate-x-1 hover:bg-glass-2">
+              <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12.5px] font-bold tabular-nums ${NB_TONE[i.tone]}`}>{i.n}</span>
+              <Link to={i.to} className="group flex min-w-0 flex-1 items-center gap-2 text-text">
                 <span className="min-w-0 flex-1">{i.text}</span>
-                <Icon d="M5 12h14M13 6l6 6-6 6" size={14} className="mt-0.5 shrink-0 text-text-3 opacity-0 group-hover:opacity-100" />
+                {i.inline?.length ? null : (
+                  <span className="shrink-0 text-[16px] text-dim transition-colors group-hover:text-text" aria-hidden="true">
+                    ›
+                  </span>
+                )}
               </Link>
               {i.inline?.length ? (
-                <button type="button" className="shrink-0 text-[12px] text-cyan hover:underline" aria-expanded={open === i.text} onClick={() => setOpen(open === i.text ? null : i.text)}>
+                <button type="button" className="shrink-0 whitespace-nowrap text-[12px] font-semibold text-lime hover:text-text" aria-expanded={open === i.text} onClick={() => setOpen(open === i.text ? null : i.text)}>
                   {open === i.text ? "Close" : "Decide here"}
                 </button>
               ) : null}
             </div>
             {open === i.text && i.inline ? (
-              <div className="ml-8 flex flex-col gap-1.5 rounded-lg bg-inset px-3 py-2">
+              <div className="fade-up ml-10 flex flex-col gap-2 rounded-[14px] border border-line-soft bg-glass px-3 py-2.5">
                 {i.inline.map((x) => (
-                  <div key={x.key} className="flex flex-wrap items-center gap-2 text-[12px]">
+                  <div key={x.key} className="flex flex-wrap items-center gap-2 text-[12.5px]">
                     <span className="min-w-0 flex-1 truncate text-text-2">{x.label}</span>
                     {x.actions.map((a) => (
                       <button
                         key={a.label}
                         type="button"
-                        className={`btn-outline h-7 px-2.5 text-[12px] ${a.danger ? "text-coral" : ""}`}
+                        className={`btn-outline btn-sm h-8 ${a.danger ? "text-peach-2" : ""}`}
                         onClick={async () => {
                           try {
                             await a.run();
@@ -268,7 +287,7 @@ export const FounderDecisions = ({ stats }: { stats: TodayStats }) => {
           </div>
         ))
       ) : (
-        <span className="text-[13px] text-text-2">Nothing is waiting for a decision.</span>
+        <div className="rounded-2xl border border-dashed border-line-strong p-4 text-[13px] text-text-2">Nothing is waiting for a decision.</div>
       )}
     </section>
   );
@@ -286,19 +305,27 @@ export const DealsToMove = () => {
   }, [me.id]);
   if (!moves || !moves.length) return null;
   return (
-    <section aria-label="Deals to move" className="card flex flex-col gap-2.5 px-5 py-[18px]">
-      <span className="flex items-center justify-between">
-        <span className="label-caps">Deals to move</span>
-        <Link to="/deals" className="text-[12px] text-cyan hover:underline">
+    <section aria-label="Deals to move" className="card flex flex-col gap-2 p-[22px]">
+      <span className="mb-1.5 flex items-center justify-between gap-3">
+        <h2 className="m-0 text-[16px]">Deals to move</h2>
+        <Link to="/deals" className="btn-ghost text-[12.5px]">
           All deals
         </Link>
       </span>
-      {moves.map((m) => (
-        <Link key={m.dealId} to={`/deals/${m.dealId}`} className="group flex items-start gap-2.5 text-[13px]">
-          <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: `var(--${m.tone})` }} />
+      {moves.map((m, i) => (
+        <Link
+          key={m.dealId}
+          to={`/deals/${m.dealId}`}
+          className="rv group flex items-center gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[13px] leading-snug text-text transition duration-300 hover:translate-x-1 hover:bg-glass-2"
+          style={rv(i)}
+        >
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: `var(--${m.tone})` }} />
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate font-medium group-hover:text-cyan">{m.company}</span>
+            <span className="truncate font-medium">{m.company}</span>
             <span className="text-[12px] text-text-2">{m.text}</span>
+          </span>
+          <span className="shrink-0 text-[16px] text-dim transition-colors group-hover:text-text" aria-hidden="true">
+            ›
           </span>
         </Link>
       ))}

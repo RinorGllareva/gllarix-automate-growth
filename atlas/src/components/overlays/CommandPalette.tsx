@@ -231,16 +231,16 @@ const CommandPalette = ({ initialQuery, onClose }: CommandPaletteProps) => {
   let index = -1;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-center bg-bg-deep/80 px-4 pt-24" onMouseDown={onClose}>
+    <div className="overlay-in fixed inset-0 z-[90] flex justify-center px-4 pt-[12vh] backdrop-blur-[6px]" style={{ background: "var(--scrim)" }} onMouseDown={onClose}>
       <section
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="flex max-h-[70vh] w-full max-w-[700px] flex-col self-start border border-line-strong rounded-lg bg-surface"
+        className="modal-in pop-surface flex max-h-[70vh] w-full max-w-[620px] flex-col self-start overflow-hidden rounded-[24px] border border-line-strong"
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <label className="flex h-16 shrink-0 items-center gap-3 border-b border-line px-5">
-          <Icon d={ICONS.search} className="text-cyan" />
+        <label className="flex h-[58px] shrink-0 items-center gap-2.5 border-b border-line px-4">
+          <Icon d={ICONS.search} className="text-text-3" />
           <input
             ref={inputRef}
             type="search"
@@ -256,16 +256,16 @@ const CommandPalette = ({ initialQuery, onClose }: CommandPaletteProps) => {
               setActive(0);
             }}
             onKeyDown={onKeyDown}
-            className="min-w-0 flex-1 border-0 bg-transparent font-sans text-[20px] font-light text-text outline-none placeholder:text-text-3"
+            className="min-w-0 flex-1 border-0 bg-transparent font-sans text-[16px] text-text outline-none placeholder:text-text-3"
           />
-          <span className="border border-line-strong px-1.5 py-0.5 font-mono text-[11px] text-label">ESC</span>
+          <span className="kbd h-6">Esc</span>
         </label>
 
         <div id="palette-results" role="listbox" className="min-h-0 overflow-y-auto">
           {groups.length ? (
             groups.map((g) => (
-              <div key={g.name} className="flex flex-col gap-0.5 border-b border-line-soft px-2 py-3">
-                <span className="px-3 pb-2 pt-1 text-[12px] font-medium text-text-3">{g.name}</span>
+              <div key={g.name} className="flex flex-col border-b border-line-soft py-1.5">
+                <span className="px-4 pb-1 pt-1.5 text-[12px] font-medium text-text-3">{g.name}</span>
                 {g.items.map((r) => {
                   index += 1;
                   const isActive = index === current;
@@ -279,12 +279,12 @@ const CommandPalette = ({ initialQuery, onClose }: CommandPaletteProps) => {
                       aria-selected={isActive}
                       onMouseMove={() => setActive(myIndex)}
                       onClick={(e) => open(r, e.metaKey || e.ctrlKey)}
-                      className={`flex h-11 items-center gap-3 px-3 text-left text-[14px] ${
-                        isActive ? "bg-ice text-ice-ink" : "text-text"
+                      className={`flex h-11 items-center gap-3 text-left text-[14px] text-text transition-[background-color,padding] duration-200 ${
+                        isActive ? "bg-glass-2 pl-5 pr-4" : "px-4"
                       }`}
                     >
                       <span>{r.label}</span>
-                      <span className="ml-auto font-mono text-[11px] opacity-70">{r.meta}</span>
+                      <span className="ml-auto text-[12px] text-text-3">{r.meta}</span>
                     </button>
                   );
                 })}

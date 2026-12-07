@@ -60,9 +60,9 @@ const NotificationsPanel = ({ open, items, onClose, onRead, onReadAll }: Notific
                   onRead(n.id);
                   onClose();
                 }}
-                className={`flex gap-3 px-5 py-3.5 hover:bg-surface-2 ${n.readAt ? "opacity-70" : ""}`}
+                className={`flex gap-3 rounded-[14px] px-5 py-3.5 transition-colors hover:bg-glass-2 ${n.readAt ? "opacity-70" : ""}`}
               >
-                <span className={`mt-1.5 h-2 w-2 shrink-0 ${DOT[n.type]}`} aria-hidden="true" />
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[n.type]}`} aria-hidden="true" />
                 <span className="flex flex-col gap-1">
                   <span className="text-[13px] leading-snug text-text">
                     {n.readAt ? null : <span className="sr-only">Unread: </span>}

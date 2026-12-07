@@ -46,7 +46,7 @@ export const emptySourcesState = () => ({
     (Object.keys(CONNECTORS) as ConnectorId[]).map((id) => [id, { connected: id !== "zefix", capMinor: CONNECTORS[id].defaultCapMinor, cacheHits: {} }]),
   ) as SourcesStore["connectorState"],
   planCursors: {} as Record<string, string | null>,
-  planIndex: { trades: 0, developers: 0 } as Record<ListType, number>,
+  planIndex: { trades: 0, developers: 0, law: 0, dental: 0, realtors: 0 } satisfies Record<ListType, number>,
 });
 
 interface Ctx<S extends SourcesStore> {

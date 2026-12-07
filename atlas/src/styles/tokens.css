@@ -1,98 +1,141 @@
 /*
- * Atlas design tokens. Raycast-style base (near-black canvas, layered surfaces, hairline translucent edges with an
- * inset highlight, compact Inter type) with the Arcadian / Gllarix ice blue as the brand accent (--cyan). Red is for
- * errors and danger only. Dark is the default; light is set with <html data-theme="light"> (soft grey, never white).
- * Layers, darkest to lightest in dark mode: chrome (sidebar, top bar) → page → card → raised.
+ * Atlas design tokens: "warm night glass" (the Atlas CRM Web mockups). Warm charcoal ground under a soft radial glow,
+ * frosted glass cards, pill controls, lime #C9F26B as the one accent; blue, peach, lilac and gold for stages and apps.
+ * Inter Tight for titles, Inter for everything else. Dark is the default; light is <html data-theme="light"> (warm paper).
+ * Layers, darkest to lightest in dark mode: page → chrome (floating sidebar) → glass card → raised / popover.
  * Every component reads these names; never hard-code colors. Category colors (stages, statuses, people) live in
  * src/config/colors.ts and use the hue tokens below. Each app (Sell, Work, Money…) sets --app on the shell.
  */
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
+  /* Ground */
+  --page-gradient: radial-gradient(110% 70% at 60% -10%, #4B4239 0%, #221E1B 45%, #0E0E0E 100%);
+  --sidebar-gradient: linear-gradient(180deg, #2B2724, #191715);
   /* Layers */
-  --chrome: #09090B;      /* sidebar and top bar */
-  --bg: #07080A;          /* page ground (canvas) */
-  --bg-deep: #040405;     /* sign-in, overlay scrim */
-  --surface: #111214;     /* cards, tables, panels */
-  --surface-2: #18191C;   /* raised: table headers, hover, selected row */
-  --inset: #0C0D0F;       /* inputs, wells inside cards */
-  /* Lines: translucent white so edges catch light on any layer */
-  --line: rgba(255, 255, 255, 0.07);
-  --line-soft: rgba(255, 255, 255, 0.045);
-  --line-strong: rgba(255, 255, 255, 0.13);
-  --line-button: rgba(255, 255, 255, 0.18);
+  --chrome: #1F1C19;      /* sidebar base, top bar controls */
+  --bg: #0E0E0E;          /* page ground under the glow */
+  --bg-deep: #0A0908;     /* sign-in, overlay scrim */
+  --surface: #1E1B18;     /* opaque panels, tables, menus */
+  --surface-2: #2A2623;   /* raised: table headers, hover, selected row */
+  --inset: #151311;       /* inputs, wells inside cards */
+  --pop: #24211E;         /* popovers, menus, dialogs */
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-2: rgba(255, 255, 255, 0.08);
+  --glass-3: rgba(255, 255, 255, 0.14);
+  /* Lines */
+  --line: rgba(255, 255, 255, 0.09);
+  --line-soft: rgba(255, 255, 255, 0.06);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-button: rgba(255, 255, 255, 0.26);
   /* Text */
-  --text: #EDEDEF;
-  --text-2: #A1A1A6;
-  --text-3: #85868B;     /* ≥4.5:1 on bg, surface and surface-2 */
-  --label: #8A8B90;
-  /* Primary button: light on dark (Raycast) */
-  --ice: #E6E7E9;
-  --ice-ink: #1B1C1E;
+  --text: #F2F0EC;
+  --text-2: #C2BDB5;
+  --text-3: #A39E97;      /* ≥4.5:1 on the page and on glass */
+  --label: #8E8982;
+  --dim: #7E7972;
+  /* Accent: lime fill with near-black ink (primary buttons, the call to action, focus) */
+  --accent: #C9F26B;
+  --accent-hover: #D4F584;
+  --accent-ink: #141311;
+  /* Primary button (kept name): lime pill */
+  --ice: #C9F26B;
+  --ice-ink: #141311;
   /* Hues */
-  --cyan: #9CC7E6;        /* brand ice blue: links, focus, Gllarix, Sell */
-  --mint: #59D499;        /* good, won, money in, Money app */
-  --lavender: #B4A7FF;    /* plan, review, Work app */
-  --amber: #FFBC5C;       /* Arcadian, warnings, pending, People app */
-  --coral: #FF6363;       /* errors, danger, lost, urgent */
-  --blue: #6CA6FF;        /* in progress, booked, video, AI */
-  --teal: #4FD1C5;        /* phone, delivery */
-  --orange: #FF9A4D;      /* high priority, opportunity, Growth app */
-  --pink: #F28CC8;        /* negotiation, in person */
-  --lime: #B8E06A;        /* research, growth */
-  --cyan-line: rgba(156, 199, 230, 0.45);
-  --amber-line: rgba(255, 188, 92, 0.45);
-  --tint-strength: 14%;
-  --card-gradient: linear-gradient(137deg, #121316 5%, #0D0E10 76%);
-  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.45);
-  --pop-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 40px 4px rgba(0, 0, 0, 0.5);
-  --font: 'Inter', 'Helvetica Neue', Helvetica, sans-serif;
+  --lime: #C9F26B;        /* accent, good, Gllarix, Sell */
+  --blue: #9BBEF5;        /* booked, in progress, Arcadian, AI */
+  --peach: #E8957A;       /* waiting, urgent, People */
+  --peach-2: #F2B3A0;
+  --lilac: #C6B4F0;       /* review, plan, Growth */
+  --gold: #F5D47A;        /* pending, money, Money */
+  --cream: #E9E4DA;       /* neutral highlight, Work */
+  --cyan: #C9F26B;        /* brand accent as a hue: links, selection, progress (same as lime) */
+  --sky: #9FD4E6;         /* research, info */
+  --mint: #A6E3B5;        /* won, paid, money in */
+  --lavender: #C6B4F0;
+  --amber: #F5D47A;
+  --coral: #E8957A;       /* errors, danger, lost */
+  --teal: #8ED6C9;        /* phone, delivery */
+  --orange: #F0B072;      /* high priority, opportunity */
+  --pink: #EBA8CB;        /* negotiation, in person */
+  --cyan-line: rgba(201, 242, 107, 0.45);
+  --amber-line: rgba(245, 212, 122, 0.45);
+  --tint-strength: 18%;
+  --card-gradient: rgba(255, 255, 255, 0.045);
+  --card-shadow: none;
+  --card-hover-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+  --pop-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --hero-gradient: linear-gradient(150deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.025));
+  --scrim: rgba(10, 9, 8, 0.6);
+  --font: 'Inter', system-ui, sans-serif;
+  --display: 'Inter Tight', 'Inter', sans-serif;
   --mono: 'Geist Mono', ui-monospace, monospace;
-  --radius: 8px;
-  --label-tracking: 0.02em;
-  --app: var(--cyan);
-  /* Chart series (validated: lightness band, chroma, CVD ΔE ≥ 24 on --surface). 1 = Gllarix, 2 = Arcadian. */
-  --chart-1: #3A8BD6;
-  --chart-2: #C27A12;
+  --radius: 999px;
+  --label-tracking: 0;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --app: var(--lime);
+  /* Chart series. 1 = Gllarix, 2 = Arcadian. */
+  --chart-1: #C9F26B;
+  --chart-2: #9BBEF5;
 }
 
-/* Light: soft grey. Every layer is a tinted grey (nothing near pure white); text is near-black, not pure black. */
+/* Light: warm paper. The same glass, inverted: white frost on a soft cream glow, near-black ink, deeper hues for text. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --chrome: #E3E4E7;
-  --bg: #ECEDEF;
-  --bg-deep: #D9DADE;
-  --surface: #F4F4F5;
-  --surface-2: #E9EAEC;
-  --inset: #E6E7EA;
-  --line: rgba(15, 17, 21, 0.09);
-  --line-soft: rgba(15, 17, 21, 0.06);
-  --line-strong: rgba(15, 17, 21, 0.16);
-  --line-button: rgba(15, 17, 21, 0.22);
-  --text: #16171A;
-  --text-2: #4A4C52;
-  --text-3: #5F6269;     /* ≥4.5:1 on the light page and cards */
-  --label: #5D6067;
-  --ice: #1B1C1F;
-  --ice-ink: #F1F2F4;
-  --cyan: #1F6E9C;
-  --mint: #12804F;
-  --lavender: #5B45D6;
-  --amber: #8F5A00;
-  --coral: #C8322E;
-  --blue: #2D5FD3;
-  --teal: #0B7A6E;
-  --orange: #B4520A;
+  --page-gradient: radial-gradient(110% 70% at 60% -10%, #FFFFFF 0%, #F1EEE9 45%, #E4E0D9 100%);
+  --sidebar-gradient: linear-gradient(180deg, #FBFAF7, #EEEAE4);
+  --chrome: #F4F1EC;
+  --bg: #ECE9E4;
+  --bg-deep: #DCD8D1;
+  --surface: #F8F6F2;
+  --surface-2: #EEEAE4;
+  --inset: #F1EEE9;
+  --pop: #FDFCFA;
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-2: rgba(30, 24, 18, 0.06);
+  --glass-3: rgba(30, 24, 18, 0.1);
+  --line: rgba(30, 24, 18, 0.1);
+  --line-soft: rgba(30, 24, 18, 0.06);
+  --line-strong: rgba(30, 24, 18, 0.16);
+  --line-button: rgba(30, 24, 18, 0.28);
+  --text: #1A1815;
+  --text-2: #4A453F;
+  --text-3: #6A645D;
+  --label: #6F6962;
+  --dim: #8E8881;
+  --accent: #C9F26B;
+  --accent-hover: #BFEA5C;
+  --accent-ink: #141311;
+  --ice: #C9F26B;
+  --ice-ink: #141311;
+  --lime: #4F7012;
+  --blue: #2F62C4;
+  --peach: #B9502F;
+  --peach-2: #A64526;
+  --lilac: #6B4FC9;
+  --gold: #8C6400;
+  --cream: #6E6455;
+  --cyan: #4F7012;
+  --sky: #1F6E8C;
+  --mint: #1E7E4A;
+  --lavender: #6B4FC9;
+  --amber: #8C6400;
+  --coral: #B9402A;
+  --teal: #0C766A;
+  --orange: #AC560F;
   --pink: #A8327A;
-  --lime: #4F6E0D;
-  --cyan-line: rgba(31, 110, 156, 0.4);
-  --amber-line: rgba(143, 90, 0, 0.4);
+  --cyan-line: rgba(79, 112, 18, 0.4);
+  --amber-line: rgba(140, 100, 0, 0.4);
   --tint-strength: 14%;
-  --card-gradient: linear-gradient(137deg, #F6F6F7 5%, #F1F1F3 76%);
-  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(15, 17, 21, 0.08);
-  --pop-shadow: 0 12px 40px rgba(15, 17, 21, 0.18);
-  --chart-1: #1F6E9C;
-  --chart-2: #8F5A00;
+  --card-gradient: rgba(255, 255, 255, 0.55);
+  --card-shadow: 0 1px 2px rgba(30, 24, 18, 0.05);
+  --card-hover-shadow: 0 18px 40px rgba(30, 24, 18, 0.12);
+  --pop-shadow: 0 24px 60px rgba(30, 24, 18, 0.18);
+  --hero-gradient: linear-gradient(150deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.35));
+  --scrim: rgba(40, 34, 28, 0.28);
+  --chart-1: #6E9A1E;
+  --chart-2: #2F62C4;
 }
 
 /* Tints (derived, so they follow the theme). */
@@ -102,4 +145,6 @@
   --lavender-tint: color-mix(in srgb, var(--lavender) var(--tint-strength), transparent);
   --amber-tint: color-mix(in srgb, var(--amber) var(--tint-strength), transparent);
   --coral-tint: color-mix(in srgb, var(--coral) var(--tint-strength), transparent);
+  --lime-tint: color-mix(in srgb, var(--lime) var(--tint-strength), transparent);
+  --blue-tint: color-mix(in srgb, var(--blue) var(--tint-strength), transparent);
 }

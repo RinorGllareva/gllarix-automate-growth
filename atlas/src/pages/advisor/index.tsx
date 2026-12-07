@@ -4,7 +4,7 @@ import { RowMenu } from "@/components/ui/actions";
 import { useUser } from "@/auth/AuthContext";
 import { usePageChrome } from "@/components/shell/PageChrome";
 import { Drawer, useToast } from "@/components/ui/overlay";
-import { EmptyState, SkeletonRows } from "@/components/ui/primitives";
+import { EmptyState, Icon, ICONS, SkeletonRows } from "@/components/ui/primitives";
 import { ADVISOR_EVAL } from "@/config/advisorEval";
 import { data, type AdvisorHome, type AdvisorMessage, type AdvisorRole, type AdvisorThreadView, type MemoOption, type ProposedAction } from "@/data";
 
@@ -18,6 +18,8 @@ const fmtCall = (name: string, args: Record<string, unknown>) => {
     .join(", ");
   return `${name}(${a})`;
 };
+/** Small inner panel inside the answer and side panel. */
+const PANEL = "flex flex-col gap-2 rounded-[14px] border border-line-soft bg-glass p-3.5";
 
 /** Threads list (left column, or a drawer on a phone). */
 const Threads = ({ home, activeId, onPick, onChanged }: { home: AdvisorHome; activeId: string | null; onPick: () => void; onChanged: (deletedId?: string) => void }) => {
@@ -34,15 +36,15 @@ const Threads = ({ home, activeId, onPick, onChanged }: { home: AdvisorHome; act
   };
   const list = home.threads.filter((t) => !q || t.title.toLowerCase().includes(q.toLowerCase()));
   return (
-    <nav aria-label="Threads" className="flex min-h-0 flex-col gap-2">
-      <span className="label-caps px-1">Threads</span>
-      <input className="input h-9 text-[13px]" placeholder="Search threads" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search threads" />
-      <div className="flex min-h-0 flex-col gap-1 overflow-y-auto">
-        {list.map((t) =>
+    <nav aria-label="Threads" className="flex min-h-0 flex-col gap-1.5">
+      <span className="px-2 pb-1 pt-1 text-[13px] text-text-3">Threads</span>
+      <input className="input h-10 rounded-full px-4 text-[13px]" placeholder="Search threads" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search threads" />
+      <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto pt-1">
+        {list.map((t, i) =>
           renaming?.id === t.id ? (
             <form
               key={t.id}
-              className="flex gap-1 px-1 py-1"
+              className="flex gap-1.5 px-1 py-1"
               onSubmit={(e) => {
                 e.preventDefault();
                 const r = renaming;
@@ -50,28 +52,34 @@ const Threads = ({ home, activeId, onPick, onChanged }: { home: AdvisorHome; act
                 act(() => data.renameAdvisorThread(r.id, r.title));
               }}
             >
-              <input autoFocus aria-label="Thread title" className="input h-8 min-w-0 flex-1 text-[13px]" value={renaming.title} onChange={(e) => setRenaming({ ...renaming, title: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setRenaming(null)} />
-              <button type="submit" className="btn-outline h-8 px-2 text-[12px]" disabled={!renaming.title.trim()}>
+              <input autoFocus aria-label="Thread title" className="input h-9 min-w-0 flex-1 text-[13px]" value={renaming.title} onChange={(e) => setRenaming({ ...renaming, title: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setRenaming(null)} />
+              <button type="submit" className="btn-outline btn-sm" disabled={!renaming.title.trim()}>
                 Save
               </button>
             </form>
           ) : (
-            <div key={t.id} className={`group flex items-center ${t.id === activeId ? "bg-ice text-ice-ink" : "text-text-2 hover:bg-surface hover:text-text"}`}>
-              <Link to={`/advisor/${t.id}`} onClick={onPick} className="flex min-w-0 flex-1 flex-col gap-1 px-3 py-2.5">
-                <span className="truncate text-[13px]">{t.title}</span>
-                <span className={`text-[10px] tracking-[0.18em] ${t.id === activeId ? "text-ice-ink" : t.kind === "alert" ? "text-amber" : "text-text-3"}`}>{t.meta}</span>
+            <div
+              key={t.id}
+              className={`fade-up group flex items-start rounded-[14px] transition-[background-color,transform] duration-200 hover:translate-x-1 ${t.id === activeId ? "bg-glass-3 text-text" : "bg-glass text-text hover:bg-glass-2"}`}
+              style={{ animationDelay: `${150 + i * 40}ms` }}
+            >
+              <Link to={`/advisor/${t.id}`} onClick={onPick} className="flex min-w-0 flex-1 flex-col items-start gap-1.5 px-3 py-2.5">
+                <span className={`chip ${t.kind === "alert" ? "bg-peach/20 text-peach-2" : "bg-glass-2 text-text-3"}`}>{t.meta}</span>
+                <span className="line-clamp-2 text-[13px] leading-[1.4]">{t.title}</span>
               </Link>
-              <RowMenu
-                label={`Actions for ${t.title}`}
-                items={[
-                  { label: "Rename", onSelect: () => setRenaming({ id: t.id, title: t.title }) },
-                  { label: "Delete", danger: true, onSelect: () => window.confirm(`Delete "${t.title}" and its messages?`) && act(() => data.deleteAdvisorThread(t.id), t.id) },
-                ]}
-              />
+              <span className="pr-1 pt-1.5">
+                <RowMenu
+                  label={`Actions for ${t.title}`}
+                  items={[
+                    { label: "Rename", onSelect: () => setRenaming({ id: t.id, title: t.title }) },
+                    { label: "Delete", danger: true, onSelect: () => window.confirm(`Delete "${t.title}" and its messages?`) && act(() => data.deleteAdvisorThread(t.id), t.id) },
+                  ]}
+                />
+              </span>
             </div>
           ),
         )}
-        {!list.length ? <span className="px-1 text-[12px] text-text-3">{q ? "No threads match." : "No threads yet."}</span> : null}
+        {!list.length ? <span className="px-2 text-[12.5px] text-text-3">{q ? "No threads match." : "No threads yet."}</span> : null}
       </div>
     </nav>
   );
@@ -83,28 +91,28 @@ const MemoryReview = ({ home, onChange }: { home: AdvisorHome; onChange: () => v
   const drafts = home.memory.filter((m) => m.status === "draft");
   const approved = home.memory.filter((m) => m.status === "approved");
   return (
-    <section aria-label="Memory" className="flex flex-col gap-2 border-t border-line pt-3">
-      <span className="label-caps px-1">Memory · {approved.length}</span>
+    <section aria-label="Memory" className="flex flex-col gap-1.5 rounded-[14px] bg-glass-2 p-3 text-[12.5px]">
+      <span className="font-medium">Memory · {approved.length}</span>
       {approved.slice(-3).map((m) => (
-        <span key={m.id} className="px-1 text-[12px] text-text-2">
+        <span key={m.id} className="text-text-3">
           {m.fact}
         </span>
       ))}
       {home.can.admin
         ? drafts.map((m) => (
-            <div key={m.id} className="flex flex-col gap-1.5 border border-amber-line p-2 text-[12px]">
+            <div key={m.id} className="pop-in mt-1 flex flex-col gap-2 rounded-[12px] border border-gold/35 bg-gold/[0.08] p-2.5 text-[12px]">
               <span>{m.fact}</span>
               <div className="flex gap-2">
-                <button type="button" className="btn-outline h-7 text-[11px]" onClick={() => data.reviewMemory(m.id, true).then(() => { toast("Remembered", "good"); onChange(); })}>
+                <button type="button" className="btn-outline h-8 px-3 text-[12px]" onClick={() => data.reviewMemory(m.id, true).then(() => { toast("Remembered", "good"); onChange(); })}>
                   Approve
                 </button>
-                <button type="button" className="btn-ghost h-7 text-[11px]" onClick={() => data.reviewMemory(m.id, false).then(onChange)}>
+                <button type="button" className="btn-ghost h-8 px-1 text-[12px] !text-text-3 hover:!text-text" onClick={() => data.reviewMemory(m.id, false).then(onChange)}>
                   Reject
                 </button>
               </div>
             </div>
           ))
-        : drafts.length ? <span className="px-1 text-[11px] text-text-3">{drafts.length} waiting for an admin</span> : null}
+        : drafts.length ? <span className="text-[11.5px] text-text-3">{drafts.length} waiting for an admin</span> : null}
     </section>
   );
 };
@@ -136,73 +144,84 @@ const AnswerCard = ({ m, selected, onSelect, fresh, onRemember }: { m: AdvisorMe
   return (
     <article
       onClick={onSelect}
-      className={`flex cursor-pointer flex-col gap-4 border bg-surface p-5 ${selected ? "border-line-strong" : "border-line"}`}
+      className={`fade-up flex max-w-[88%] cursor-pointer flex-col gap-3.5 rounded-[18px_18px_18px_4px] border p-4 text-[14px] leading-[1.55] transition-[border-color,background-color] duration-300 ${
+        selected ? "border-line-strong bg-glass-3" : "border-line bg-glass-2 hover:border-line-strong"
+      }`}
       aria-label={a.kind === "memo" ? "Board memo" : "Answer"}
     >
       {a.kind === "memo" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="label-caps text-text">Board memo</span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="chip bg-blue/20 text-blue">Board memo</span>
           {a.hats.map((h) => (
-            <span key={h} className="border border-line-strong px-2 py-0.5 text-[10px] tracking-[0.18em] text-text-2">
+            <span key={h} className="chip bg-glass-2 font-medium text-text-2">
               {h}
             </span>
           ))}
-          <span className="ml-auto text-[12px] font-medium text-amber">Confidence · {a.confidence}</span>
+          <span className="chip ml-auto bg-gold/[0.18] text-gold">Confidence · {a.confidence}</span>
         </div>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2 text-[10px] tracking-[0.18em] text-text-3">
+      ) : a.hats.length ? (
+        <div className="flex flex-wrap items-center gap-1.5">
           {a.hats.map((h) => (
-            <span key={h}>{h}</span>
-          ))}
-        </div>
-      )}
-      <p className={`m-0 font-light leading-snug ${a.kind === "memo" ? "text-[17px]" : "text-[15px]"} ${a.kind === "refusal" ? "text-amber" : ""}`}>{shortText}</p>
-      {done && a.body ? <p className="m-0 whitespace-pre-line text-[13px] leading-relaxed text-text-2">{a.body}</p> : null}
-      {done && a.options?.length ? (
-        <div className="overflow-x-auto border border-line">
-          <div className="grid min-w-[560px] grid-cols-[1.6fr_1fr_0.8fr_1.4fr_70px] gap-3 border-b border-line px-3 py-2 text-[10px] tracking-[0.2em] text-label bg-surface-2">
-            <span>OPTION</span>
-            <span>Cost / mo</span>
-            <span>Effect in</span>
-            <span>RISK</span>
-            <span>PICK</span>
-          </div>
-          {a.options.map((o) => (
-            <div key={o.name} className="grid min-w-[560px] grid-cols-[1.6fr_1fr_0.8fr_1.4fr_70px] items-center gap-3 border-b border-line-soft px-3 py-2.5 text-[13px] last:border-b-0">
-              <span>{o.name}</span>
-              <span className="font-mono text-text-2">{o.cost}</span>
-              <span className="text-text-2">{o.effect}</span>
-              <span className="text-[12px] text-text-2">{o.risk}</span>
-              <span className="text-[10px] tracking-[0.18em]" style={{ color: PICK_COLOR[o.pick] }}>
-                {o.pick}
-              </span>
-            </div>
+            <span key={h} className="chip bg-glass-2 font-medium text-text-3">
+              {h}
+            </span>
           ))}
         </div>
       ) : null}
+      <p className={`m-0 leading-[1.5] ${a.kind === "memo" ? "font-display text-[18px] tracking-[-0.01em]" : "text-[15px]"} ${a.kind === "refusal" ? "text-gold" : ""}`}>
+        {shortText}
+        {done ? null : <span className="typing" aria-hidden="true" />}
+      </p>
+      {done && a.body ? <p className="fade-up m-0 whitespace-pre-line text-[13.5px] leading-relaxed text-text-2">{a.body}</p> : null}
+      {done && a.options?.length ? (
+        <div className="fade-up overflow-x-auto rounded-[14px] border border-line-soft bg-glass px-1.5">
+          <table className="glass-table w-full min-w-[560px] border-collapse text-[13px]">
+            <thead>
+              <tr>
+                <th>Option</th>
+                <th>Cost / mo</th>
+                <th>Effect in</th>
+                <th>Risk</th>
+                <th>Pick</th>
+              </tr>
+            </thead>
+            <tbody>
+              {a.options.map((o) => (
+                <tr key={o.name}>
+                  <td className="font-medium">{o.name}</td>
+                  <td className="num whitespace-nowrap text-text-2">{o.cost}</td>
+                  <td className="text-text-2">{o.effect}</td>
+                  <td className="text-[12px] text-text-2">{o.risk}</td>
+                  <td>
+                    <span className="chip" style={{ color: PICK_COLOR[o.pick], background: `color-mix(in srgb, ${PICK_COLOR[o.pick]} 16%, transparent)` }}>
+                      {o.pick}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
       {done && (a.fastest || a.profitable) ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="fade-up grid gap-2.5 sm:grid-cols-2">
           {a.fastest ? (
-            <div className="flex flex-col gap-1.5 border border-line p-3">
-              <span className="label-caps" style={{ color: "var(--mint)" }}>
-                Fastest route
-              </span>
+            <div className={PANEL}>
+              <span className="text-[12.5px] font-medium text-lime">Fastest route</span>
               <span className="text-[13px] text-text-2">{a.fastest}</span>
             </div>
           ) : null}
           {a.profitable ? (
-            <div className="flex flex-col gap-1.5 border border-line p-3">
-              <span className="label-caps" style={{ color: "var(--lavender)" }}>
-                Most profitable
-              </span>
+            <div className={PANEL}>
+              <span className="text-[12.5px] font-medium text-lilac">Most profitable</span>
               <span className="text-[13px] text-text-2">{a.profitable}</span>
             </div>
           ) : null}
         </div>
       ) : null}
       {done && a.risks?.length ? (
-        <div className="flex flex-col gap-1.5">
-          <span className="label-caps text-amber">Risks</span>
+        <div className="fade-up flex flex-col gap-1.5">
+          <span className="text-[12.5px] font-medium text-gold">Risks</span>
           {a.risks.map((r) => (
             <span key={r} className="text-[13px] text-text-2">
               {r}
@@ -211,15 +230,15 @@ const AnswerCard = ({ m, selected, onSelect, fresh, onRemember }: { m: AdvisorMe
         </div>
       ) : null}
       {done && a.measure?.length ? <span className="text-[12px] text-text-3">Measure: {a.measure.join(" · ")}</span> : null}
-      {done && a.professional ? <span className="border-l-2 border-amber pl-3 text-[12px] text-amber">{a.professional}</span> : null}
-      {done && a.unsourced.length ? <span className="text-[12px] text-coral">Unsourced figures: {a.unsourced.join(", ")}. Treat them as judgment.</span> : null}
-      <div className="flex flex-wrap items-center gap-3 border-t border-line-soft pt-3 text-[11px] text-text-3">
+      {done && a.professional ? <span className="rounded-[12px] border border-gold/30 bg-gold/[0.08] px-3 py-2 text-[12.5px] text-gold">{a.professional}</span> : null}
+      {done && a.unsourced.length ? <span className="rounded-[12px] border border-peach/30 bg-peach/[0.12] px-3 py-2 text-[12.5px] text-peach-2">Unsourced figures: {a.unsourced.join(", ")}. Treat them as judgment.</span> : null}
+      <div className="flex flex-wrap items-center gap-3 border-t border-line-soft pt-3 text-[11.5px] text-text-3">
         <span>{m.model}</span>
         <span>${(m.costMinor / 100).toFixed(3)}</span>
         <span>{m.knowledgeVersion}</span>
         <button
           type="button"
-          className="ml-auto text-text-2 hover:text-text"
+          className="ml-auto font-medium text-lime transition-colors hover:text-text"
           onClick={(e) => {
             e.stopPropagation();
             onRemember();
@@ -247,24 +266,24 @@ const ActionCard = ({ a, canDecide, onDone }: { a: ProposedAction; canDecide: bo
       setBusy(false);
     }
   };
-  const status = a.status !== "draft" ? <span className={`text-[12px] font-medium capitalize ${a.status === "accepted" ? "text-mint" : "text-text-3"}`}>{a.status}</span> : null;
+  const status = a.status !== "draft" ? <span className={`chip self-start capitalize ${a.status === "accepted" ? "bg-lime/15 text-lime" : "bg-glass-2 text-text-3"}`}>{a.status}</span> : null;
   if (a.kind === "tasks")
     return (
       <div className="flex flex-col gap-2">
-        {a.tasks!.map((t) => (
-          <div key={t.title} className="flex flex-col gap-0.5 border border-line p-2.5 text-[13px]">
+        {a.tasks!.map((t, i) => (
+          <div key={t.title} className="fade-up flex flex-col gap-0.5 rounded-[12px] bg-glass px-3 py-2.5 text-[13px]" style={{ animationDelay: `${i * 50}ms` }}>
             <span>{t.title}</span>
-            <span className="text-[11px] text-text-3">
+            <span className="text-[11.5px] text-text-3">
               {t.ownerName} · {t.hours} h · {t.due}
             </span>
           </div>
         ))}
         {status ?? (
           <div className="flex gap-2">
-            <button type="button" className="btn-primary h-10 flex-1 text-[11px] tracking-[0.2em]" disabled={busy} onClick={accept}>
+            <button type="button" className="btn-primary btn-sm flex-1" disabled={busy} onClick={accept}>
               Accept {a.tasks!.length} tasks
             </button>
-            <button type="button" className="btn-ghost h-10 text-[12px]" onClick={() => data.dismissAdvisorAction(a.id).then(onDone)}>
+            <button type="button" className="btn-outline btn-sm" onClick={() => data.dismissAdvisorAction(a.id).then(onDone)}>
               Dismiss
             </button>
           </div>
@@ -272,11 +291,11 @@ const ActionCard = ({ a, canDecide, onDone }: { a: ProposedAction; canDecide: bo
       </div>
     );
   return (
-    <div className="flex flex-col gap-2 border border-line p-2.5 text-[13px]">
-      <span>{a.kind === "decision" ? a.decision!.title : a.document!.title}</span>
+    <div className="flex flex-col gap-2 rounded-[12px] bg-glass p-3 text-[13px]">
+      <span className="font-medium">{a.kind === "decision" ? a.decision!.title : a.document!.title}</span>
       {a.document ? <pre className="m-0 max-h-48 overflow-y-auto whitespace-pre-wrap font-sans text-[12px] text-text-2">{a.document.content}</pre> : null}
       {status ?? (
-        <button type="button" className="btn-outline h-9 text-[11px] tracking-[0.18em]" disabled={busy || (a.kind === "decision" && !canDecide)} onClick={accept}>
+        <button type="button" className="btn-outline btn-sm" disabled={busy || (a.kind === "decision" && !canDecide)} onClick={accept}>
           {a.kind === "decision" ? "Log as proposed decision" : "Save draft"}
         </button>
       )}
@@ -294,24 +313,29 @@ const SidePanel = ({ m, actions, admin, onChange, reveal }: { m: AdvisorMessage 
   const mine = actions.filter((a) => a.messageId === m.id);
   const memo = m.answer?.kind === "memo";
   return (
-    <div className="flex flex-col gap-4">
-      <section aria-label="Data used" className="flex flex-col gap-2.5 border border-line rounded-lg bg-surface p-4">
-        <span className="label-caps">Data it used</span>
+    <div className="flex flex-col gap-3.5">
+      <section aria-label="Data used" className="flex flex-col gap-2.5">
+        <h2 className="m-0 text-[16px]">Data it used</h2>
         {m.toolCalls.slice(0, shown).map((c, i) => (
-          <div key={i} className="flex gap-2.5 text-[12px]">
-            <span style={{ color: c.ok ? "var(--mint)" : "var(--coral)" }}>{c.ok ? "✓" : "✗"}</span>
+          <div key={i} className="pop-in flex gap-2.5 rounded-[12px] bg-glass px-3 py-2.5 text-[12px]">
+            <span
+              className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold"
+              style={{ color: c.ok ? "var(--lime)" : "var(--coral)", background: `color-mix(in srgb, ${c.ok ? "var(--lime)" : "var(--coral)"} 16%, transparent)` }}
+            >
+              {c.ok ? "✓" : "✗"}
+            </span>
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="truncate font-mono text-text">{fmtCall(c.name, c.args)}</span>
               <span className="text-text-2">{c.summary}</span>
             </div>
           </div>
         ))}
-        {shown < m.toolCalls.length ? <span className="text-[12px] text-text-3">Running tools…</span> : null}
+        {shown < m.toolCalls.length ? <span className="typing text-[12px] text-text-3">Running tools… </span> : null}
         {!m.toolCalls.length ? <span className="text-[12px] text-text-3">No tools needed.</span> : null}
       </section>
       {m.answer?.assumptions.length ? (
-        <section aria-label="Assumptions" className="flex flex-col gap-1.5 border border-amber-line p-4 text-[12px]">
-          <span className="label-caps text-amber">Assumptions</span>
+        <section aria-label="Assumptions" className="flex flex-col gap-1.5 rounded-[14px] border border-gold/30 bg-gold/[0.06] p-3.5 text-[12.5px]">
+          <span className="font-medium text-gold">Assumptions</span>
           {m.answer.assumptions.map((x) => (
             <span key={x.text} className="text-text-2">
               {x.text} <span className="text-text-3">· {x.source}</span>
@@ -320,21 +344,21 @@ const SidePanel = ({ m, actions, admin, onChange, reveal }: { m: AdvisorMessage 
         </section>
       ) : null}
       {mine.length || (memo && admin) ? (
-        <section aria-label="Proposed actions" className="flex flex-col gap-2.5 border border-line p-4">
-          <span className="label-caps">Proposed actions</span>
+        <section aria-label="Proposed actions" className={PANEL}>
+          <span className="text-[13px] font-medium">Proposed actions</span>
           {mine.map((a) => (
             <ActionCard key={a.id} a={a} canDecide={admin} onDone={onChange} />
           ))}
           {memo && admin ? (
             <button
               type="button"
-              className="btn-outline h-10 text-[11px] tracking-[0.2em]"
+              className="btn-outline btn-sm"
               onClick={() => data.logMemoAsDecision(m.id).then(() => toast("Logged as a proposed decision", "good"), (e: Error) => toast(e.message, "error"))}
             >
-              LOG AS PROPOSED DECISION
+              Log as proposed decision
             </button>
           ) : null}
-          <span className="text-[11px] text-text-3">Nothing is created, sent or changed until a person accepts.</span>
+          <span className="text-[11.5px] text-text-3">Nothing is created, sent or changed until a person accepts.</span>
         </section>
       ) : null}
     </div>
@@ -443,39 +467,59 @@ const AdvisorPage = () => {
   if (error) return <EmptyState title={error} />;
   if (!home) return <SkeletonRows rows={8} />;
 
+  const userBubble = "fade-up max-w-[80%] self-end rounded-[18px_18px_4px_18px] bg-text px-4 py-3 text-[14px] text-bg";
+
   return (
-    <div className="-mx-4 -my-5 sm:-mx-5 sm:-my-6 grid min-h-[calc(100vh-72px)] grid-cols-1 lg:-mx-10 lg:-my-8 lg:grid-cols-[220px_minmax(0,1fr)] 2xl:grid-cols-[220px_minmax(0,1fr)_290px]">
-      <aside className="hidden flex-col gap-4 border-r border-line px-4 py-6 lg:flex">
+    <div className="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,280px)_minmax(0,1fr)_300px]">
+      <aside className="card hidden flex-col gap-3 p-3.5 lg:flex">
         <Threads home={home} activeId={threadId} onPick={() => undefined} onChanged={threadsChanged} />
         <MemoryReview home={home} onChange={loadHome} />
       </aside>
       <Drawer open={drawer} onClose={() => setDrawer(false)} title="Threads">
-        <Threads home={home} activeId={threadId} onPick={() => setDrawer(false)} onChanged={threadsChanged} />
-        <div className="mt-4">
+        <div className="flex flex-col gap-4 p-[22px]">
+          <Threads home={home} activeId={threadId} onPick={() => setDrawer(false)} onChanged={threadsChanged} />
           <MemoryReview home={home} onChange={loadHome} />
         </div>
       </Drawer>
 
-      <section aria-label="Conversation" className="flex min-w-0 flex-col">
-        <div className="flex items-center gap-3 border-b border-line px-5 py-3 lg:hidden">
-          <button type="button" className="btn-outline h-9 text-[12px]" onClick={() => setDrawer(true)}>
+      <section
+        aria-label="Conversation"
+        className="card flex min-h-[560px] min-w-0 flex-col gap-[18px] p-[22px]"
+        style={{ background: "linear-gradient(160deg,color-mix(in srgb,var(--blue) 10%,transparent),var(--glass))" }}
+      >
+        <div className="flex flex-wrap items-center gap-2 lg:hidden">
+          <button type="button" className="btn-outline btn-sm" onClick={() => setDrawer(true)}>
             Threads · {home.threads.length}
           </button>
-          <Link to="/advisor" className="btn-ghost h-9 text-[12px]">
+          <Link to="/advisor" className="btn-ghost h-9 px-2 text-[12.5px]">
             New question
           </Link>
         </div>
-        <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-6 lg:px-8">
+        <div className="flex items-center gap-3.5">
+          <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-[16px] bg-blue text-[#141311]">
+            <Icon d={ICONS.sparkle} size={26} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="m-0 text-[clamp(24px,3vw,32px)] leading-tight">Ask anything about the business</h1>
+            <p className="m-0 text-[13px] text-text-3">
+              Answers use the company files and live Atlas data you're allowed to see. Every number shows its source; nothing is sent, paid, priced or signed without a person.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-1 flex-col gap-3.5">
           {!view && !pending ? (
-            <div className="flex flex-col gap-4">
-              <span className="label-caps">Ask anything about the business</span>
-              <h1 className="page-title m-0">What should we decide?</h1>
-              <p className="m-0 max-w-xl text-[14px] text-text-2">
-                Answers use the company files and live Atlas data you're allowed to see. Every number shows its source; nothing is sent, paid, priced or signed without a person.
-              </p>
+            <div className="flex flex-1 flex-col justify-end gap-3.5">
+              <p className="fade-up m-0 font-display text-[22px] tracking-[-0.02em] text-text-2">What should we decide?</p>
               <div className="flex flex-wrap gap-2">
-                {EXAMPLES.map((q) => (
-                  <button key={q} type="button" className="border border-line px-3 py-2 text-left text-[13px] text-text-2 hover:border-line-strong hover:text-text" onClick={() => send(q)}>
+                {EXAMPLES.map((q, i) => (
+                  <button
+                    key={q}
+                    type="button"
+                    className="fade-up h-9 rounded-full border border-line-strong px-3.5 text-left text-[12.5px] font-medium text-text-2 transition-[color,border-color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:border-lime/45 hover:bg-lime/10 hover:text-lime active:scale-95"
+                    style={{ animationDelay: `${200 + i * 50}ms` }}
+                    onClick={() => send(q)}
+                  >
                     {q}
                   </button>
                 ))}
@@ -484,8 +528,8 @@ const AdvisorPage = () => {
           ) : null}
           {view?.messages.map((m) =>
             m.role === "user" ? (
-              <div key={m.id} className="ml-auto max-w-[80%] border border-line-strong px-4 py-3 text-[14px]">
-                {m.roleHint ? <span className="mr-2 text-[12px] font-medium text-text-3">As {m.roleHint}</span> : null}
+              <div key={m.id} className={userBubble}>
+                {m.roleHint ? <span className="mr-2 text-[12px] font-semibold opacity-60">As {m.roleHint}</span> : null}
                 {m.content}
               </div>
             ) : (
@@ -493,7 +537,7 @@ const AdvisorPage = () => {
                 <AnswerCard m={m} selected={selected?.id === m.id} onSelect={() => setSelectedId(m.id)} fresh={fresh === m.id} onRemember={() => remember(m)} />
                 {/* On narrow screens the panel sits under its answer. */}
                 {selected?.id === m.id ? (
-                  <div className="2xl:hidden">
+                  <div className="mini 2xl:hidden">
                     <SidePanel m={m} actions={view.actions} admin={user.role === "admin"} onChange={loadThread} reveal={fresh === m.id} />
                   </div>
                 ) : null}
@@ -502,46 +546,64 @@ const AdvisorPage = () => {
           )}
           {pending ? (
             <>
-              <div className="ml-auto max-w-[80%] border border-line-strong px-4 py-3 text-[14px]">{pending}</div>
-              <div className="border border-line rounded-lg bg-surface p-5 text-[13px] text-text-3">Reading the files and running tools as you…</div>
+              <div className={userBubble}>{pending}</div>
+              <div className="fade-up max-w-[88%] rounded-[18px_18px_18px_4px] border border-line bg-glass-2 px-4 py-3.5 text-[14px] text-text-3">
+                Reading the files and running tools as you… <span className="typing" aria-hidden="true" />
+              </div>
             </>
           ) : null}
           <div ref={endRef} />
         </div>
-        {home.blocked ? <p className="m-0 border-t border-amber-line px-5 py-2 text-[12px] text-amber">The monthly AI cap (€{home.capMinor / 100}) is reached. Questions start again next month, or an admin raises the cap.</p> : null}
+
+        {home.blocked ? (
+          <p className="m-0 rounded-[12px] border border-gold/30 bg-gold/[0.08] px-3.5 py-2.5 text-[12.5px] text-gold">
+            The monthly AI cap (€{home.capMinor / 100}) is reached. Questions start again next month, or an admin raises the cap.
+          </p>
+        ) : null}
+        {home.can.roles.length ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[12px] text-text-3">Role</span>
+            <div role="radiogroup" aria-label="Role" className="seg">
+              <button type="button" role="radio" aria-checked={role === ""} className={role === "" ? "on" : ""} onClick={() => setRole("")}>
+                All roles
+              </button>
+              {home.can.roles.map((r) => (
+                <button key={r} type="button" role="radio" aria-checked={role === r} className={role === r ? "on" : ""} onClick={() => setRole(r)}>
+                  {r}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <form
-          className="flex items-end gap-2 border-t border-line px-5 py-4 lg:px-8"
+          className="flex items-end gap-2.5"
           onSubmit={(e) => {
             e.preventDefault();
             send();
           }}
         >
-          <textarea
-            aria-label="Ask the AI co-founder"
-            className="input min-h-[44px] flex-1 resize-none py-2.5 text-[14px]"
-            rows={1}
-            placeholder="Ask about pricing, cash, hiring, a client, a risk…"
-            value={text}
-            disabled={home.blocked}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={onKey}
-          />
-          <select className="input w-auto text-[13px]" value={role} onChange={(e) => setRole(e.target.value as AdvisorRole | "")} aria-label="Role">
-            <option value="">All roles</option>
-            {home.can.roles.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-          <button type="submit" aria-label="Send" className="btn-primary h-[44px] w-[44px] justify-center px-0" disabled={!text.trim() || !!pending || home.blocked}>
+          <label className="flex min-h-[52px] flex-1 items-center rounded-[26px] border border-line bg-glass-2 px-[18px] transition-[border-color,box-shadow] duration-200 focus-within:border-lime/50 focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--lime)_10%,transparent)]">
+            <textarea
+              aria-label="Ask the AI co-founder"
+              className="max-h-40 min-h-[24px] w-full resize-none border-0 bg-transparent py-3.5 text-[14px] text-text outline-none placeholder:text-text-3"
+              rows={1}
+              placeholder="Ask about pricing, cash, hiring, a client, a risk…"
+              value={text}
+              disabled={home.blocked}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={onKey}
+            />
+          </label>
+          <button type="submit" aria-label="Send" className="btn-primary h-[52px] w-[52px] shrink-0 justify-center px-0 text-[18px]" disabled={!text.trim() || !!pending || home.blocked}>
             →
           </button>
         </form>
-        <span className="px-5 pb-3 text-[11px] text-text-3 lg:px-8">Knowledge: {home.knowledgeVersion} · AI this month €{(home.spendMinor / 100).toFixed(2)} of €{home.capMinor / 100}</span>
+        <span className="text-[11.5px] text-text-3">
+          Knowledge: {home.knowledgeVersion} · AI this month €{(home.spendMinor / 100).toFixed(2)} of €{home.capMinor / 100}
+        </span>
       </section>
 
-      <aside className="hidden border-l border-line px-5 py-6 2xl:block">
+      <aside className="card hidden p-[22px] 2xl:block">
         <SidePanel m={selected} actions={view?.actions ?? []} admin={user.role === "admin"} onChange={loadThread} reveal={fresh === selected?.id} />
       </aside>
     </div>

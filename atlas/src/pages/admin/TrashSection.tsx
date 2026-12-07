@@ -17,12 +17,16 @@ const TrashSection = () => {
   if (!rows) return <SkeletonRows rows={5} />;
   const shown = rows.filter((r) => !q.trim() || r.label.toLowerCase().includes(q.trim().toLowerCase()));
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="page-title m-0">Trash</h1>
-        <p className="m-0 text-[14px] text-text-2">Deleted records stay here for {TRASH_DAYS} days, then they're gone. Paid invoices, signed contracts and payouts are never deleted, only voided.</p>
-      </div>
-      <input type="search" className="input max-w-xs" placeholder="Find a deleted record" aria-label="Find a deleted record" value={q} onChange={(e) => setQ(e.target.value)} />
+    <div className="flex flex-col gap-[18px]">
+      <header className="flex flex-wrap items-end gap-x-6 gap-y-3.5 px-1">
+        <div className="min-w-0 flex-[1_1_480px]">
+          <h1 className="page-title m-0">Trash</h1>
+          <p className="mb-0 mt-2 max-w-[660px] text-[14px] text-text-3">
+            Deleted records stay here for {TRASH_DAYS} days, then they're gone. Paid invoices, signed contracts and payouts are never deleted, only voided.
+          </p>
+        </div>
+      </header>
+      <input type="search" className="input h-[42px] max-w-xs rounded-full px-4" placeholder="Find a deleted record" aria-label="Find a deleted record" value={q} onChange={(e) => setQ(e.target.value)} />
       <DataTable<TrashItem>
         id="trash"
         label="Trash"
@@ -40,12 +44,12 @@ const TrashSection = () => {
             width: "190px",
             render: (r) => (
               <span className="flex justify-end gap-1.5">
-                <button type="button" className="btn-outline h-8 text-[12px]" onClick={async () => (await run(() => data.restoreFromTrash(r.id), "Restored")) && load()}>
+                <button type="button" className="btn-outline btn-sm" onClick={async () => (await run(() => data.restoreFromTrash(r.id), "Restored")) && load()}>
                   Restore
                 </button>
                 <button
                   type="button"
-                  className="btn-ghost h-8 text-[12px] text-coral"
+                  className="btn-ghost h-9 px-2 text-[12.5px] !text-coral"
                   onClick={async () => {
                     if (!window.confirm(`Delete "${r.label}" for good? This can't be undone.`)) return;
                     if (await run(() => data.purgeTrash(r.id), "Deleted for good")) load();

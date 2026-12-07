@@ -9,7 +9,7 @@ import NotificationsPanel from "@/components/overlays/NotificationsPanel";
 import { CalendarPrompt } from "@/components/CalendarSettings";
 import { PageChromeContext } from "./PageChrome";
 import PageJob from "./PageJob";
-import { MobileTabBar, MobileTopBar } from "./MobileNav";
+import { MobileTabBar } from "./MobileNav";
 import Sidebar from "./Sidebar";
 import TimerBar from "./TimerBar";
 import TopBar, { type PageChrome } from "./TopBar";
@@ -38,8 +38,8 @@ const chromeFor = (page: PageId | undefined, user: User): PageChrome => {
 };
 
 const SmallScreenNotice = () => (
-  <div className="flex min-h-screen flex-col items-start justify-center gap-4 bg-bg px-6 lg:hidden">
-    <span className="label-caps">Atlas</span>
+  <div className="flex min-h-screen flex-col items-start justify-center gap-4 px-6 lg:hidden">
+    <span className="font-display text-[17px] font-semibold tracking-[0.12em]">ATLAS</span>
     <p className="m-0 max-w-sm text-[15px] leading-relaxed text-text-2">
       This page needs a larger screen. Today, meetings, tasks, inbound, support, docs, your scorecard and the AI co-founder work on a phone.
     </p>
@@ -111,34 +111,51 @@ const AppShell = () => {
 
   const chrome = { ...chromeFor(navItem?.id, user), ...(chromeOverride ?? {}) };
   const mobileOk = navItem?.mobile ?? false;
+  const [drawer, setDrawer] = useState(false);
+  useEffect(() => setDrawer(false), [pathname]);
+
+  // Shift L flips light / night from anywhere (the mockups' shortcut).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "l" && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !isTypingTarget(e.target)) {
+        e.preventDefault();
+        document.querySelector<HTMLButtonElement>("[data-theme-toggle]")?.click();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <>
       {/* Keyboard users jump past the sidebar straight to the page. */}
-      <a href="#content" className="sr-only z-50 rounded-lg bg-ice px-3 py-2 text-[13px] font-medium text-ice-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
+      <a href="#content" className="btn-primary sr-only z-50 focus:not-sr-only focus:fixed focus:left-3 focus:top-3">
         Skip to content
       </a>
       {mobileOk ? null : <SmallScreenNotice />}
-      <div className={`${mobileOk ? "flex" : "hidden lg:flex"} min-h-screen bg-bg`}>
-        <div className={mobileOk ? "hidden lg:block" : "contents"}>
-          <Sidebar />
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className={mobileOk ? "hidden lg:block" : "contents"}>
-            <TopBar
-              {...chrome}
-              unread={notes.filter((n) => !n.readAt).length}
-              onOpenPalette={(query = "") => setPalette({ query })}
-              onOpenNotifications={() => setNotesOpen(true)}
-            />
-          </div>
-          {mobileOk ? <MobileTopBar unread={notes.filter((n) => !n.readAt).length} onSearch={() => setPalette({ query: "" })} onNotifications={() => setNotesOpen(true)} /> : null}
+      <div className={`${mobileOk ? "flex" : "hidden lg:flex"} min-h-screen gap-6 p-3 sm:p-4`}>
+        <Sidebar mobileOpen={drawer} onNavigate={() => setDrawer(false)} />
+        <div
+          aria-hidden="true"
+          onClick={() => setDrawer(false)}
+          className={`fixed inset-0 z-[55] bg-black/50 transition-opacity duration-300 lg:hidden ${drawer ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-[18px] pb-10">
+          <TopBar
+            {...chrome}
+            unread={notes.filter((n) => !n.readAt).length}
+            onOpenPalette={(query = "") => setPalette({ query })}
+            onOpenNotifications={() => setNotesOpen(true)}
+            onOpenMenu={() => setDrawer(true)}
+          />
           {user.role !== "viewer" ? <TimerBar /> : null}
-          <main id="content" tabIndex={-1} className={`flex-1 outline-none px-4 py-5 sm:px-5 sm:py-6 lg:px-10 lg:py-8 ${mobileOk ? "pb-24 lg:pb-8" : ""}`}>
+          <main id="content" tabIndex={-1} className={`flex-1 outline-none ${mobileOk ? "pb-20 lg:pb-0" : ""}`}>
             <PageChromeContext.Provider value={setChromeOverride}>
               <CalendarPrompt />
               <PageJob />
-              <Outlet />
+              <div key={pathname} className="page-enter">
+                <Outlet />
+              </div>
             </PageChromeContext.Provider>
           </main>
         </div>

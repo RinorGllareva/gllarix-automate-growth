@@ -4,6 +4,7 @@ import { Modal, useToast } from "@/components/ui/overlay";
 import { Icon } from "@/components/ui/primitives";
 import { data, type NotionMove } from "@/data";
 import { tableDate } from "@/lib/format";
+import { rv } from "@/lib/motion";
 
 /** Founders: the move off Notion as four steps, each with its state. */
 export const NotionMoveChecklist = ({ move, onChanged }: { move: NotionMove; onChanged: () => void }) => {
@@ -17,29 +18,32 @@ export const NotionMoveChecklist = ({ move, onChanged }: { move: NotionMove; onC
   ];
   const done = steps.filter((s) => s.done).length;
   return (
-    <section aria-label="Moving off Notion" className="card flex flex-col gap-3 p-4">
-      <span className="flex items-center justify-between">
-        <span className="text-[14px] font-semibold">Moving off Notion</span>
-        <span className={`text-[12px] ${done === steps.length ? "text-mint" : "text-text-3"}`}>
+    <section aria-label="Moving off Notion" className="card flex flex-col gap-3 p-[18px]">
+      <span className="flex items-center justify-between gap-2 px-1">
+        <h2 className="m-0 text-[15px]">Moving off Notion</h2>
+        <span className={`chip ${done === steps.length ? "border-lime/30 bg-lime/10 text-lime" : ""}`}>
           {done} of {steps.length}
         </span>
       </span>
+      <span className="track h-1">
+        <span className="fill block bg-lime" style={{ width: `${(done / steps.length) * 100}%` }} />
+      </span>
       {steps.map((s, i) => (
-        <div key={s.title} className="flex items-start gap-2.5 text-[13px]">
-          <span className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border ${s.done ? "border-mint bg-mint/15 text-mint" : "border-line-strong text-text-3"}`}>
-            {s.done ? <Icon d="M5 12l5 5L20 7" size={11} /> : <span className="text-[10px]">{i + 1}</span>}
+        <div key={s.title} style={rv(i)} className="rv flex items-start gap-3 rounded-[14px] border border-line bg-glass px-3 py-2.5 text-[13px] transition-colors hover:bg-glass-2">
+          <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-[background-color,border-color,transform] duration-300 ease-spring ${s.done ? "scale-100 border-lime bg-lime text-accent-ink" : "border-line-strong text-text-3"}`}>
+            {s.done ? <Icon d="M5 12l5 5L20 7" size={11} className="pop-in" /> : <span className="text-[10.5px]">{i + 1}</span>}
           </span>
-          <span className="flex min-w-0 flex-1 flex-col">
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             {s.to ? (
-              <Link to={s.to} className="hover:text-cyan">
+              <Link to={s.to} className={`font-medium transition-colors hover:text-lime ${s.done ? "text-text-3 line-through decoration-text-3" : ""}`}>
                 {s.title}
               </Link>
             ) : s.action ? (
-              <button type="button" className="text-left hover:text-cyan" onClick={s.action}>
+              <button type="button" className={`text-left font-medium transition-colors hover:text-lime ${s.done ? "text-text-3 line-through decoration-text-3" : ""}`} onClick={s.action}>
                 {s.title}
               </button>
             ) : (
-              <span>{s.title}</span>
+              <span className={`font-medium ${s.done ? "text-text-3 line-through decoration-text-3" : ""}`}>{s.title}</span>
             )}
             <span className="text-[12px] text-text-3">{s.detail}</span>
           </span>
@@ -47,7 +51,7 @@ export const NotionMoveChecklist = ({ move, onChanged }: { move: NotionMove; onC
             <input
               type="checkbox"
               aria-label="Notion is read-only"
-              className="mt-1 h-4 w-4 accent-[var(--mint)]"
+              className="mt-0.5 h-[18px] w-[18px] cursor-pointer accent-[var(--lime)]"
               checked={!!move.readOnlyAt}
               onChange={async (e) => {
                 try {
@@ -103,10 +107,10 @@ const NotionImport = ({ open, onClose, onDone }: { open: boolean; onClose: () =>
           <li>Pick the unzipped folder below. Pages keep their nesting and links between them.</li>
         </ol>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-primary" disabled={busy} onClick={() => folder.current?.click()}>
+          <button type="button" className="btn-primary btn-sm" disabled={busy} onClick={() => folder.current?.click()}>
             {busy ? "Importing…" : "Pick the export folder"}
           </button>
-          <button type="button" className="btn-outline" disabled={busy} onClick={() => filesInput.current?.click()}>
+          <button type="button" className="btn-outline btn-sm" disabled={busy} onClick={() => filesInput.current?.click()}>
             Or pick .md files
           </button>
         </div>
@@ -116,7 +120,7 @@ const NotionImport = ({ open, onClose, onDone }: { open: boolean; onClose: () =>
           Importing again updates the same pages instead of duplicating them. Images stay in Notion for now (shown as [image: …]); databases come in through Tasks › Import.
         </span>
         {result ? (
-          <div className="rounded-lg border border-line bg-surface p-3">
+          <div className="pop-in rounded-[14px] border border-lime/25 bg-lime/10 p-3.5">
             {result.created} created · {result.updated} updated
             {result.skipped.length ? <span className="block text-[12px] text-text-3">{result.skipped.length} non-page files skipped (CSV databases, images).</span> : null}
           </div>

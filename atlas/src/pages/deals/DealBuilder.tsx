@@ -20,6 +20,10 @@ import LeadPicker from "@/components/LeadPicker";
 import { Field, RowMenu, useDeleteWithUndo, useRun } from "@/components/ui/actions";
 import { askAboutHref } from "@/lib/askAbout";
 import { canAccess } from "@/lib/nav";
+import { rv } from "@/lib/motion";
+
+/** The prototype's .step: round − / + buttons on a glass pill. */
+const STEP_BTN = "grid h-[30px] w-[30px] place-items-center rounded-full bg-glass-2 text-[15px] text-text transition hover:bg-glass-3 active:scale-[.88] disabled:cursor-not-allowed disabled:opacity-40";
 
 const MARKET_ORDER: MarketId[] = ["us", "we", "ch", "xk"];
 
@@ -29,20 +33,20 @@ export const PackageEditor = ({ sel, onChange }: { sel: QuoteSelection; onChange
   const b = BRANDS.find((x) => x.id === brand)!;
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label="Brand" className="flex self-start rounded-lg bg-inset p-0.5">
+      <div role="tablist" aria-label="Brand" className="seg self-start">
         {BRANDS.map((x) => (
-          <button key={x.id} type="button" role="tab" aria-selected={brand === x.id} onClick={() => setBrand(x.id)} className={`h-8 rounded-md px-3 text-[13px] ${brand === x.id ? "bg-surface-2 text-text shadow-card" : "text-text-2 hover:text-text"}`}>
+          <button key={x.id} type="button" role="tab" aria-selected={brand === x.id} onClick={() => setBrand(x.id)}>
             {x.name}
           </button>
         ))}
       </div>
       {b.groups.map((g) => (
-        <div key={g.id} className="flex flex-col gap-2">
-          <span className="text-[13px] font-medium">
+        <div key={g.id} className="fade-up flex flex-col gap-2.5">
+          <span className="text-[13.5px] font-medium">
             {g.title} <span className="font-normal text-text-3">· {g.sub}</span>
           </span>
           {g.type === "tier" ? (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-2">
               {g.items!.map((it) => {
                 const on = sel.tiers[g.id] === it.id;
                 return (
@@ -56,16 +60,20 @@ export const PackageEditor = ({ sel, onChange }: { sel: QuoteSelection; onChange
                       else tiers[g.id] = it.id;
                       onChange({ ...sel, tiers });
                     }}
-                    className={`flex flex-col gap-1 rounded-lg border px-3 py-2.5 text-left text-[13px] transition-colors ${on ? "border-cyan bg-cyan-tint" : "border-line hover:border-line-strong"}`}
+                    className={`flex flex-col gap-1.5 rounded-[18px] border p-4 text-left text-[13px] transition-all duration-300 ease-ease hover:-translate-y-0.5 ${on ? "border-lime/50 bg-lime/10 ring-[3px] ring-lime/15" : "border-line bg-glass hover:border-line-strong"}`}
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="font-medium">
-                        {it.name} {it.badge ? <span className="ml-1 text-[11px] font-medium text-cyan">{it.badge}</span> : null}
+                        {it.name} {it.badge ? <span className="chip ml-1 bg-lime/15 text-lime">{it.badge}</span> : null}
                       </span>
-                      {on ? <Icon d="M5 12l5 5L20 7" size={14} className="text-cyan" /> : null}
+                      {on ? (
+                        <span className="pop-in grid h-5 w-5 place-items-center rounded-full bg-lime text-[#141311]">
+                          <Icon d="M5 12l5 5L20 7" size={12} />
+                        </span>
+                      ) : null}
                     </span>
                     {it.note ? <span className="text-[12px] text-text-3">{it.note}</span> : null}
-                    <span className="num text-[12px] text-text-2">
+                    <span className="num text-[12.5px] text-text-2">
                       {it.setup.toLocaleString("en-US")} setup · {it.monthly}/mo
                     </span>
                   </button>
@@ -80,11 +88,11 @@ export const PackageEditor = ({ sel, onChange }: { sel: QuoteSelection; onChange
                 const q = sel.qty[it.id] ?? 0;
                 const max = it.max ?? 1;
                 return (
-                  <div key={it.id} className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-[13px] ${q > 0 ? "border-cyan/60 bg-cyan-tint" : "border-line"} ${!avail ? "opacity-50" : ""}`}>
+                  <div key={it.id} className={`flex items-center gap-3 rounded-[14px] border px-3 py-2.5 text-[13px] transition-colors ${q > 0 ? "border-lime/45 bg-lime/10" : "border-line bg-glass"} ${!avail ? "opacity-50" : ""}`}>
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span>
                         {it.name}
-                        {it.warn ? <span className="ml-2 text-[11px] font-medium text-amber">Check first</span> : null}
+                        {it.warn ? <span className="chip ml-2 bg-gold/15 text-gold">Check first</span> : null}
                       </span>
                       <span className="text-[12px] text-text-3">
                         {incl ? "Included with the chosen receptionist" : !avail ? `Needs ${(it.requires ?? g.requires) === "lp" ? "a landing page" : "a 3D product"} first` : it.note ?? ""}
@@ -94,14 +102,14 @@ export const PackageEditor = ({ sel, onChange }: { sel: QuoteSelection; onChange
                       {it.setup.toLocaleString("en-US")} · {it.monthly}/mo
                     </span>
                     {incl ? (
-                      <span className="w-24 text-right text-[12px] font-medium text-mint">Included</span>
+                      <span className="w-[104px] text-right text-[12px] font-medium text-mint">Included</span>
                     ) : (
-                      <span className="flex w-24 items-center justify-end gap-1">
-                        <button type="button" aria-label={`Fewer ${it.name}`} className="btn-outline h-7 w-7 px-0" disabled={!avail || q === 0} onClick={() => onChange({ ...sel, qty: { ...sel.qty, [it.id]: q - 1 } })}>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-glass-2 p-[3px]">
+                        <button type="button" aria-label={`Fewer ${it.name}`} className={STEP_BTN} disabled={!avail || q === 0} onClick={() => onChange({ ...sel, qty: { ...sel.qty, [it.id]: q - 1 } })}>
                           −
                         </button>
-                        <span className="num w-6 text-center">{q}</span>
-                        <button type="button" aria-label={`More ${it.name}`} className="btn-outline h-7 w-7 px-0" disabled={!avail || q >= max} onClick={() => onChange({ ...sel, qty: { ...sel.qty, [it.id]: q + 1 } })}>
+                        <span className="num min-w-[18px] text-center text-[13px] font-semibold">{q}</span>
+                        <button type="button" aria-label={`More ${it.name}`} className={STEP_BTN} disabled={!avail || q >= max} onClick={() => onChange({ ...sel, qty: { ...sel.qty, [it.id]: q + 1 } })}>
                           +
                         </button>
                       </span>
@@ -111,10 +119,10 @@ export const PackageEditor = ({ sel, onChange }: { sel: QuoteSelection; onChange
               })}
             </div>
           ) : (
-            <label className="flex items-center gap-3 rounded-lg border border-line px-3 py-2 text-[13px]">
+            <label className="flex items-center gap-3 rounded-[14px] border border-line bg-glass px-3 py-2.5 text-[13px]">
               <span className="flex-1 text-text-2">{g.note}</span>
               Build days
-              <input type="number" min={0} max={200} className="input h-8 w-20" value={sel.days} onChange={(e) => onChange({ ...sel, days: Math.max(0, Number(e.target.value) || 0) })} />
+              <input type="number" min={0} max={200} className="input h-9 w-20 rounded-full text-center" value={sel.days} onChange={(e) => onChange({ ...sel, days: Math.max(0, Number(e.target.value) || 0) })} />
             </label>
           )}
         </div>
@@ -134,12 +142,25 @@ const Stepper = ({ q, dirty }: { q: Quote | null; dirty: boolean }) => {
   ];
   const current = steps.findIndex((s) => !s.done);
   return (
-    <ol aria-label="Quote progress" className="m-0 grid list-none grid-cols-5 gap-2 p-0">
+    <ol aria-label="Quote progress" className="m-0 grid list-none grid-cols-5 gap-2.5 p-0">
       {steps.map((s, i) => (
-        <li key={s.label} aria-current={i === current ? "step" : undefined} className="flex min-w-0 flex-col gap-1.5">
-          <span className="h-1 rounded-full" style={{ background: s.done ? "var(--mint)" : i === current ? "var(--cyan)" : "var(--line-strong)" }} />
-          <span className={`truncate text-[12px] font-medium ${s.done ? "text-text" : i === current ? "text-cyan" : "text-text-3"}`}>{s.label}</span>
-          <span className="num text-[11px] text-text-3">{s.at ? tableDate(s.at) : i === current ? "Next" : "—"}</span>
+        <li key={s.label} aria-current={i === current ? "step" : undefined} className="rv flex min-w-0 flex-col gap-2" style={rv(i)}>
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full text-[11px] font-bold transition-colors duration-300 ${s.done ? "bg-lime text-[#141311]" : i === current ? "border-[1.5px] border-blue text-blue" : "border-[1.5px] border-line-strong text-text-3"}`}
+            >
+              {s.done ? "✓" : i + 1}
+            </span>
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-glass-2">
+              <span
+                className="block h-full rounded-full transition-[width] duration-700 ease-ease"
+                style={{ width: s.done ? "100%" : i === current ? "40%" : "0%", background: s.done ? "var(--lime)" : "var(--blue)" }}
+              />
+            </span>
+          </span>
+          <span className={`truncate text-[12.5px] font-medium ${s.done ? "text-text" : i === current ? "text-blue" : "text-text-3"}`}>{s.label}</span>
+          <span className="num text-[11.5px] text-text-3">{s.at ? tableDate(s.at) : i === current ? "Next" : "—"}</span>
         </li>
       ))}
     </ol>
@@ -147,14 +168,14 @@ const Stepper = ({ q, dirty }: { q: Quote | null; dirty: boolean }) => {
 };
 
 const Section = ({ step, title, help, children, action }: { step?: string; title: string; help?: string; children: ReactNode; action?: ReactNode }) => (
-  <section aria-label={title} className="card flex flex-col gap-4 p-5">
+  <section aria-label={title} className="card flex flex-col gap-4 p-[22px]">
     <div className="flex items-start justify-between gap-3">
-      <div className="flex flex-col gap-0.5">
-        <span className="text-[15px] font-semibold">
-          {step ? <span className="mr-2 text-text-3">{step}</span> : null}
-          {title}
-        </span>
-        {help ? <span className="text-[13px] text-text-3">{help}</span> : null}
+      <div className="flex items-start gap-3">
+        {step ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-glass-2 text-[12.5px] font-bold text-text-2">{step}</span> : null}
+        <div className="flex flex-col gap-0.5">
+          <h2 className="m-0 text-[16px] leading-7">{title}</h2>
+          {help ? <span className="text-[13px] text-text-3">{help}</span> : null}
+        </div>
       </div>
       {action}
     </div>
@@ -163,9 +184,9 @@ const Section = ({ step, title, help, children, action }: { step?: string; title
 );
 
 const Option = ({ title, help, children }: { title: string; help: string; children: ReactNode }) => (
-  <div className="flex items-center justify-between gap-4 border-b border-line-soft py-3 last:border-b-0">
+  <div className="flex items-center justify-between gap-4 border-b border-line-soft py-3.5 first:pt-0 last:border-b-0 last:pb-0">
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-[14px]">{title}</span>
+      <span className="text-[14px] font-medium">{title}</span>
       <span className="text-[12px] text-text-3">{help}</span>
     </div>
     {children}
@@ -277,19 +298,19 @@ const DealBuilder = () => {
           <>
             <BrandChip brand={deal.brand} />
             <StageChip hue={DEAL_STAGE_HUE[deal.stage]}>{DEAL_STAGE_LABEL[deal.stage]}</StageChip>
-            {deal.pilot ? <span className="chip border-line-strong text-text-2">Pilot</span> : null}
-            {!detail.editable ? <span className="text-[13px] text-amber">Locked: the client accepted or paid this quote</span> : null}
+            {deal.pilot ? <span className="chip bg-glass-2 text-text-2">Pilot</span> : null}
+            {!detail.editable ? <span className="chip bg-gold/15 text-gold">Locked: the client accepted or paid this quote</span> : null}
           </>
         }
         title={
-          <Link to={`/leads/${detail.row.lead.id}`} className="hover:text-cyan" title="Open the lead">
+          <Link to={`/leads/${detail.row.lead.id}`} className="transition-colors hover:text-lime" title="Open the lead">
             {detail.row.company.name}
           </Link>
         }
         actions={
           <>
             {primary ? (
-              <button type="button" className="btn-primary h-9" title={primary.help} onClick={primary.go}>
+              <button type="button" className="btn-primary" title={primary.help} onClick={primary.go}>
                 {primary.label}
                 <Icon d={ICONS.arrow} size={15} />
               </button>
@@ -305,7 +326,7 @@ const DealBuilder = () => {
           </>
         }
         properties={
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-[18px]">
             <PropertyRow
               items={[
                 {
@@ -325,21 +346,21 @@ const DealBuilder = () => {
                   label: "Owner",
                   value: (
                     <span className="flex items-center gap-1.5">
-                      <Avatar id={deal.ownerId} name={detail.row.ownerName ?? "?"} size={20} />
+                      <Avatar id={deal.ownerId} name={detail.row.ownerName ?? "?"} size={22} />
                       {detail.row.ownerName ?? "Unassigned"}
                     </span>
                   ),
                 },
                 { label: "Contact", value: detail.row.contactName ?? <span className="text-text-3">No contact yet</span> },
-                { label: "Setup", value: <span className="num">{fmt(r.setup)}</span> },
-                { label: "Monthly", value: <span className="num text-cyan">{fmt(r.monthly)}</span> },
+                { label: "Setup", value: <span className="num font-semibold">{fmt(r.setup)}</span> },
+                { label: "Monthly", value: <span className="num font-semibold text-lime">{fmt(r.monthly)}</span> },
                 { label: "Market", value: market.label },
                 { label: "Updated", value: <span className="text-text-2">{tableDate(deal.updatedAt)}</span> },
               ]}
             />
-            <div className="card flex flex-col gap-2 px-5 py-4">
+            <div className="mini flex flex-col gap-3">
               <Stepper q={latest} dirty={dirty && canEdit} />
-              {primary ? <span className="text-[12px] text-text-3">Next: {primary.help}</span> : null}
+              {primary ? <span className="text-[12.5px] text-text-3">Next: {primary.help}</span> : null}
             </div>
           </div>
         }
@@ -348,11 +369,11 @@ const DealBuilder = () => {
             id: "quote",
             label: "Build the quote",
             content: (
-              <div className="flex min-w-0 flex-col gap-6">
-          <fieldset disabled={!canEdit} className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0 disabled:opacity-70">
+              <div className="flex min-w-0 flex-col gap-[18px]">
+          <fieldset disabled={!canEdit} className="m-0 flex min-w-0 flex-col gap-[18px] border-0 p-0 disabled:opacity-70">
             <legend className="sr-only">Build the offer</legend>
             <Section step="1" title="Market" help="Prices follow the client's market.">
-              <div role="radiogroup" aria-label="Market" className="flex flex-wrap rounded-lg bg-inset p-0.5">
+              <div role="radiogroup" aria-label="Market" className="seg flex self-start">
                 {MARKET_ORDER.map((m) => (
                   <button
                     key={m}
@@ -360,7 +381,7 @@ const DealBuilder = () => {
                     role="radio"
                     aria-checked={sel.market === m}
                     onClick={() => update({ ...sel, market: m })}
-                    className={`h-8 flex-1 rounded-md px-3 text-[13px] ${sel.market === m ? "bg-surface-2 text-text shadow-card" : "text-text-2 hover:text-text"}`}
+                    className={`flex-1 whitespace-nowrap ${sel.market === m ? "on" : ""}`}
                   >
                     {MARKETS[m].label}
                   </button>
@@ -374,21 +395,21 @@ const DealBuilder = () => {
               help={`From price book ${PRICE_BOOK_VERSION}. List prices before the options below.`}
               action={
                 canEdit ? (
-                  <button type="button" className="btn-outline" onClick={() => setEditingPackage((x) => !x)} aria-expanded={editingPackage}>
+                  <button type="button" className="btn-outline btn-sm" onClick={() => setEditingPackage((x) => !x)} aria-expanded={editingPackage}>
                     {editingPackage ? "Done" : r.lines.length ? "Change package" : "Choose package"}
                   </button>
                 ) : null
               }
             >
-              <div className="overflow-hidden rounded-lg border border-line">
-                <div className="grid grid-cols-[minmax(0,1fr)_44px_100px_100px] gap-3 border-b border-line bg-surface-2/60 px-4 py-2 text-[12px] text-text-3">
+              <div className="overflow-hidden rounded-[18px] border border-line">
+                <div className="grid grid-cols-[minmax(0,1fr)_44px_100px_100px] gap-3 border-b border-line bg-glass px-4 py-2.5 text-[12px] font-medium text-text-3">
                   <span>Item</span>
                   <span>Qty</span>
                   <span className="text-right">Setup</span>
                   <span className="text-right">Monthly</span>
                 </div>
-                {r.lines.map((l) => (
-                  <div key={l.id} className="grid grid-cols-[minmax(0,1fr)_44px_100px_100px] items-center gap-3 border-b border-line-soft px-4 py-2.5 text-[13px] last:border-b-0">
+                {r.lines.map((l, i) => (
+                  <div key={l.id} className="rv grid grid-cols-[minmax(0,1fr)_44px_100px_100px] items-center gap-3 border-b border-line-soft px-4 py-[11px] text-[13px] transition-colors last:border-b-0 hover:bg-glass" style={rv(i)}>
                     <span className="flex min-w-0 items-center gap-2">
                       <BrandChip brand={l.brand === "gl" ? "gllarix" : "arcadian"} />
                       <span className="flex min-w-0 flex-col">
@@ -397,7 +418,7 @@ const DealBuilder = () => {
                       </span>
                     </span>
                     <span className="num">{l.q}</span>
-                    <span className="num text-right">{fmt(l.setup)}</span>
+                    <span className="num text-right font-medium">{fmt(l.setup)}</span>
                     <span className="num text-right">{l.monthly ? fmt(l.monthly) : "—"}</span>
                   </div>
                 ))}
@@ -425,7 +446,7 @@ const DealBuilder = () => {
                         min={0}
                         max={detail.maxDiscount}
                         aria-label="Extra discount %"
-                        className="input h-8 w-20 text-right"
+                        className="input h-9 w-20 rounded-full text-right"
                         value={sel.disc}
                         onChange={(e) => update({ ...sel, disc: Math.max(0, Math.min(detail.maxDiscount, Number(e.target.value) || 0)) })}
                       />
@@ -447,13 +468,15 @@ const DealBuilder = () => {
             label: "Quote history",
             count: detail.quotes.length,
             content: (
-              <div className="card p-5">
+              <div className="card p-[22px]">
                 {detail.quotes.length ? (
-                  <div className="flex flex-col">
-                    {detail.quotes.map((q) => (
-                      <div key={q.id} className="grid grid-cols-[70px_110px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line-soft py-2.5 text-[13px] last:border-b-0">
-                        <span className="font-medium">v{q.version}</span>
-                        <span className="capitalize text-text-2">{q.status === "superseded" ? "Replaced" : q.status}</span>
+                  <div className="flex flex-col gap-1.5">
+                    {detail.quotes.map((q, i) => (
+                      <div key={q.id} className="rv grid grid-cols-[70px_110px_minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[13px] transition duration-300 hover:translate-x-1 hover:bg-glass-2" style={rv(i)}>
+                        <span className="grid h-7 w-fit min-w-7 place-items-center rounded-full bg-glass-2 px-2 text-[12px] font-bold">v{q.version}</span>
+                        <span>
+                          <span className={`chip capitalize ${q.status === "paid" || q.status === "accepted" ? "bg-lime/15 text-lime" : q.status === "superseded" ? "bg-glass-2 text-text-3" : q.status === "draft" ? "bg-glass-2 text-text-2" : "bg-blue/20 text-blue"}`}>{q.status === "superseded" ? "Replaced" : q.status}</span>
+                        </span>
                         <span className="num truncate text-text-2">
                           {formatMoney(q.setupMinor / 100, q.selection.market)} + {formatMoney(q.monthlyMinor / 100, q.selection.market)}/mo
                         </span>
@@ -475,15 +498,15 @@ const DealBuilder = () => {
             label: "Payments",
             count: detail.payments.length,
             content: (
-              <div className="card p-5">
+              <div className="card p-[22px]">
                 {detail.payments.length ? (
-                  <div className="flex flex-col">
-                    {detail.payments.map((p) => (
-                      <div key={p.id} className="flex justify-between border-b border-line-soft py-2.5 text-[13px] last:border-b-0">
+                  <div className="flex flex-col gap-1.5">
+                    {detail.payments.map((p, i) => (
+                      <div key={p.id} className="rv flex justify-between rounded-[14px] bg-glass px-3 py-2.5 text-[13px] transition duration-300 hover:translate-x-1 hover:bg-glass-2" style={rv(i)}>
                         <span className="capitalize text-text-2">
                           {p.type.replace("_", " ")} · {tableDate(p.paidAt)}
                         </span>
-                        <span className="num text-mint">{formatMoney(p.amountMinor / 100, sel.market)}</span>
+                        <span className="num font-semibold text-mint">{formatMoney(p.amountMinor / 100, sel.market)}</span>
                       </div>
                     ))}
                   </div>
@@ -498,17 +521,21 @@ const DealBuilder = () => {
         side={
           <>
           <CustomFieldsPanel entity="deal" id={deal.id} canEdit={isAdmin || (isSeller && deal.ownerId === user.id)} />
-          <section aria-label="What the client pays" className="card flex flex-col gap-4 p-5">
-            <span className="text-[15px] font-semibold">What the client pays</span>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1">
+          <section
+            aria-label="What the client pays"
+            className="card flex flex-col gap-4 border-lime/25 p-[22px]"
+            style={{ background: "linear-gradient(160deg,color-mix(in srgb,var(--lime) 10%,transparent),color-mix(in srgb,var(--lime) 2%,transparent))" }}
+          >
+            <h2 className="m-0 text-[16px]">What the client pays</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="mini flex flex-col gap-1.5 p-3.5">
                 <span className="text-[12px] text-text-3">Setup, once</span>
-                <span className="num text-[26px] font-semibold leading-none text-text">{fmt(r.setup)}</span>
+                <span key={r.setup} className="num fade-up font-display text-[28px] font-medium leading-none tracking-[-0.03em] text-text">{fmt(r.setup)}</span>
                 <span className="text-[12px] text-text-3">{fmt(Math.round(r.setup / 2))} now · rest at launch</span>
               </div>
-              <div className="flex flex-col gap-1">
+              <div className="mini flex flex-col gap-1.5 p-3.5">
                 <span className="text-[12px] text-text-3">Every month</span>
-                <span className="num text-[26px] font-semibold leading-none text-cyan">{fmt(r.monthly)}</span>
+                <span key={r.monthly} className="num fade-up font-display text-[28px] font-medium leading-none tracking-[-0.03em] text-lime">{fmt(r.monthly)}</span>
                 <span className="text-[12px] text-text-3">{sel.billing === "annual" ? `${fmt(r.monthly * 10)} billed yearly` : sel.pilot && r.monthly ? "First month free" : "From launch"}</span>
               </div>
             </div>
@@ -527,13 +554,13 @@ const DealBuilder = () => {
                 </>
               ) : null}
             </dl>
-            <button type="button" className="flex items-center gap-1.5 self-start text-[13px] text-text-3 hover:text-text" aria-expanded={showMath} onClick={() => setShowMath((x) => !x)}>
-              <Icon d={ICONS.chevronRight} size={14} className={`transition-transform ${showMath ? "rotate-90" : ""}`} />
+            <button type="button" className="flex items-center gap-1.5 self-start text-[13px] text-text-3 transition-colors hover:text-text" aria-expanded={showMath} onClick={() => setShowMath((x) => !x)}>
+              <Icon d={ICONS.chevronRight} size={14} className={`transition-transform duration-300 ease-spring ${showMath ? "rotate-90" : ""}`} />
               How the price is built
             </button>
             {showMath ? (
-              <div className="overflow-hidden rounded-lg border border-line text-[12px]">
-                <div className="grid grid-cols-[minmax(0,1fr)_84px_84px] gap-2 border-b border-line bg-surface-2/60 px-3 py-1.5 text-text-3">
+              <div className="fade-up overflow-hidden rounded-[14px] border border-line text-[12px]">
+                <div className="grid grid-cols-[minmax(0,1fr)_84px_84px] gap-2 border-b border-line bg-glass px-3 py-2 font-medium text-text-3">
                   <span>Step</span>
                   <span className="text-right">Setup</span>
                   <span className="text-right">Monthly</span>
@@ -543,7 +570,7 @@ const DealBuilder = () => {
                   ...r.adj.map((a) => ({ ...a, sum: false })),
                   { name: "Client pays (setup rounded to the nearest 10)", ds: r.setup, dm: r.monthly, sum: true },
                 ].map((a) => (
-                  <div key={a.name} className={`grid grid-cols-[minmax(0,1fr)_84px_84px] gap-2 border-b border-line-soft px-3 py-1.5 last:border-b-0 ${a.sum ? "font-medium text-text" : "text-text-2"}`}>
+                  <div key={a.name} className={`grid grid-cols-[minmax(0,1fr)_84px_84px] gap-2 border-b border-line-soft px-3 py-2 last:border-b-0 ${a.sum ? "font-medium text-text" : "text-text-2"}`}>
                     <span>{a.name}</span>
                     <span className="num text-right">{a.ds ? fmt(a.ds) : "—"}</span>
                     <span className="num text-right">{a.dm ? fmt(a.dm) : "—"}</span>
@@ -554,7 +581,7 @@ const DealBuilder = () => {
             <div className="flex flex-wrap gap-2 border-t border-line-soft pt-3">
               <button
                 type="button"
-                className="btn-outline"
+                className="btn-outline btn-sm"
                 onClick={async () => {
                   await navigator.clipboard?.writeText(quoteSummary(r, sel, detail.row.company.name)).catch(() => undefined);
                   toast("Quote text copied", "good");
@@ -564,10 +591,10 @@ const DealBuilder = () => {
               </button>
               {latest && latest.status !== "draft" ? (
                 <>
-                  <a href={`/q/${latest.token}?print=1`} target="_blank" rel="noopener" className="btn-outline">
+                  <a href={`/q/${latest.token}?print=1`} target="_blank" rel="noopener" className="btn-outline btn-sm">
                     PDF ↗
                   </a>
-                  <a href={`/q/${latest.token}`} target="_blank" rel="noopener" className="btn-outline">
+                  <a href={`/q/${latest.token}`} target="_blank" rel="noopener" className="btn-outline btn-sm">
                     Client page ↗
                   </a>
                 </>
@@ -577,8 +604,8 @@ const DealBuilder = () => {
           </section>
 
           {showInternal ? (
-            <section aria-label="Internal only" className="flex flex-col gap-3 rounded-xl border border-dashed border-line-strong p-5 text-[13px]">
-              <span className="flex items-center gap-2 text-[13px] font-semibold">
+            <section aria-label="Internal only" className="flex flex-col gap-3 rounded-2xl border border-dashed border-line-strong p-[22px] text-[13px]">
+              <span className="flex items-center gap-2 text-[13.5px] font-medium">
                 <Icon d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" size={15} className="text-text-3" />
                 Internal only · the client never sees this
               </span>
@@ -601,16 +628,16 @@ const DealBuilder = () => {
                 <dd className="m-0">{r.dp ? `${r.dp}%` : "None"}</dd>
               </dl>
               {pendingApproval ? (
-                <div className="flex flex-col gap-2 rounded-lg bg-amber-tint px-3 py-2.5 text-amber">
+                <div className="flex flex-col gap-2.5 rounded-[14px] border border-gold/30 bg-gold/10 px-3.5 py-3 text-gold">
                   <span>
                     {pendingApproval.pct}% extra discount is waiting for the other founder{pendingApproval.note ? `: "${pendingApproval.note}"` : "."}
                   </span>
                   {isAdmin && pendingApproval.requestedBy !== user.id ? (
                     <span className="flex gap-2">
-                      <button type="button" className="btn-primary h-8" onClick={() => run(() => data.decideDiscount(pendingApproval.id, true), "Discount approved")}>
+                      <button type="button" className="btn-primary btn-sm" onClick={() => run(() => data.decideDiscount(pendingApproval.id, true), "Discount approved")}>
                         Approve
                       </button>
-                      <button type="button" className="btn-outline h-8" onClick={() => run(() => data.decideDiscount(pendingApproval.id, false), "Discount rejected")}>
+                      <button type="button" className="btn-outline btn-sm" onClick={() => run(() => data.decideDiscount(pendingApproval.id, false), "Discount rejected")}>
                         Reject
                       </button>
                     </span>

@@ -53,8 +53,9 @@ export const STAGE_CHIP: Record<Stage, string> = {
 /** "Open" = still being worked: the Leads list default. */
 export const OPEN_STAGES: Stage[] = STAGES.filter((s) => !["won", "lost", "nurture"].includes(s));
 
-export type ListType = "trades" | "developers";
-export const LIST_LABEL: Record<ListType, string> = { trades: "Trades", developers: "Developers" };
+export type ListType = "trades" | "developers" | "law" | "dental" | "realtors";
+export const LIST_TYPES: ListType[] = ["trades", "law", "dental", "realtors", "developers"];
+export const LIST_LABEL: Record<ListType, string> = { trades: "Trades", developers: "Developers", law: "Law firms", dental: "Dental & med spa", realtors: "Realtors" };
 
 export const INDUSTRY_LABEL: Record<string, string> = {
   hvac: "HVAC",

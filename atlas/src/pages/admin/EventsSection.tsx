@@ -5,6 +5,7 @@ import { Field, RowMenu } from "@/components/ui/actions";
 import { Modal, useToast } from "@/components/ui/overlay";
 import { EmptyState, Pill, SkeletonRows, Toggle } from "@/components/ui/primitives";
 import { data, type AtlasEvent, type Webhook, type WebhookDelivery } from "@/data";
+import { rv } from "@/lib/motion";
 
 /** Where an event's record opens, when there's a page for it. */
 const hrefFor = (e: AtlasEvent) => {
@@ -56,16 +57,18 @@ const EventsSection = () => {
   const entities = [...new Set((events ?? []).map((e) => e.entity))].sort();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="page-title m-0">Events and webhooks</h1>
-        <p className="m-0 max-w-3xl text-[14px] text-text-2">Every change in Atlas is recorded here as an event. Record timelines, automations and webhooks all read this one stream.</p>
-      </div>
+    <div className="flex flex-col gap-[18px]">
+      <header className="flex flex-wrap items-end gap-x-6 gap-y-3.5 px-1">
+        <div className="min-w-0 flex-[1_1_480px]">
+          <h1 className="page-title m-0">Events and webhooks</h1>
+          <p className="mb-0 mt-2 max-w-[660px] text-[14px] text-text-3">Every change in Atlas is recorded here as an event. Record timelines, automations and webhooks all read this one stream.</p>
+        </div>
+      </header>
 
       <section aria-label="Events" className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <input className="input h-9 w-56" placeholder="Type, e.g. deal.* or ticket.update" aria-label="Event type" value={type} onChange={(e) => setType(e.target.value)} />
-          <select className="input h-9 w-auto" aria-label="Record type" value={entity} onChange={(e) => setEntity(e.target.value)}>
+          <input className="input h-[42px] w-64 rounded-full px-4" placeholder="Type, e.g. deal.* or ticket.update" aria-label="Event type" value={type} onChange={(e) => setType(e.target.value)} />
+          <select className="input h-[42px] w-auto rounded-full px-4" aria-label="Record type" value={entity} onChange={(e) => setEntity(e.target.value)}>
             <option value="">Every record type</option>
             {entities.map((x) => (
               <option key={x} value={x}>
@@ -73,7 +76,7 @@ const EventsSection = () => {
               </option>
             ))}
           </select>
-          <button type="button" className="btn-outline h-9" onClick={load}>
+          <button type="button" className="btn-outline btn-sm" onClick={load}>
             Refresh
           </button>
           <span className="ml-auto text-[12px] text-text-3">Newest first · demo keeps the last 3,000</span>
@@ -81,25 +84,25 @@ const EventsSection = () => {
         {!events ? (
           <SkeletonRows rows={6} />
         ) : events.length ? (
-          <div className="card max-h-[520px] overflow-y-auto">
-            {events.map((e) => {
+          <div className="card max-h-[520px] overflow-y-auto px-3.5 py-2">
+            {events.map((e, i) => {
               const d = describeEvent(e);
               const href = hrefFor(e);
               return (
-                <div key={e.id} className="border-b border-line-soft text-[13px] last:border-b-0">
-                  <button type="button" className="grid w-full grid-cols-[140px_170px_minmax(0,1fr)_120px] items-center gap-3 px-4 py-2 text-left hover:bg-surface-2/50" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
+                <div key={e.id} className={`text-[13px] ${i ? "border-t border-line-soft" : ""}`}>
+                  <button type="button" className="grid w-full grid-cols-[140px_170px_minmax(0,1fr)_120px] items-center gap-3 rounded-[12px] px-2 py-2.5 text-left transition-colors hover:bg-glass" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
                     <span className="font-mono text-[11px] text-text-3">{e.at.slice(0, 16).replace("T", " ")}</span>
-                    <span className="truncate font-mono text-[12px] text-cyan">{e.type}</span>
+                    <span className="truncate font-mono text-[12px] text-lime">{e.type}</span>
                     <span className="truncate text-text-2">{d.detail || d.text}</span>
                     <span className="truncate text-right text-[12px] text-text-3">{e.actorName?.split(" ")[0] ?? "Atlas"}</span>
                   </button>
                   {open === e.id ? (
-                    <div className="flex flex-col gap-2 bg-inset px-4 py-3">
+                    <div className="fade-up mx-2 mb-2.5 flex flex-col gap-2 rounded-[14px] border border-line-soft bg-inset px-4 py-3">
                       <span className="text-[12px] text-text-3">
                         {e.entity}
                         {e.entityId ? ` · ${e.entityId}` : ""}
                         {href ? (
-                          <Link to={href} className="ml-2 text-cyan hover:underline">
+                          <Link to={href} className="ml-2 text-lime hover:underline">
                             Open the record
                           </Link>
                         ) : null}
@@ -116,22 +119,22 @@ const EventsSection = () => {
         )}
       </section>
 
-      <section aria-label="Outbound webhooks" className="flex flex-col gap-3">
+      <section aria-label="Outbound webhooks" className="card flex flex-col gap-3.5 p-[22px]">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <span className="text-[15px] font-semibold">Outbound webhooks</span>
-            <span className="max-w-3xl text-[13px] text-text-2">
+            <h2 className="m-0 text-[16px]">Outbound webhooks</h2>
+            <span className="max-w-3xl text-[12.5px] text-text-3">
               Post events to Zapier, Make or your own script. Each request is signed with HMAC-SHA256 in the <span className="font-mono">Atlas-Signature</span> header. Demo mode never calls the URL: it shows the request it would send.
             </span>
           </div>
-          <button type="button" className="btn-primary" onClick={() => setDraft({ url: "", events: "deal.*", active: true })}>
+          <button type="button" className="btn-light btn-sm" onClick={() => setDraft({ url: "", events: "deal.*", active: true })}>
             + Webhook
           </button>
         </div>
         {hooks?.webhooks.length ? (
-          <div className="card">
-            {hooks.webhooks.map((w) => (
-              <div key={w.id} className="flex flex-wrap items-center gap-3 border-b border-line-soft px-4 py-3 text-[13px] last:border-b-0">
+          <div className="flex flex-col gap-1.5">
+            {hooks.webhooks.map((w, i) => (
+              <div key={w.id} className="rv flex flex-wrap items-center gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[13px] transition hover:translate-x-1 hover:bg-glass-2" style={rv(i)}>
                 <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{w.url}</span>
                 <span className="text-[12px] text-text-2">{w.events.join(", ")}</span>
                 <Pill hue={w.active ? "mint" : "text-3"}>{w.active ? "On" : "Off"}</Pill>
@@ -159,11 +162,11 @@ const EventsSection = () => {
         {hooks?.deliveries.length ? (
           <div className="flex flex-col gap-2">
             <span className="text-[12px] font-medium text-text-3">Recent deliveries (simulated in demo mode)</span>
-            <div className="card max-h-80 overflow-y-auto">
-              {hooks.deliveries.map((d) => (
-                <details key={d.id} className="border-b border-line-soft px-4 py-2 text-[13px] last:border-b-0">
+            <div className="max-h-80 overflow-y-auto rounded-[14px] border border-line-soft bg-glass">
+              {hooks.deliveries.map((d, i) => (
+                <details key={d.id} className={`px-3.5 py-2.5 text-[13px] ${i ? "border-t border-line-soft" : ""}`}>
                   <summary className="cursor-pointer">
-                    <span className="font-mono text-[11px] text-text-3">{d.at.slice(0, 16).replace("T", " ")}</span> <span className="font-mono text-[12px] text-cyan">{d.eventType}</span> <span className="text-[12px] text-text-3">· {d.status}</span>
+                    <span className="font-mono text-[11px] text-text-3">{d.at.slice(0, 16).replace("T", " ")}</span> <span className="font-mono text-[12px] text-lime">{d.eventType}</span> <span className="text-[12px] text-text-3">· {d.status}</span>
                   </summary>
                   <pre className="m-0 mt-2 whitespace-pre-wrap break-all font-mono text-[11px] text-text-2">{`POST ${hooks.webhooks.find((w) => w.id === d.webhookId)?.url}\nAtlas-Signature: ${d.signature}\n\n${d.body}`}</pre>
                 </details>
@@ -197,7 +200,7 @@ const EventsSection = () => {
             </Field>
             <span className="flex flex-wrap gap-1.5">
               {SUGGESTED.map((s) => (
-                <button key={s} type="button" className="h-6 rounded-full border border-line-strong px-2 font-mono text-[11px] text-text-2 hover:text-text" onClick={() => setDraft({ ...draft, events: [...new Set([...draft.events.split(/[,\s]+/).filter(Boolean), s])].join(", ") })}>
+                <button key={s} type="button" className="h-7 rounded-full border border-line-strong px-2.5 font-mono text-[11px] text-text-2 transition-colors hover:border-lime/45 hover:text-lime" onClick={() => setDraft({ ...draft, events: [...new Set([...draft.events.split(/[,\s]+/).filter(Boolean), s])].join(", ") })}>
                   + {s}
                 </button>
               ))}
@@ -212,7 +215,7 @@ const EventsSection = () => {
       <Modal open={!!newSecret} onClose={() => setNewSecret(null)} title="Signing secret">
         <div className="flex flex-col gap-3 text-[13px]">
           <span className="text-text-2">Copy it now: your receiver uses it to check each request really came from Atlas. It isn't shown again.</span>
-          <code className="break-all rounded-lg bg-inset px-3 py-2 font-mono text-[12px]">{newSecret}</code>
+          <code className="break-all rounded-[12px] border border-line-soft bg-inset px-3 py-2.5 font-mono text-[12px]">{newSecret}</code>
           <button
             type="button"
             className="btn-primary self-start"

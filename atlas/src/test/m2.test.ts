@@ -44,13 +44,15 @@ const FIELD: Record<string, (i: Input, v: unknown) => void> = {
   "contact.title": (i, v) => (i.contact.title = v as string),
   "lead.suppressed": (i, v) => (i.suppressed = v as boolean),
 };
-/** Titles for `matches` rules. */
+/** Titles for `matches` rules on contact.title; Google Maps categories for the ones on company.industry. */
 const MATCH = { pass: "Sales Director", fail: "Chief Accountant" };
+const INDUSTRY_MATCH: Partial<Record<ListType, string>> = { law: "Personal injury attorney", dental: "Cosmetic dentist", realtors: "Real estate agency" };
 
 const signal = (key: string, value: boolean | number, daysAgo = 1): Signal => ({ id: key, leadId: "l", key, value, source: "test", observedAt: new Date(now.getTime() - daysAgo * DAY).toISOString(), expiresAt: null });
 
 /** [passing value, failing value] straight from the rule's condition. */
-const values = (c: Condition): [unknown, unknown] => {
+const values = (c: Condition, model: ListType): [unknown, unknown] => {
+  if ("matches" in c && "field" in c && c.field === "company.industry") return [INDUSTRY_MATCH[model], "Hardware store"];
   if ("in" in c) return [c.in[0], "zz_not_listed"];
   if ("between" in c) return [c.between[0], c.between[1] + 1];
   if ("eq" in c) return [c.eq, typeof c.eq === "boolean" ? !c.eq : "zz_other"];
@@ -82,7 +84,7 @@ describe("M2 scoring: every rule in config/scoring.ts (Appendix 1)", () => {
     });
     describe(model, () => {
       for (const rule of SCORING.models[model]) {
-        const [pass, fail] = values(rule.when);
+        const [pass, fail] = values(rule.when, model);
         it(`${rule.id}: passes on ${JSON.stringify(pass)}, fails on ${JSON.stringify(fail)}`, () => {
           expect(fires(model, rule, apply(rule, pass))).toBe(true);
           expect(fires(model, rule, apply(rule, fail))).toBe(false);
@@ -135,7 +137,7 @@ describe("M2 scoring: every rule in config/scoring.ts (Appendix 1)", () => {
         }
       }
     }
-    expect(comparedPatterns).toBe(1); // named_sales_director
+    expect(comparedPatterns).toBe(4); // named_sales_director + target_practice for law, dental and realtors
   });
 
   it("every condition type and field in the config has a test path", () => {

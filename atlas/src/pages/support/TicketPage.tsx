@@ -10,6 +10,7 @@ import { Avatar, EmptyState, Pill, SkeletonRows } from "@/components/ui/primitiv
 import { TICKET_CATEGORIES, TICKET_CHANNEL, TICKET_PRIORITY, TICKET_STATUS } from "@/config/support";
 import { AccessError, data, type SupportApi, type TicketCategory, type TicketChannel, type TicketPriority, type TicketRow, type TicketStatus } from "@/data";
 import { timelineDate } from "@/lib/format";
+import { rv } from "@/lib/motion";
 import { Forbidden } from "@/pages/StatusPages";
 
 type Full = Awaited<ReturnType<SupportApi["getTicket"]>>;
@@ -82,13 +83,13 @@ export const TicketRecord = ({ id, panel = false, onChanged }: { id: string; pan
   const conversation = (
     <div className="flex min-w-0 flex-col gap-4">
       <section aria-label="Conversation" className="flex flex-col gap-3">
-        {t.messages.map((m) => (
-          <article key={m.id} className={`flex gap-3 rounded-xl border p-4 ${m.internal ? "border-amber/30 bg-amber/5" : m.by ? "border-line bg-surface" : "border-line-strong"}`}>
+        {t.messages.map((m, i) => (
+          <article key={m.id} style={rv(Math.min(i, 8))} className={`rv flex gap-3 rounded-[18px] border p-4 ${m.internal ? "border-gold/30 bg-gold/[0.07]" : m.by ? "border-line-soft bg-glass-2" : "border-line bg-glass"}`}>
             <Avatar id={m.by ?? t.clientId} name={m.byName ?? t.companyName} size={28} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="flex flex-wrap items-baseline gap-2 text-[12px] text-text-3">
                 <span className="text-[13px] font-medium text-text">{m.byName ?? t.companyName}</span>
-                {m.internal ? <span className="text-amber">Internal note</span> : m.by ? "Reply to client" : "Client"}
+                {m.internal ? <span className="text-gold">Internal note</span> : m.by ? "Reply to client" : "Client"}
                 <span>· {timelineDate(m.at, user.timezone)}</span>
                 {m.emailedTo !== undefined ? <span>{m.emailedTo ? `· emailed to ${m.emailedTo}` : "· not emailed: no client email on file"}</span> : null}
               </span>
@@ -100,20 +101,20 @@ export const TicketRecord = ({ id, panel = false, onChanged }: { id: string; pan
       </section>
 
       {t.status !== "resolved" ? (
-        <section aria-label="Reply" className="card flex flex-col gap-3 p-4">
-          <div role="radiogroup" aria-label="Reply type" className="flex gap-1.5">
+        <section aria-label="Reply" className="card flex flex-col gap-3 p-[22px]">
+          <div role="radiogroup" aria-label="Reply type" className="seg self-start">
             {[
               { v: false, label: "Reply to client" },
               { v: true, label: "Internal note" },
             ].map((o) => (
-              <button key={o.label} type="button" role="radio" aria-checked={internal === o.v} onClick={() => setInternal(o.v)} className={`h-8 rounded-full border px-3.5 text-[12px] ${internal === o.v ? "border-ice bg-ice text-ice-ink" : "border-line-strong text-text-2 hover:text-text"}`}>
+              <button key={o.label} type="button" role="radio" aria-checked={internal === o.v} onClick={() => setInternal(o.v)} className={internal === o.v ? "on" : ""}>
                 {o.label}
               </button>
             ))}
           </div>
           <textarea
             aria-label={internal ? "Internal note" : "Reply to the client"}
-            className="input h-auto min-h-[110px] py-2.5"
+            className="input h-auto min-h-[110px] rounded-[16px] p-3.5 text-[15px]"
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
@@ -142,7 +143,7 @@ export const TicketRecord = ({ id, panel = false, onChanged }: { id: string; pan
             {TICKET_STATUS[t.status].label}
           </Pill>
           {t.priority !== "normal" ? <Pill hue={TICKET_PRIORITY[t.priority].hue}>{TICKET_PRIORITY[t.priority].label}</Pill> : null}
-          <span className={`text-[13px] ${t.sla.overdue ? "font-medium text-coral" : "text-text-2"}`}>{t.sla.label}</span>
+          <span className={`chip ${t.sla.overdue ? "bg-peach/15 text-peach-2" : "bg-lime/15 text-lime"}`}>{t.sla.label}</span>
         </>
       }
       title={
@@ -159,7 +160,7 @@ export const TicketRecord = ({ id, panel = false, onChanged }: { id: string; pan
             }}
           />
         ) : (
-          <button type="button" className="text-left hover:text-cyan" title="Click to edit the subject" onClick={() => setEditingTitle(true)}>
+          <button type="button" className="text-left transition-colors hover:text-lime" title="Click to edit the subject" onClick={() => setEditingTitle(true)}>
             {t.subject}
           </button>
         )
@@ -167,16 +168,16 @@ export const TicketRecord = ({ id, panel = false, onChanged }: { id: string; pan
       actions={
         <>
           {panel ? (
-            <Link to={`/support/${t.id}`} className="btn-ghost h-9 text-[12px]">
+            <Link to={`/support/${t.id}`} className="btn-ghost">
               Open full page
             </Link>
           ) : null}
           {t.status !== "resolved" ? (
-            <button type="button" className="btn-outline h-9" disabled={busy} onClick={() => run(() => data.updateTicket(t.id, { status: "resolved" }), `${t.number} resolved`)}>
+            <button type="button" className="btn-outline btn-sm" disabled={busy} onClick={() => run(() => data.updateTicket(t.id, { status: "resolved" }), `${t.number} resolved`)}>
               Mark resolved
             </button>
           ) : (
-            <button type="button" className="btn-outline h-9" disabled={busy} onClick={() => run(() => data.updateTicket(t.id, { status: "open" }), `${t.number} reopened`)}>
+            <button type="button" className="btn-outline btn-sm" disabled={busy} onClick={() => run(() => data.updateTicket(t.id, { status: "open" }), `${t.number} reopened`)}>
               Reopen
             </button>
           )}
@@ -230,7 +231,7 @@ export const TicketRecord = ({ id, panel = false, onChanged }: { id: string; pan
             items={others.slice(0, 6).map((o) => ({ id: o.id, label: `${o.number} · ${o.subject}`, sub: TICKET_STATUS[o.status].label, to: `/support/${o.id}` }))}
             empty="No other tickets from this client."
             action={
-              <Link to={`/clients/${t.clientId}`} className="text-[12px] text-cyan hover:underline">
+              <Link to={`/clients/${t.clientId}`} className="btn-ghost text-[12.5px]">
                 Open the client
               </Link>
             }

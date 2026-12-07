@@ -23,7 +23,7 @@ const usePopover = () => {
   return { open, setOpen, ref };
 };
 
-const panel = "absolute left-0 top-10 z-40 flex min-w-64 flex-col gap-2 rounded-lg border border-line-strong bg-surface p-3 text-[13px] shadow-pop";
+const panel = "pop-surface pop-in absolute left-0 top-12 z-40 flex min-w-64 origin-top-left flex-col gap-2 rounded-[20px] border border-line-strong p-3 text-[13px]";
 
 /** The editor for one filter, by field type. Changes apply as you type. */
 const FilterEditor = <T,>({ field, filter, onChange, choices }: { field: ViewField<T>; filter: ViewFilter; onChange: (f: ViewFilter) => void; choices: { value: string; label: string }[] }) => {
@@ -33,7 +33,7 @@ const FilterEditor = <T,>({ field, filter, onChange, choices }: { field: ViewFie
         {choices.map((o) => {
           const on = filter.values?.includes(o.value) ?? false;
           return (
-            <label key={o.value} className="flex items-center gap-2 rounded px-1 py-1 hover:bg-surface-2">
+            <label key={o.value} className="flex items-center gap-2 rounded-[10px] px-1 py-1 hover:bg-glass-2">
               <input type="checkbox" checked={on} onChange={() => onChange({ ...filter, values: on ? (filter.values ?? []).filter((v) => v !== o.value) : [...(filter.values ?? []), o.value] })} />
               <span className="truncate">{o.label}</span>
             </label>
@@ -146,12 +146,12 @@ export const ViewBar = <T,>({ page, fields, rows, value, onChange, placeholder =
         </button>
         {open === "views" ? (
           <div role="menu" className={panel}>
-            <button type="button" role="menuitem" className={`rounded px-2 py-1.5 text-left hover:bg-surface-2 ${!active ? "text-text" : "text-text-2"}`} onClick={() => (setActiveId(null), onChange(EMPTY_VIEW), setOpen(null))}>
+            <button type="button" role="menuitem" className={`rounded-[10px] px-2 py-1.5 text-left hover:bg-glass-2 ${!active ? "text-text" : "text-text-2"}`} onClick={() => (setActiveId(null), onChange(EMPTY_VIEW), setOpen(null))}>
               All (no filters)
             </button>
             {views.map((v) => (
               <div key={v.id} className="group flex items-center gap-1">
-                <button type="button" role="menuitem" className={`min-w-0 flex-1 truncate rounded px-2 py-1.5 text-left hover:bg-surface-2 ${v.id === activeId ? "text-text" : "text-text-2"}`} onClick={() => (setActiveId(v.id), onChange(v.state), setOpen(null))}>
+                <button type="button" role="menuitem" className={`min-w-0 flex-1 truncate rounded-[10px] px-2 py-1.5 text-left hover:bg-glass-2 ${v.id === activeId ? "text-text" : "text-text-2"}`} onClick={() => (setActiveId(v.id), onChange(v.state), setOpen(null))}>
                   {v.name}
                   {v.shared ? <span className="ml-1.5 text-[11px] text-text-3">{v.ownerId === user.id ? "· shared" : `· ${v.ownerName?.split(" ")[0] ?? "team"}`}</span> : null}
                 </button>
@@ -201,14 +201,14 @@ export const ViewBar = <T,>({ page, fields, rows, value, onChange, placeholder =
         ) : null}
       </div>
 
-      <input type="search" className="input h-9 w-48" placeholder={placeholder} aria-label={placeholder} value={value.q} onChange={(e) => onChange({ ...value, q: e.target.value })} />
+      <input type="search" className="input h-9 w-48 rounded-full px-4" placeholder={placeholder} aria-label={placeholder} value={value.q} onChange={(e) => onChange({ ...value, q: e.target.value })} />
 
       {chips.map((f) => {
         const field = fields.find((x) => x.key === f.key);
         if (!field) return null;
         return (
           <div key={f.key} className="relative">
-            <span className="flex h-8 items-center gap-1 rounded-full border border-ice/40 bg-ice/10 pl-3 pr-1 text-[12px]">
+            <span className="flex h-8 items-center gap-1 rounded-full border border-lime/45 bg-lime/15 pl-3 pr-1 text-[12px] text-lime">
               <button type="button" className="max-w-56 truncate" onClick={() => setOpen(open === `filter:${f.key}` ? null : `filter:${f.key}`)}>
                 {filterLabel(f, field, optionLabel)}
               </button>
@@ -237,7 +237,7 @@ export const ViewBar = <T,>({ page, fields, rows, value, onChange, placeholder =
                 key={f.key}
                 type="button"
                 role="menuitem"
-                className="rounded px-2 py-1.5 text-left text-text-2 hover:bg-surface-2 hover:text-text"
+                className="rounded-[10px] px-2 py-1.5 text-left text-text-2 hover:bg-glass-2 hover:text-text"
                 onClick={() => {
                   if (!value.filters.some((x) => x.key === f.key)) onChange({ ...value, filters: [...value.filters, { key: f.key }] });
                   setOpen(`filter:${f.key}`);

@@ -185,7 +185,7 @@ export function DataTable<T>(p: Props<T>) {
         data-focused={focused || undefined}
         onClick={opens ? (e: MouseEvent) => !interactive(e.target) && open(row) : undefined}
         onKeyDown={opens ? (e: KeyboardEvent) => e.key === "Enter" && e.target === e.currentTarget && open(row) : undefined}
-        className={`group grid items-center border-b ${border} text-[13px] ${opens ? "cursor-pointer" : ""} ${selected || focused ? "bg-surface-2" : "hover:bg-surface-2/60"} focus-visible:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 ${plain ? "items-stretch" : "gap-3 px-4"} ${p.rowClassName?.(row, i) ?? ""}`}
+        className={`group grid items-center border-b ${border} text-[13px] ${opens ? "cursor-pointer" : ""} transition-colors duration-200 ${selected || focused ? "bg-glass-2" : "hover:bg-glass"} focus-visible:bg-glass-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 ${plain ? "items-stretch" : "gap-3 px-4"} ${p.rowClassName?.(row, i) ?? ""}`}
         style={{ gridTemplateColumns: template, minWidth, minHeight: p.rowHeight ?? (plain ? 38 : 44), ...p.rowStyle?.(row) }}
       >
         {p.selection ? (
@@ -196,7 +196,7 @@ export function DataTable<T>(p: Props<T>) {
               checked={selected}
               onChange={() => undefined}
               onClick={(e) => p.selection!.toggle(key, i, e.shiftKey)}
-              className={`h-3.5 w-3.5 accent-[var(--cyan)] ${p.selection.reveal === "hover" && !selected ? "opacity-0 focus:opacity-100 group-hover:opacity-100" : ""}`}
+              className={`h-3.5 w-3.5 accent-[var(--accent)] ${p.selection.reveal === "hover" && !selected ? "opacity-0 focus:opacity-100 group-hover:opacity-100" : ""}`}
             />
           </span>
         ) : null}
@@ -215,10 +215,10 @@ export function DataTable<T>(p: Props<T>) {
   };
 
   const header = (
-    <div role="row" className={`grid items-center border-b ${plain ? "border-t border-line-soft" : "border-line bg-surface-2/60 px-4"} text-[12px] text-text-3 ${plain ? "" : "gap-3"}`} style={{ gridTemplateColumns: template, minWidth, height: plain ? 34 : 38 }}>
+    <div role="row" className={`grid items-center border-b ${plain ? "border-t border-line-soft" : "border-line px-4"} text-[12px] font-medium text-text-3 ${plain ? "" : "gap-3"}`} style={{ gridTemplateColumns: template, minWidth, height: plain ? 34 : 38 }}>
       {p.selection ? (
         <span role="columnheader" className="flex items-center justify-center">
-          <input type="checkbox" aria-label="Select all" checked={p.selection.allSelected} onChange={p.selection.toggleAll} className="h-3.5 w-3.5 accent-[var(--cyan)]" />
+          <input type="checkbox" aria-label="Select all" checked={p.selection.allSelected} onChange={p.selection.toggleAll} className="h-3.5 w-3.5 accent-[var(--accent)]" />
         </span>
       ) : null}
       {cols.map((c, ci) => {
@@ -250,14 +250,14 @@ export function DataTable<T>(p: Props<T>) {
       })}
       {canPick ? (
         <span role="columnheader" className="relative flex items-center justify-center" ref={pickerRef}>
-          <button type="button" aria-label="Choose columns" aria-expanded={picker} title="Columns" onClick={() => setPicker((x) => !x)} className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-surface-2 hover:text-text">
+          <button type="button" aria-label="Choose columns" aria-expanded={picker} title="Columns" onClick={() => setPicker((x) => !x)} className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-glass-2 hover:text-text">
             <Icon d="M4 6h16M4 12h16M4 18h16M9 4v16M15 4v16" size={14} />
           </button>
           {picker ? (
-            <div role="menu" aria-label="Columns" className="absolute right-0 top-8 z-30 flex w-52 flex-col gap-0.5 rounded-lg border border-line-strong bg-surface p-1.5 text-[13px] text-text shadow-pop">
+            <div role="menu" aria-label="Columns" className="pop-surface pop-in absolute right-0 top-9 z-30 flex w-52 origin-top-right flex-col gap-0.5 rounded-[18px] border border-line-strong p-2 text-[13px] text-text">
               {p.columns.slice(1).filter((c) => c.hideable).map((c) => (
-                <label key={c.key} role="menuitemcheckbox" aria-checked={!hidden.has(c.key)} className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 hover:bg-surface-2">
-                  <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--cyan)]" checked={!hidden.has(c.key)} onChange={() => toggleColumn(c.key)} />
+                <label key={c.key} role="menuitemcheckbox" aria-checked={!hidden.has(c.key)} className="flex h-9 cursor-pointer items-center gap-2 rounded-[12px] px-2.5 hover:bg-glass-2">
+                  <input type="checkbox" className="h-3.5 w-3.5 accent-[var(--accent)]" checked={!hidden.has(c.key)} onChange={() => toggleColumn(c.key)} />
                   {c.header}
                 </label>
               ))}
@@ -281,10 +281,10 @@ export function DataTable<T>(p: Props<T>) {
                   type="button"
                   aria-expanded={!folded}
                   onClick={() => p.onToggleGroup?.(g.key)}
-                  className={`flex w-full items-center gap-2 text-left text-[13px] ${plain ? "mt-5 h-9 px-1.5 first:mt-3" : `border-b ${border} bg-surface-2/40 px-4 py-2`}`}
+                  className={`flex w-full items-center gap-2 text-left text-[13px] ${plain ? "mt-5 h-9 px-1.5 first:mt-3" : `border-b ${border} bg-glass px-4 py-2.5 font-medium`}`}
                   style={{ minWidth }}
                 >
-                  <Icon d={ICONS.chevronRight} size={14} className={`text-text-3 transition-transform ${folded ? "" : "rotate-90"}`} />
+                  <Icon d={ICONS.chevronRight} size={14} className={`text-text-3 transition-transform duration-300 ease-spring ${folded ? "" : "rotate-90"}`} />
                   {g.header}
                 </button>
                 {folded ? null : sortRows(g.rows).map(renderRow)}

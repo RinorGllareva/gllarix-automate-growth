@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { hueTint, hueVar } from "@/config/colors";
+import { rv } from "@/lib/motion";
 import { data, type CalendarEvent } from "@/data";
 import { localDateKey, localHHMM, shiftDateKey, zonedToUtc } from "@/services/time";
 
@@ -30,6 +31,7 @@ const LEGEND: { label: string; hue: Parameters<typeof hueVar>[0]; striped?: bool
   { label: "Google Calendar (busy)", hue: "text-3", striped: true },
 ];
 
+/** Event pill (the mockups' .ev): a tint of the event's hue with a soft border; it pops in and grows on hover. */
 const EventChip = ({ e, compact, onOpen }: { e: CalendarEvent; compact?: boolean; onOpen: (e: CalendarEvent) => void }) => {
   const google = e.kind === "google";
   return (
@@ -37,11 +39,13 @@ const EventChip = ({ e, compact, onOpen }: { e: CalendarEvent; compact?: boolean
       type="button"
       onClick={() => onOpen(e)}
       title={`${e.title} · ${e.sub}${e.synced && !google ? " · on Google Calendar" : ""}`}
-      className={`flex w-full min-w-0 items-center gap-1.5 overflow-hidden text-left text-[11px] leading-tight ${compact ? "h-5 px-1.5" : "px-1.5 py-1"} ${google ? "cursor-default" : "hover:brightness-110"}`}
+      className={`flex w-full min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-[9px] border text-left text-[11.5px] leading-tight transition-[transform,filter] duration-200 ${compact ? "h-[22px] px-2" : "px-2 py-[5px]"} ${
+        google ? "cursor-default" : "hover:z-[2] hover:scale-[1.04] hover:brightness-110"
+      }`}
       style={{
-        color: google ? "var(--text-2)" : hueVar(e.hue),
-        background: google ? "repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--line-soft) 6px 12px)" : hueTint(e.hue, 22),
-        borderLeft: `3px solid ${google ? "var(--line-strong)" : hueVar(e.hue)}`,
+        color: google ? "var(--text-2)" : `color-mix(in srgb, ${hueVar(e.hue)} 55%, var(--text))`,
+        background: google ? "repeating-linear-gradient(135deg, var(--glass-2) 0 6px, var(--line-soft) 6px 12px)" : hueTint(e.hue, 22),
+        borderColor: google ? "var(--line)" : `color-mix(in srgb, ${hueVar(e.hue)} 50%, transparent)`,
       }}
     >
       <span className="truncate font-medium">{e.title}</span>
@@ -113,51 +117,56 @@ const CalendarView = ({ timezone, userId, initialMode = "week", onSlot }: { time
   };
 
   return (
-    <section aria-label="Calendar" className="card flex min-w-0 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-2 px-3 py-2">
-        <button type="button" className="btn-outline h-8 px-3 text-[11px]" onClick={() => setAnchor(today)}>
+    <section aria-label="Calendar" className="card flex min-w-0 flex-col gap-3.5 p-[18px]">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn-outline btn-sm" onClick={() => setAnchor(today)}>
           Today
         </button>
-        <button type="button" className="btn-outline h-8 w-8 px-0" aria-label="Previous" onClick={() => step(-1)}>
+        <button type="button" className="btn-outline btn-sm w-9 !px-0" aria-label="Previous" onClick={() => step(-1)}>
           ←
         </button>
-        <button type="button" className="btn-outline h-8 w-8 px-0" aria-label="Next" onClick={() => step(1)}>
+        <button type="button" className="btn-outline btn-sm w-9 !px-0" aria-label="Next" onClick={() => step(1)}>
           →
         </button>
-        <span className="ml-1 text-[15px] font-medium">{title}</span>
-        <div role="radiogroup" aria-label="Calendar view" className="ml-auto flex border border-line-strong">
+        <span className="ml-1.5 text-[15px] font-medium">{title}</span>
+        <div role="radiogroup" aria-label="Calendar view" className="seg ml-auto">
           {(["week", "month"] as const).map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`h-8 px-3 text-[12px] font-medium ${mode === m ? "bg-ice text-ice-ink" : "text-text-2 hover:bg-surface"}`}>
+            <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`capitalize ${mode === m ? "on" : ""}`}>
               {m}
             </button>
           ))}
         </div>
       </div>
 
-      {error ? <p className="m-0 px-4 py-6 text-[13px] text-coral">{error}</p> : null}
+      {error ? <p className="m-0 px-1 py-4 text-[13px] text-coral">{error}</p> : null}
 
       {mode === "week" ? (
         <div className="overflow-x-auto">
-          <div className="min-w-[760px]">
+          <div className="flex min-w-[760px] flex-col gap-1.5">
             {/* Day headers */}
-            <div className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))] border-b border-line">
+            <div className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))] gap-1.5">
               <span />
               {range.days.map((d, i) => (
-                <div key={d} className={`flex flex-col items-center gap-0.5 border-l border-line-soft py-2 ${d === today ? "" : ""}`}>
-                  <span className="text-[12px] font-medium text-label">{DOW[i]}</span>
-                  <span className={`flex h-7 min-w-7 items-center justify-center px-1 text-[15px] ${d === today ? "bg-blue font-medium text-ice-ink" : "text-text"}`} style={d === today ? { background: hueVar("blue"), color: "var(--ice-ink)" } : undefined}>
+                <div key={d} className="flex flex-col items-center gap-1 py-1.5">
+                  <span className="text-[12px] text-text-3">{DOW[i]}</span>
+                  <span
+                    className={`grid h-8 min-w-8 place-items-center rounded-full px-1 text-[14px] font-semibold transition-colors ${d === today ? "" : "text-text"}`}
+                    style={d === today ? { background: "var(--lime)", color: "#141311" } : undefined}
+                  >
                     {Number(d.slice(8))}
                   </span>
                 </div>
               ))}
             </div>
             {/* All-day row (tasks due) */}
-            <div className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))] border-b border-line">
-              <span className="px-1.5 py-1.5 text-[9px] text-text-3">All day</span>
+            <div className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))] gap-1.5">
+              <span className="pt-2 text-[11px] text-dim">All day</span>
               {range.days.map((d) => (
-                <div key={d} className="flex min-h-7 flex-col gap-0.5 border-l border-line-soft p-0.5">
-                  {(byDay.get(d) ?? []).filter((e) => e.allDay).slice(0, 3).map((e) => (
-                    <EventChip key={e.id} e={e} compact onOpen={open} />
+                <div key={d} className="flex min-h-[34px] flex-col gap-1 rounded-[10px] bg-glass p-[3px]">
+                  {(byDay.get(d) ?? []).filter((e) => e.allDay).slice(0, 3).map((e, i) => (
+                    <div key={e.id} className="pop-in" style={{ animationDelay: `${0.45 + i * 0.09}s` }}>
+                      <EventChip e={e} compact onOpen={open} />
+                    </div>
                   ))}
                   {(byDay.get(d) ?? []).filter((e) => e.allDay).length > 3 ? <span className="px-1 text-[10px] text-text-3">+{(byDay.get(d) ?? []).filter((e) => e.allDay).length - 3} more</span> : null}
                 </div>
@@ -165,27 +174,30 @@ const CalendarView = ({ timezone, userId, initialMode = "week", onSlot }: { time
             </div>
             {/* Hour grid: all 24 hours, scrolls inside the calendar */}
             <div ref={scroller} className="max-h-[min(62vh,640px)] overflow-y-auto">
-            <div className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))]">
+            <div className="grid grid-cols-[52px_repeat(7,minmax(0,1fr))] gap-1.5">
               <div className="flex flex-col">
                 {Array.from({ length: END_H - START_H }, (_, i) => (
-                  <span key={i} className="relative text-right font-mono text-[10px] text-text-3" style={{ height: ROW }}>
-                    <span className="absolute -top-1.5 right-1.5">{String(START_H + i).padStart(2, "0")}:00</span>
+                  <span key={i} className="relative text-[11px] text-dim" style={{ height: ROW }}>
+                    <span className="absolute -top-1.5 left-0">{String(START_H + i).padStart(2, "0")}:00</span>
                   </span>
                 ))}
               </div>
-              {range.days.map((d) => (
+              {range.days.map((d, di) => (
                 <div
                   key={d}
                   onClick={slotClick(d)}
                   title={onSlot ? "Click an empty slot to book a meeting" : undefined}
-                  className={`relative border-l border-line-soft ${onSlot ? "cursor-cell" : ""}`}
-                  style={{ height: ROW * (END_H - START_H), background: d === today ? hueTint("blue", 5) : undefined }}
+                  className={`relative rounded-[12px] transition-colors duration-200 ${onSlot ? "cursor-cell" : ""}`}
+                  style={{
+                    height: ROW * (END_H - START_H),
+                    backgroundColor: d === today ? "color-mix(in srgb, var(--lime) 5%, transparent)" : "color-mix(in srgb, var(--glass) 55%, transparent)",
+                    backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${ROW - 1}px, var(--line-soft) ${ROW - 1}px ${ROW}px)`,
+                  }}
                 >
-                  {Array.from({ length: END_H - START_H }, (_, i) => (
-                    <div key={i} className="pointer-events-none absolute left-0 right-0 border-t border-line-soft" style={{ top: i * ROW }} />
-                  ))}
                   {d === today && nowMin >= START_H * 60 && nowMin <= END_H * 60 ? (
-                    <div className="pointer-events-none absolute left-0 right-0 z-10 h-0.5" style={{ top: ((nowMin - START_H * 60) / 60) * ROW, background: hueVar("coral") }} />
+                    <div className="pointer-events-none absolute left-0 right-0 z-10 h-0.5 rounded-full" style={{ top: ((nowMin - START_H * 60) / 60) * ROW, background: "var(--peach)" }}>
+                      <span className="absolute -left-1 -top-[3px] h-2 w-2 rounded-full" style={{ background: "var(--peach)" }} />
+                    </div>
                   ) : null}
                   {(byDay.get(d) ?? [])
                     .filter((e) => !e.allDay)
@@ -197,11 +209,21 @@ const CalendarView = ({ timezone, userId, initialMode = "week", onSlot }: { time
                       const col = overlapping.indexOf(e);
                       const width = 100 / Math.max(1, overlapping.length);
                       return (
-                        <div key={e.id} className="absolute z-[5] overflow-hidden" style={{ top: ((s - START_H * 60) / 60) * ROW + 1, height: Math.max(18, ((end - s) / 60) * ROW - 2), left: `calc(${col * width}% + 2px)`, width: `calc(${width}% - 4px)` }}>
-                          <div className="flex h-full flex-col">
+                        <div
+                          key={e.id}
+                          className="pop-in absolute z-[5] hover:z-[6]"
+                          style={{
+                            top: ((s - START_H * 60) / 60) * ROW + 1,
+                            height: Math.max(18, ((end - s) / 60) * ROW - 2),
+                            left: `calc(${col * width}% + 3px)`,
+                            width: `calc(${width}% - 6px)`,
+                            animationDelay: `${0.5 + Math.min(di * 2 + idx, 14) * 0.09}s`,
+                          }}
+                        >
+                          <div className="flex h-full flex-col gap-0.5">
                             <EventChip e={e} onOpen={open} />
                             {((end - s) / 60) * ROW > 34 ? (
-                              <span className="truncate px-2 text-[10px]" style={{ color: e.kind === "google" ? "var(--text-3)" : hueVar(e.hue) }}>
+                              <span className="truncate px-2 text-[10.5px]" style={{ color: e.kind === "google" ? "var(--text-3)" : `color-mix(in srgb, ${hueVar(e.hue)} 70%, var(--text))` }}>
                                 {localHHMM(new Date(e.start), timezone)} · {e.sub}
                               </span>
                             ) : null}
@@ -217,18 +239,23 @@ const CalendarView = ({ timezone, userId, initialMode = "week", onSlot }: { time
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-7">
+        <div className="overflow-x-auto">
+        <div className="grid min-w-[760px] grid-cols-7 gap-1.5">
           {DOW.map((d) => (
-            <span key={d} className="border-b border-line px-2 py-1.5 text-[12px] font-medium text-label">
+            <span key={d} className="px-1.5 py-1 text-[12px] text-text-3">
               {d}
             </span>
           ))}
-          {range.days.map((d) => {
+          {range.days.map((d, i) => {
             const list = byDay.get(d) ?? [];
             const inMonth = d.slice(0, 7) === anchor.slice(0, 7);
             return (
-              <div key={d} className={`flex min-h-[104px] flex-col gap-0.5 border-b border-r border-line-soft p-1 ${inMonth ? "" : "opacity-45"}`} style={{ background: d === today ? hueTint("blue", 7) : undefined }}>
-                <span className="px-1 text-[12px]" style={d === today ? { color: hueVar("blue"), fontWeight: 600 } : undefined}>
+              <div
+                key={d}
+                className={`rv flex min-h-[96px] flex-col gap-1 rounded-[12px] border p-2 ${inMonth ? "" : "opacity-45"} ${d === today ? "border-lime/35" : "border-transparent"}`}
+                style={{ ...rv(Math.min(i, 20) * 0.15), background: d === today ? "color-mix(in srgb, var(--lime) 7%, transparent)" : "var(--glass)" }}
+              >
+                <span className="px-0.5 text-[12.5px] font-semibold" style={d === today ? { color: "var(--lime)" } : undefined}>
                   {Number(d.slice(8))}
                 </span>
                 {list.slice(0, 4).map((e) => (
@@ -243,16 +270,17 @@ const CalendarView = ({ timezone, userId, initialMode = "week", onSlot }: { time
             );
           })}
         </div>
+        </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line px-3 py-2 text-[11px] text-text-2">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] text-text-2">
         {LEGEND.map((l) => (
           <span key={l.label} className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5" style={{ background: l.striped ? "repeating-linear-gradient(135deg, var(--surface-2) 0 3px, var(--line-strong) 3px 6px)" : hueVar(l.hue) }} />
+            <span className="inline-block h-2.5 w-2.5 rounded-[3px]" style={{ background: l.striped ? "repeating-linear-gradient(135deg, var(--glass-2) 0 3px, var(--line-strong) 3px 6px)" : hueVar(l.hue) }} />
             {l.label}
           </span>
         ))}
-        <span className="ml-auto text-text-3">Times in {timezone}</span>
+        <span className="ml-auto text-dim">Times in {timezone}</span>
       </div>
     </section>
   );

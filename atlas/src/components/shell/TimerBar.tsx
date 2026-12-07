@@ -61,14 +61,14 @@ const TimerBar = () => {
 
   if (!timer || pathname === "/time") return null;
   return (
-    <div role="status" aria-label="Running timer" className="flex h-10 items-center gap-3 border-b border-line bg-surface px-5 text-[13px] lg:px-10">
-      <span className="h-2 w-2" style={{ background: "var(--mint)" }} />
-      <Link to="/time" className="min-w-0 truncate text-text hover:text-cyan">
+    <div role="status" aria-label="Running timer" className="fade-up flex h-12 items-center gap-3 rounded-full border px-2 pl-5 text-[13px]" style={{ background: "color-mix(in srgb, var(--accent) 8%, transparent)", borderColor: "color-mix(in srgb, var(--accent) 25%, transparent)" }}>
+      <span className="h-2 w-2 animate-pulse rounded-full bg-lime" />
+      <Link to="/time" className="min-w-0 truncate font-medium text-text hover:text-lime">
         {timer.label}
       </Link>
       <span className="hidden truncate text-[12px] font-medium text-text-3 md:inline">{timer.sub}</span>
-      <span className="ml-auto font-mono">{clock(now - new Date(timer.startedAt).getTime())}</span>
-      <button type="button" className="btn-outline h-7 px-3 text-[11px] tracking-[0.2em]" onClick={() => stop()}>
+      <span className="ml-auto font-display text-[18px] tabular-nums">{clock(now - new Date(timer.startedAt).getTime())}</span>
+      <button type="button" className="btn-outline btn-sm h-8" onClick={() => stop()}>
         Stop
       </button>
     </div>

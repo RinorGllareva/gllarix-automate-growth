@@ -44,14 +44,14 @@ const PageJob = () => {
   const job = jobFor(key, user.role);
   if (!on || !job) return null;
   return (
-    <div className="mb-5 flex items-center gap-2.5 rounded-lg border border-line bg-surface/60 px-3.5 py-2 text-[13px]" role="note" aria-label="What this page is for">
-      <span className="shrink-0 text-app">
-        <Icon d="M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18M12 16v-4M12 8h.01" size={15} />
+    <div className="fade-up mb-[18px] flex items-center gap-3 rounded-[16px] border border-line-soft bg-glass px-4 py-[11px] text-[13px] text-text-2" role="note" aria-label="What this page is for">
+      <span className="shrink-0 text-lime">
+        <Icon d="M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18M12 11v5M12 8h.01" size={16} />
       </span>
-      <span className="min-w-0 flex-1 text-text-2">
-        <span className="text-text">{job.job}.</span> <span className="text-text-3">Done when: {job.outcome.charAt(0).toLowerCase() + job.outcome.slice(1)}.</span>
+      <span className="min-w-0 flex-1">
+        {job.job}. <span className="text-label">Done when: {job.outcome.charAt(0).toLowerCase() + job.outcome.slice(1)}.</span>
       </span>
-      <button type="button" className="shrink-0 text-[12px] text-text-3 hover:text-text" onClick={() => setPageJobsVisible(false)} title="Turn these back on from your user menu">
+      <button type="button" className="btn-outline btn-sm shrink-0 border-transparent bg-transparent text-text-3 hover:text-text" onClick={() => setPageJobsVisible(false)} title="Turn these back on from your user menu">
         Hide tips
       </button>
     </div>

@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { Modal, useToast } from "@/components/ui/overlay";
 import { data, type EmailTemplate } from "@/data";
 import { queueUpdated } from "@/lib/events";
+import type { ListType } from "@/config/leads";
 
 interface EmailComposeProps {
   open: boolean;
   leadId: string;
-  listType: "trades" | "developers";
+  listType: ListType;
   companyName: string;
   onClose: () => void;
   onQueued?: () => void;
@@ -67,15 +68,15 @@ const EmailCompose = ({ open, leadId, listType, companyName, onClose, onQueued }
           </select>
         </label>
         {preview ? (
-          <div className="flex flex-col gap-2 border border-line bg-bg p-4">
-            <span className="text-[14px]">{preview.subject}</span>
+          <div className="fade-up flex flex-col gap-2 rounded-[18px] border border-line-soft bg-glass-2 p-4">
+            <span className="text-[14px] font-medium">{preview.subject}</span>
             <pre className="m-0 max-h-64 overflow-y-auto whitespace-pre-wrap font-sans text-[13px] leading-relaxed text-text-2">{preview.body}</pre>
           </div>
         ) : (
-          <div className="skeleton h-40" />
+          <div className="skeleton h-40 !rounded-[18px]" />
         )}
         {preview?.problems.length ? (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[12px] text-amber">
+          <ul className="m-0 flex list-none flex-col gap-1 rounded-[14px] border border-gold/30 bg-gold/[0.08] px-3.5 py-2.5 text-[12.5px] text-gold">
             {preview.problems.map((p) => (
               <li key={p}>Won't send yet: {p}</li>
             ))}

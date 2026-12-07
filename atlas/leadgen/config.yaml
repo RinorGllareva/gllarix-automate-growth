@@ -1,0 +1,156 @@
+# Gllarix Lead Gen configuration. Secrets never go here: they come from .env (see .env.example).
+
+server:
+  host: 127.0.0.1
+  port: 8787
+  # Atlas runs in the browser and calls this service directly (Chrome's Private Network Access is answered too).
+  # When Atlas is on Vercel, add its address here, e.g. "https://atlas-xyz.vercel.app" (no trailing slash).
+  cors_origins: ["http://atlas.localhost:8081", "http://localhost:8081"]
+  callback_allowlist: []
+  queue_max: 20
+
+browser:
+  headless: false
+  # Installed Google Chrome. For Brave: channel: null and
+  # executable_path: "C:/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe"
+  channel: chrome
+  executable_path: null
+  profile_dir: .browser-profile
+  locale: en-US
+  extensions: []
+  captcha_wait_seconds: 180
+
+scrape:
+  # Yelp hard-blocks automated browsers (DataDome "You have been blocked", Nov 2026) and the tool never evades
+  # that. Add yelp back only to try it with a person at the PC; repeated attempts make the IP block stickier.
+  sources: [google_maps]
+  max_per_query: 20
+  max_results: 100          # per source per job
+  deep_details: true
+  max_deep_per_source: 60
+  delay_min: 0.9
+  delay_max: 2.2
+  skip_sponsored: false
+
+enrich:
+  enabled: true
+  concurrency: 4
+  timeout_seconds: 12
+  max_pages_per_site: 4
+  respect_robots: true
+  user_agent: "GllarixLeadGen/1.0 (+https://gllarix.com)"
+  contact_paths: ["/contact", "/contact-us", "/about"]
+  allow_private_hosts: false
+  max_bytes: 1500000
+
+pipeline:
+  require_contact: true
+  fuzzy_threshold: 92
+  fuzzy_threshold_no_street: 96
+  # Which source's phone becomes the primary one. Yelp is last: its numbers are often call-tracking numbers.
+  phone_priority: [google_maps, website, yelp]
+  source_priority: [google_maps, yelp, sheet]
+  # When a city doesn't say which country it's in ("Austin, TX" is US, "Zurich, Switzerland" is CH).
+  default_country: US
+  seen_db: data/seen.sqlite3
+  list_separator: "; "
+
+mapping:
+  # Sheet header -> canonical field. Matching ignores case, spaces, dashes and underscores.
+  sheet_aliases:
+    name: [name, business name, company, company name, title]
+    category: [category, type, categories]
+    address: [address, full address, location]
+    phone: [phone, phone number, telephone, tel]
+    phone_site: [phone site, website phone]
+    website: [website, site, url, web]
+    email: [email, emails, e-mail]
+    email_source: [email source]
+    owner_name: [owner, owner name, contact name]
+    rating: [rating, stars]
+    reviews: [reviews, review count, reviews count]
+    source: [source]
+    source_url: [source url, listing url, maps url, yelp url]
+    sponsored: [sponsored, ad]
+    query: [query, search query]
+    industry: [industry]
+    search_city: [search city, city searched]
+    enrich_status: [enrich status]
+    scraped_at: [scraped at, date]
+
+crm:
+  # Atlas's lead API (docs/ATLAS_LEADS_API.md). Atlas is browser-only today: its "Get leads" button pulls
+  # finished leads into its own import instead, so this connector stays in dry-run until Atlas runs on Supabase.
+  enabled: true
+  dry_run: true            # nothing is sent until this is false or you pass --live
+  base_url: https://YOUR-PROJECT.supabase.co/functions/v1/atlas-api
+  create_endpoint: /leads
+  method: POST
+  payload_key: lead
+  id_path: id
+  duplicate_status: 409
+  auth:
+    type: bearer
+    token_env: ATLAS_API_TOKEN
+  timeout_seconds: 15
+  rate_limit_per_second: 5
+  retries: 4
+  backoff_seconds: 1
+  list_separator: "; "
+  field_map:
+    name: companyName
+    phone: phone
+    phone_alt: phoneAlt
+    email: email
+    email_alt: emailAlt
+    website: website
+    owner_name: contactName
+    category: industryDetail
+    street: address.street
+    city: address.city
+    state: address.region
+    postal_code: address.postalCode
+    country: address.country
+    rating: rating
+    reviews: reviewsCount
+    maps_url: links.googleMaps
+    yelp_url: links.yelp
+    sources: sourceChannels
+  static_fields:
+    source: Gllarix Lead Gen
+    sourceKind: scraper
+    industry: "{industry}"
+    listType: "{atlas_list}"
+    searchCity: "{search_city}"
+    status: new
+  lookup:
+    enabled: true
+    url_templates: ["/leads/lookup?phone={phone}", "/leads/lookup?email={email}", "/leads/lookup?domain={domain}"]
+    found_path: found
+    id_path: id
+
+industries:
+  - key: home_services
+    label: Home services
+    atlas_list: trades
+    aliases: [home services, trades, contractors]
+    queries: [hvac contractor, plumber, roofing contractor, electrician, garage door repair]
+    keywords: [hvac, plumb, roof, electric, garage]
+  - key: law_firms
+    label: Law firms
+    atlas_list: law
+    aliases: [law, lawyers, attorneys, legal]
+    queries: [personal injury lawyer, law firm, family law attorney, criminal defense attorney]
+    keywords: [law, lawyer, attorney, legal]
+  - key: dental_medspa
+    label: Dental and med spa
+    atlas_list: dental
+    aliases: [dental, dentists, med spa, medspa]
+    queries: [dentist, dental clinic, cosmetic dentist, med spa]
+    keywords: [dent, spa, aesthetic, ortho]
+  - key: realtors
+    label: Realtors
+    atlas_list: realtors
+    aliases: [real estate, realtor, real estate agents]
+    queries: [real estate agent, real estate broker, realtor]
+    keywords: [real estate, realt, broker, homes]

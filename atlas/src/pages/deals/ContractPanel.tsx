@@ -41,8 +41,9 @@ const ContractPanel = ({ dealId, canEdit, contactEmail, hasQuote }: { dealId: st
 
   if (!current)
     return (
-      <div className="flex flex-col items-start gap-3 text-[13px]">
-        <span className="text-text-2">
+      <div className="card flex flex-col items-start gap-3.5 p-[22px] text-[13.5px]">
+        <h2 className="m-0 text-[16px]">Contract</h2>
+        <span className="max-w-[560px] leading-[1.5] text-text-2">
           {hasQuote ? "Fill the agreement from the latest quote: package, prices, pilot terms and service levels." : "Save a quote first. The contract takes its package and prices from it."}
         </span>
         {canEdit ? (
@@ -55,11 +56,11 @@ const ContractPanel = ({ dealId, canEdit, contactEmail, hasQuote }: { dealId: st
     );
 
   return (
-    <div className="flex flex-col gap-4 text-[13px]">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">
+    <div className="card flex flex-col gap-4 p-[22px] text-[13px]">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <h2 className="m-0 text-[16px]">
           {current.title} v{current.version}
-        </span>
+        </h2>
         <Pill hue={STATUS[current.status].hue} dot>
           {STATUS[current.status].label}
         </Pill>
@@ -75,8 +76,8 @@ const ContractPanel = ({ dealId, canEdit, contactEmail, hasQuote }: { dealId: st
       </div>
 
       {editing !== null ? (
-        <div className="flex flex-col gap-2">
-          <textarea aria-label="Contract text" className="input h-auto min-h-[320px] py-3 font-mono text-[12px] leading-relaxed" value={editing} onChange={(e) => setEditing(e.target.value)} />
+        <div className="fade-up flex flex-col gap-2.5">
+          <textarea aria-label="Contract text" className="input h-auto min-h-[320px] rounded-[16px] p-3.5 font-mono text-[12px] leading-relaxed" value={editing} onChange={(e) => setEditing(e.target.value)} />
           <span className="text-[12px] text-text-3">Each section starts with "## Heading". Keep [brackets] until the detail is confirmed.</span>
           <div className="flex gap-2">
             <button type="button" className="btn-primary" onClick={() => run(() => data.saveContractDraft(current.id, editing), "Draft saved").then(() => setEditing(null))}>
@@ -88,13 +89,18 @@ const ContractPanel = ({ dealId, canEdit, contactEmail, hasQuote }: { dealId: st
           </div>
         </div>
       ) : (
-        <details className="rounded-lg border border-line bg-surface">
-          <summary className="cursor-pointer px-4 py-2.5 text-text-2">Read the contract</summary>
-          <div className="flex max-h-[360px] flex-col gap-3 overflow-y-auto px-4 pb-4">
+        <details className="group rounded-[18px] border border-line bg-glass transition-colors open:bg-glass-2">
+          <summary className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 text-text-2 transition-colors hover:text-text [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="inline-block text-[16px] text-text-3 transition-transform duration-300 ease-spring group-open:rotate-90">
+              ›
+            </span>
+            Read the contract
+          </summary>
+          <div className="flex max-h-[360px] flex-col gap-3.5 overflow-y-auto px-4 pb-4">
             {contractSections(current.body).map((s, i) => (
               <div key={i}>
-                <span className="block font-medium">{s.heading}</span>
-                <span className="block whitespace-pre-wrap text-text-2">{s.body}</span>
+                <span className="block font-display text-[14px] font-medium">{s.heading}</span>
+                <span className="mt-1 block whitespace-pre-wrap leading-[1.55] text-text-2">{s.body}</span>
               </div>
             ))}
           </div>
@@ -104,14 +110,14 @@ const ContractPanel = ({ dealId, canEdit, contactEmail, hasQuote }: { dealId: st
       {canEdit && current.status !== "signed" && editing === null ? (
         <div className="flex flex-col gap-3">
           {current.status === "draft" ? (
-            <button type="button" className="btn-outline self-start" onClick={() => setEditing(current.body)}>
+            <button type="button" className="btn-outline btn-sm self-start" onClick={() => setEditing(current.body)}>
               Edit the text
             </button>
           ) : null}
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex min-w-[240px] flex-1 flex-col gap-1.5">
               <span className="field-label">Signer's email</span>
-              <input className="input" type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="owner@client.example" />
+              <input className="input rounded-full px-4" type="email" value={to} onChange={(e) => setTo(e.target.value)} placeholder="owner@client.example" />
             </label>
             <button type="button" className="btn-primary" onClick={() => run(() => data.sendContract(current.id, to), current.status === "draft" ? "Signing link ready" : "Signing link sent again")}>
               {current.status === "draft" ? "Send for signature" : "Send again"}
@@ -119,10 +125,10 @@ const ContractPanel = ({ dealId, canEdit, contactEmail, hasQuote }: { dealId: st
           </div>
           {current.status !== "draft" ? (
             <div className="flex flex-wrap items-center gap-2">
-              <code className="min-w-0 flex-1 truncate rounded-md bg-inset px-2.5 py-1.5 text-[12px] text-text-2">{link}</code>
+              <code className="min-w-0 flex-1 truncate rounded-full border border-line bg-inset px-3.5 py-2 text-[12px] text-text-2">{link}</code>
               <button
                 type="button"
-                className="btn-outline h-8 text-[12px]"
+                className="btn-outline btn-sm"
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(link);
@@ -134,22 +140,22 @@ const ContractPanel = ({ dealId, canEdit, contactEmail, hasQuote }: { dealId: st
               >
                 Copy link
               </button>
-              <a href={link} target="_blank" rel="noreferrer" className="btn-ghost h-8 text-[12px]">
+              <a href={link} target="_blank" rel="noreferrer" className="btn-ghost h-9 px-2 text-[12.5px]">
                 Open ↗
               </a>
             </div>
           ) : null}
-          <div className="flex gap-2">
-            <button type="button" className="btn-ghost text-[12px]" onClick={() => run(() => data.createContract(dealId), "New version drafted from the latest quote")}>
+          <div className="flex gap-4 border-t border-line-soft pt-3">
+            <button type="button" className="btn-ghost text-[12.5px]" onClick={() => run(() => data.createContract(dealId), "New version drafted from the latest quote")}>
               Redo from the latest quote
             </button>
-            <button type="button" className="btn-ghost text-[12px] text-coral" onClick={() => run(() => data.voidContract(current.id), "Contract voided")}>
+            <button type="button" className="btn-ghost text-[12.5px] !text-coral hover:!text-text" onClick={() => run(() => data.voidContract(current.id), "Contract voided")}>
               Void
             </button>
           </div>
         </div>
       ) : null}
-      {current.status === "signed" ? <span className="text-[12px] text-text-3">The signed PDF with its audit trail is in the deal's and the client's files.</span> : null}
+      {current.status === "signed" ? <span className="text-[12.5px] text-text-3">The signed PDF with its audit trail is in the deal's and the client's files.</span> : null}
     </div>
   );
 };

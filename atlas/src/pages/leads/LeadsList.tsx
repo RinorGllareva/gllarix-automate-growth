@@ -4,8 +4,9 @@ import { useUser } from "@/auth/AuthContext";
 import { usePageChrome } from "@/components/shell/PageChrome";
 import FilterChip from "@/components/ui/FilterChip";
 import { Modal, useToast } from "@/components/ui/overlay";
-import { Avatar, EmptyState, Pill, SkeletonRows, TierBadge } from "@/components/ui/primitives";
+import { Avatar, EmptyState, Icon, ICONS, KpiCard, Pill, SkeletonRows, TierBadge } from "@/components/ui/primitives";
 import { hueVar, LEAD_STAGE_HUE } from "@/config/colors";
+import { rv } from "@/lib/motion";
 
 /** Overdue in coral, due today in blue, later in the normal text color. */
 const nextHue = (at: string | null) => {
@@ -14,7 +15,7 @@ const nextHue = (at: string | null) => {
   const endOfDay = new Date().setHours(23, 59, 59, 999);
   return t < Date.now() - 3_600_000 ? hueVar("coral") : t <= endOfDay ? hueVar("blue") : "var(--text)";
 };
-import { countryLabel, industryLabel, LIST_LABEL, OPEN_STAGES, STAGE_CHIP, STAGE_LABEL, STAGES, type ListType } from "@/config/leads";
+import { countryLabel, industryLabel, LIST_LABEL, LIST_TYPES, OPEN_STAGES, STAGE_CHIP, STAGE_LABEL, STAGES, type ListType } from "@/config/leads";
 import { data, PAGE_SIZE, type LeadPage, type LeadQuery, type LeadRow, type SortKey, type Source, type User } from "@/data";
 import { DataTable } from "@/components/DataTable";
 import { useCustomColumns } from "@/components/CustomFields";
@@ -121,62 +122,68 @@ const LeadsList = () => {
 
   const pages = page ? Math.max(1, Math.ceil(page.total / PAGE_SIZE)) : 1;
   const filtersNarrow = [query.tiers, query.lists, query.countries, query.stages, query.owners, query.sources, query.brands].some((f) => f.length > 0);
+  const rowIndex = new Map(pageIds.map((id, i) => [id, i]));
+  const rescoreSelected = () => runBulk(async () => `Rescored ${count(await data.rescore([...selected]))} leads`);
+  const exportSelected = () =>
+    runBulk(async () => {
+      const csv = await data.exportLeads([...selected]);
+      downloadText(`atlas-leads-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+      return `Exported ${count(selected.size)} leads · logged in the audit log`;
+    });
+  const bulkShown = selected.size > 0;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="page-title m-0">Leads</h1>
+    <div className="flex flex-col gap-[18px]">
+      <section className="flex flex-wrap items-end gap-x-6 gap-y-3.5 px-1">
+        <div className="min-w-0">
+          <h1 className="page-title m-0">Leads</h1>
+          <p className="m-0 mt-2 max-w-[660px] text-[14px] text-text-3">
+            {selected.size ? `${count(selected.size)} selected` : "Select rows to assign, add to a cadence or rescore."}
+          </p>
+        </div>
+        <span className="flex-1" />
         <div className="flex flex-wrap items-center gap-2">
-          {selected.size ? <span className="mr-2 text-[12px] text-text-2">{count(selected.size)} selected</span> : null}
-          <button type="button" className="btn-primary h-9" onClick={() => setCreating(true)}>
+          <button type="button" className="btn-light" onClick={() => setCreating(true)}>
             + New lead
           </button>
           {isAdmin ? (
-            <button type="button" className="btn-outline h-9 text-[11px]" disabled={!selected.size} onClick={() => setAssignOpen(true)}>
+            <button type="button" className="btn-outline btn-sm" disabled={!selected.size} onClick={() => setAssignOpen(true)}>
               Assign
             </button>
           ) : null}
-          <button type="button" className="btn-outline h-9 text-[11px]" disabled={!selected.size} onClick={() => setCadenceOpen(true)}>
+          <button type="button" className="btn-outline btn-sm" disabled={!selected.size} onClick={() => setCadenceOpen(true)}>
             Add to cadence
           </button>
           {isAdmin ? (
             <>
-              <button
-                type="button"
-                className="btn-outline h-9 text-[11px]"
-                disabled={!selected.size}
-                onClick={() => runBulk(async () => `Rescored ${count(await data.rescore([...selected]))} leads`)}
-              >
+              <button type="button" className="btn-outline btn-sm" disabled={!selected.size} onClick={rescoreSelected}>
                 Rescore
               </button>
-              <button
-                type="button"
-                className="btn-outline h-9 text-[11px]"
-                disabled={!selected.size}
-                onClick={() =>
-                  runBulk(async () => {
-                    const csv = await data.exportLeads([...selected]);
-                    downloadText(`atlas-leads-${new Date().toISOString().slice(0, 10)}.csv`, csv);
-                    return `Exported ${count(selected.size)} leads · logged in the audit log`;
-                  })
-                }
-              >
+              <button type="button" className="btn-outline btn-sm" disabled={!selected.size} onClick={exportSelected}>
                 Export CSV
               </button>
             </>
           ) : null}
         </div>
-      </div>
+      </section>
+
+      <section className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5" aria-label="Lead counts">
+        <KpiCard title="Leads you can see" value={page ? page.visibleTotal : "—"} caption={isAdmin ? "Everything in Atlas" : "Assigned to you"} />
+        <KpiCard title="Tier A/B" value={page ? page.visibleAB : "—"} caption="Worth a call first" tone="cyan" />
+        <KpiCard title="Match these filters" value={page ? page.total : "—"} caption={filtersNarrow || query.q ? "Filters on" : "No filters"} />
+        <KpiCard title="Selected" value={selected.size} caption={selected.size ? "Bulk actions below" : "Tick rows to act on them"} tone={selected.size ? "cyan" : "text"} />
+      </section>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex h-9 w-60 items-center rounded-lg border border-line-strong bg-inset px-3 focus-within:border-cyan">
+        <label className="flex h-[42px] flex-[0_1_260px] items-center gap-2.5 rounded-full border border-line bg-glass-2 px-4 transition-[border-color,box-shadow] duration-200 focus-within:border-lime/50 focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_10%,transparent)]">
           <span className="sr-only">Quick search</span>
+          <Icon d={ICONS.search} size={15} className="shrink-0 text-text-3" />
           <input
             type="search"
             placeholder="Company, phone or domain"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full border-0 bg-transparent text-[13px] text-text outline-none placeholder:text-text-3"
+            className="w-full border-0 bg-transparent text-[13.5px] text-text outline-none placeholder:text-text-3"
           />
         </label>
         <FilterChip
@@ -190,7 +197,7 @@ const LeadsList = () => {
         <FilterChip
           label="List"
           summary={summarize(query.lists, LIST_LABEL, "All lists")}
-          options={(["trades", "developers"] as ListType[]).map((l) => ({ value: l, label: LIST_LABEL[l] }))}
+          options={LIST_TYPES.map((l) => ({ value: l, label: LIST_LABEL[l] }))}
           selected={query.lists}
           onChange={(v) => setQuery({ lists: v as ListType[] })}
           active={query.lists.length > 0}
@@ -255,7 +262,7 @@ const LeadsList = () => {
       </div>
 
       {page && selected.size > 0 && selected.size < page.total && pageIds.every((id) => selected.has(id)) ? (
-        <div className="flex items-center gap-3 border border-line px-4 py-2.5 text-[13px] text-text-2">
+        <div className="fade-up flex flex-wrap items-center gap-3 rounded-[16px] border border-lime/25 bg-lime/[0.06] px-4 py-2.5 text-[13px] text-text-2">
           {count(selected.size)} selected.
           <button type="button" className="btn-ghost" onClick={() => setSelected(new Set(page.matchingIds))}>
             Select all {count(page.total)} matching
@@ -284,7 +291,11 @@ const LeadsList = () => {
             setSelected(next);
           },
         }}
-        rowStyle={(r) => (selected.has(r.lead.id) ? { boxShadow: `inset 3px 0 0 ${hueVar("cyan")}` } : undefined)}
+        rowClassName={() => "rv"}
+        rowStyle={(r) => ({
+          ...rv(3 + Math.min(rowIndex.get(r.lead.id) ?? 0, 20) * 0.35),
+          ...(selected.has(r.lead.id) ? { background: "color-mix(in srgb, var(--lime) 7%, transparent)", boxShadow: `inset 3px 0 0 ${hueVar("lime")}` } : {}),
+        })}
         columns={[
           { key: "score", header: "Score", width: "64px", sortable: true, render: (r) => <TierBadge tier={r.lead.tier} score={r.lead.score} /> },
           {
@@ -414,6 +425,40 @@ const LeadsList = () => {
         }
       />
 
+      {/* Floating bulk bar: springs up from the bottom while rows are selected. */}
+      <div className="pointer-events-none fixed inset-x-3 bottom-[22px] z-50 flex justify-center">
+        <div
+          role="toolbar"
+          aria-label="Bulk actions"
+          aria-hidden={!bulkShown}
+          className="pop-surface pointer-events-auto flex max-w-full flex-wrap items-center gap-2.5 rounded-full border border-lime/35 py-2.5 pl-5 pr-2.5"
+          style={{
+            transform: bulkShown ? "none" : "translateY(140px)",
+            visibility: bulkShown ? "visible" : "hidden",
+            transition: `transform 0.45s var(--spring), visibility 0s linear ${bulkShown ? "0s" : "0.45s"}`,
+          }}
+        >
+          <b className="text-[14px] font-medium text-text">{count(selected.size)} selected</b>
+          <span className="min-w-5 flex-1" />
+          {isAdmin ? (
+            <button type="button" className="btn-primary btn-sm" onClick={() => setAssignOpen(true)}>
+              Assign
+            </button>
+          ) : null}
+          <button type="button" className={isAdmin ? "btn-outline btn-sm" : "btn-primary btn-sm"} onClick={() => setCadenceOpen(true)}>
+            Add to cadence
+          </button>
+          {isAdmin ? (
+            <button type="button" className="btn-outline btn-sm" onClick={rescoreSelected}>
+              Rescore
+            </button>
+          ) : null}
+          <button type="button" className="btn-outline btn-sm w-9 !px-0" aria-label="Clear selection" onClick={() => setSelected(new Set())}>
+            ×
+          </button>
+        </div>
+      </div>
+
       <NewLeadModal open={creating} onClose={() => setCreating(false)} />
       <CadenceModal
         open={cadenceOpen}
@@ -484,8 +529,11 @@ const AssignModal = ({
           <span className="field-label">List</span>
           <select className="input" value={list} onChange={(e) => setList(e.target.value)}>
             <option value="">Keep each lead's list</option>
-            <option value="trades">Trades</option>
-            <option value="developers">Developers</option>
+            {LIST_TYPES.map((l) => (
+              <option key={l} value={l}>
+                {LIST_LABEL[l]}
+              </option>
+            ))}
           </select>
         </label>
         <button type="submit" className="btn-primary justify-between" disabled={!owner}>

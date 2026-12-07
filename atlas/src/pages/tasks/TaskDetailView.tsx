@@ -7,7 +7,8 @@ import { MAX_ATTACHMENT_BYTES, PRIORITY_META, STATUS_META } from "@/config/tasks
 import { data, type GoalView, type LinkType, type PlanView, type TaskDetail, type TaskPatch, type TaskPriority, type TaskRow, type TaskStatus } from "@/data";
 import { Modal } from "@/components/ui/overlay";
 import { hours, isOpen } from "@/services/tasks";
-import { CategoryChip, PriorityText, StatusBox, StatusPill, dueLabel, taskEmoji, todayKey, useTasks } from "./shared";
+import { rv } from "@/lib/motion";
+import { CategoryChip, CheckRow, pillt, PriorityText, StatusBox, StatusPill, dueLabel, taskEmoji, Tick, todayKey, useTasks } from "./shared";
 
 const DESCRIPTION_TEMPLATE = "## Background\n\n## Scope\n\n## Out of scope\n\n## Acceptance criteria\n- [ ] \n";
 
@@ -26,7 +27,7 @@ const Markdown = ({ text }: { text: string }) => {
     if (h) {
       flush();
       const Tag = (["h2", "h3", "h4"] as const)[h[1].length - 1];
-      out.push(<Tag key={i} className={`m-0 mt-4 font-bold leading-snug tracking-[-0.01em] text-text first:mt-0 ${sizes[h[1].length - 1]}`}>{h[2]}</Tag>);
+      out.push(<Tag key={i} className={`m-0 mt-4 font-display font-medium leading-snug tracking-[-0.02em] text-text first:mt-0 ${sizes[h[1].length - 1]}`}>{h[2]}</Tag>);
     } else if (li) list.push(<li key={i}>{li[1] ? `${li[2].toLowerCase() === "x" ? "☑" : "☐"} ` : ""}{li[3]}</li>);
     else if (line.trim()) {
       flush();
@@ -38,14 +39,17 @@ const Markdown = ({ text }: { text: string }) => {
 };
 
 const Card = ({ label, children, accent }: { label: ReactNode; children: ReactNode; accent?: boolean }) => (
-  <section className={`flex flex-col gap-2.5 rounded-xl px-[18px] py-4 text-[13px] ${accent ? "border border-cyan-line" : "bg-surface"}`}>
-    <span className={`label-caps ${accent ? "text-cyan" : ""}`}>{label}</span>
+  <section
+    className={`card flex flex-col gap-2.5 p-[20px] text-[13px] ${accent ? "border-lime/30" : ""}`}
+    style={accent ? { background: "linear-gradient(160deg,color-mix(in srgb,var(--lime) 12%,transparent),color-mix(in srgb,var(--lime) 3%,transparent))" } : undefined}
+  >
+    <span className={`text-[15px] font-medium ${accent ? "text-lime" : "text-text"}`}>{label}</span>
     {children}
   </section>
 );
 
 const Field = ({ k, children }: { k: string; children: ReactNode }) => (
-  <div className="grid min-h-9 grid-cols-[140px_minmax(0,1fr)] items-center gap-3 rounded-md px-1 text-[13px] hover:bg-surface-2/50">
+  <div className="grid min-h-10 grid-cols-[140px_minmax(0,1fr)] items-center gap-3 rounded-[12px] px-2 text-[13px] transition-colors hover:bg-glass">
     <span className="text-text-3">{k}</span>
     <span className="min-w-0">{children}</span>
   </div>
@@ -73,9 +77,9 @@ const TaskSearch = ({ exclude, onPick, placeholder }: { exclude: string[]; onPic
   }, [q, exclude]);
   return (
     <div className="flex flex-col gap-1">
-      <input className="input h-8" placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="input h-9 rounded-full px-3.5 text-[13px]" placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} />
       {hits.map((h) => (
-        <button key={h.task.id} type="button" className="truncate text-left text-[12px] text-text-2 hover:text-text" onClick={() => (onPick(h), setQ(""))}>
+        <button key={h.task.id} type="button" className="pop-in truncate rounded-[10px] px-2 py-1 text-left text-[12.5px] text-text-2 hover:bg-glass hover:text-text" onClick={() => (onPick(h), setQ(""))}>
           + {h.task.title} <span className="text-text-3">· {h.listName}</span>
         </button>
       ))}
@@ -123,7 +127,7 @@ const LinkPicker = ({ onPick }: { onPick: (l: { type: LinkType; id: string }) =>
         <input className="input h-8 flex-1" placeholder="Company name" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {hits.map((h) => (
-        <button key={h.id} type="button" className="truncate text-left text-[12px] text-text-2 hover:text-text" onClick={() => onPick({ type, id: h.id })}>
+        <button key={h.id} type="button" className="pop-in truncate rounded-[10px] px-2 py-1 text-left text-[12.5px] text-text-2 hover:bg-glass hover:text-text" onClick={() => onPick({ type, id: h.id })}>
           + {h.label}
         </button>
       ))}
@@ -262,13 +266,13 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
             </span>
           ) : null}
           {d.parent ? (
-            <button type="button" className="text-cyan hover:underline" onClick={() => openTask(d.parent!.id)}>
+            <button type="button" className="font-medium text-lime hover:text-text" onClick={() => openTask(d.parent!.id)}>
               / {d.parent.title}
             </button>
           ) : null}
-          {t.createdByAi ? <span className="rounded-full bg-cyan-tint px-2 py-0.5 text-[10px] tracking-[0.16em] text-cyan">AI</span> : null}
+          {t.createdByAi ? <span className="chip bg-lime/15 text-lime">AI</span> : null}
           {panel ? (
-            <Link to={`/tasks/${t.id}`} className="ml-auto text-cyan">
+            <Link to={`/tasks/${t.id}`} className="btn-outline btn-sm ml-auto">
               Open full page ↗
             </Link>
           ) : null}
@@ -282,21 +286,21 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
           <textarea
             aria-label="Title"
             rows={1}
-            className="m-0 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[34px] font-bold leading-tight tracking-[-0.02em] text-text [field-sizing:content] focus:outline-none"
+            className="m-0 w-full resize-none overflow-hidden border-0 bg-transparent p-0 font-display text-[38px] font-medium leading-[1.1] tracking-[-0.03em] text-text [field-sizing:content] focus:outline-none"
             value={title}
             onChange={(e) => setTitle(e.target.value.replace(/\n/g, ""))}
             onBlur={() => title.trim() && title !== t.title && patch({ title })}
             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), (e.target as HTMLTextAreaElement).blur())}
           />
-          {waitingOpen.length ? <span className="text-[12px] text-amber">Waiting on {waitingOpen.length} unfinished task{waitingOpen.length > 1 ? "s" : ""}: {waitingOpen.map((w) => w.task.title).join(", ")}</span> : null}
+          {waitingOpen.length ? <span className="self-start rounded-full bg-gold/15 px-3 py-1 text-[12.5px] text-gold">Waiting on {waitingOpen.length} unfinished task{waitingOpen.length > 1 ? "s" : ""}: {waitingOpen.map((w) => w.task.title).join(", ")}</span> : null}
         </div>
 
         {/* Property row: the few that matter at a glance. */}
-        <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
+        <div className="card flex flex-wrap items-start gap-x-8 gap-y-3 px-[22px] py-4">
           <Prop label="List">
             <select
               aria-label="Move to list"
-              className="h-7 max-w-[220px] cursor-pointer truncate rounded-md border-0 bg-transparent px-0 text-[13px] text-text hover:bg-surface-2"
+              className="h-7 max-w-[220px] cursor-pointer truncate rounded-[10px] border-0 bg-transparent px-0 text-[13px] text-text hover:bg-glass-2"
               value={t.listId}
               onChange={(e) => patch({ listId: e.target.value })}
             >
@@ -311,7 +315,7 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
             </select>
           </Prop>
           <Prop label="Owner">
-            <button type="button" title="Change owners" className="flex h-7 items-center gap-1.5 rounded-md text-left text-[13px] hover:bg-surface-2" onClick={() => setDetails(true)}>
+            <button type="button" title="Change owners" className="flex h-7 items-center gap-1.5 rounded-full pr-2 text-left text-[13px] transition-colors hover:bg-glass-2" onClick={() => setDetails(true)}>
               {d.assignees?.length ? (
                 <>
                   <span className="flex -space-x-1.5">
@@ -351,7 +355,7 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
             </span>
           </Prop>
           <Prop label="Due">
-            <span className={`relative flex h-7 items-center font-mono text-[13px] ${overdue ? "text-coral" : ""}`}>
+            <span className={`relative flex h-7 items-center text-[13px] ${overdue ? "text-peach-2" : ""}`}>
               {t.dueAt ? dueLabel(t.dueAt) : <span className="text-text-3">Set date</span>}
               <input type="date" aria-label="Due" className="absolute inset-0 cursor-pointer opacity-0" value={t.dueAt ?? ""} onChange={(e) => patch({ dueAt: e.target.value || null })} />
             </span>
@@ -371,17 +375,17 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
           </Prop>
         </div>
 
-        <button type="button" className="flex items-center gap-1.5 self-start rounded-md px-1 py-0.5 text-[13px] text-text-3 hover:bg-surface-2 hover:text-text" aria-expanded={details} onClick={() => setDetails((x) => !x)}>
-          <Icon d={details ? ICONS.chevronLeft : ICONS.chevronRight} size={14} className={details ? "-rotate-90" : ""} />
+        <button type="button" className="flex items-center gap-1.5 self-start rounded-full px-2.5 py-1 text-[13px] text-text-3 transition-colors hover:bg-glass hover:text-text" aria-expanded={details} onClick={() => setDetails((x) => !x)}>
+          <Icon d={ICONS.chevronRight} size={14} className={`transition-transform duration-300 ease-spring ${details ? "rotate-90" : ""}`} />
           {details ? "Hide details" : "View details"}
         </button>
-        {details ? <div className="flex flex-col gap-0.5 rounded-lg bg-surface px-3 py-2">
+        {details ? <div className="card fade-up flex flex-col gap-0.5 p-2.5">
           <Field k="Owners">
             <span className="flex flex-wrap gap-1">
               {home.users.map((u) => {
                 const on = t.assigneeIds.includes(u.id);
                 return (
-                  <button key={u.id} type="button" aria-pressed={on} onClick={() => patch({ assigneeIds: on ? t.assigneeIds.filter((a) => a !== u.id) : [...t.assigneeIds, u.id] })} className={`h-6 border px-1.5 text-[11px] ${on ? "border-ice bg-ice text-ice-ink" : "border-line-strong text-text-3 hover:text-text"}`}>
+                  <button key={u.id} type="button" aria-pressed={on} onClick={() => patch({ assigneeIds: on ? t.assigneeIds.filter((a) => a !== u.id) : [...t.assigneeIds, u.id] })} className={pillt(on, true)}>
                     {u.name.split(" ")[0]}
                   </button>
                 );
@@ -389,15 +393,15 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
             </span>
           </Field>
           <Field k="Start">
-            <input type="date" aria-label="Start date" className="border-0 bg-transparent font-mono text-[12px] text-text" value={t.startAt ?? ""} onChange={(e) => patch({ startAt: e.target.value || null })} />
+            <input type="date" aria-label="Start date" className="border-0 bg-transparent text-[13px] text-text" value={t.startAt ?? ""} onChange={(e) => patch({ startAt: e.target.value || null })} />
           </Field>
           <Field k="Due">
-            <input type="date" aria-label="Due date" className={`border-0 bg-transparent font-mono text-[12px] ${t.dueAt && t.dueAt < todayKey() && isOpen(t.status) ? "text-coral" : "text-text"}`} value={t.dueAt ?? ""} onChange={(e) => patch({ dueAt: e.target.value || null })} />
+            <input type="date" aria-label="Due date" className={`border-0 bg-transparent text-[13px] ${t.dueAt && t.dueAt < todayKey() && isOpen(t.status) ? "text-peach-2" : "text-text"}`} value={t.dueAt ?? ""} onChange={(e) => patch({ dueAt: e.target.value || null })} />
           </Field>
           <Field k="Estimate">
             <input
               aria-label="Estimate in hours"
-              className="w-20 border-0 bg-transparent font-mono text-[12px] text-text"
+              className="w-20 border-0 bg-transparent text-[13px] text-text"
               defaultValue={t.estimateMinutes ? String(t.estimateMinutes / 60) : ""}
               placeholder="hours"
               onBlur={(e) => {
@@ -426,7 +430,7 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
                 </button>
               </span>
             ) : (
-              <button type="button" className="text-cyan" onClick={() => setLinking((x) => !x)}>
+              <button type="button" className="btn-ghost" onClick={() => setLinking((x) => !x)}>
                 {linking ? "Cancel" : "+ Link a record"}
               </button>
             )}
@@ -442,7 +446,7 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
           <Field k="Tags">
             <span className="flex flex-wrap gap-1">
               {t.tags.map((g) => (
-                <button key={g} type="button" className="border border-line-strong px-1.5 text-[11px] text-text-2 hover:text-coral" onClick={() => patch({ tags: t.tags.filter((x) => x !== g) })} title="Remove tag">
+                <button key={g} type="button" className="chip bg-glass-2 text-text-2 hover:text-peach-2" onClick={() => patch({ tags: t.tags.filter((x) => x !== g) })} title="Remove tag">
                   {g} ×
                 </button>
               ))}
@@ -495,10 +499,10 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
           </Field>
           </div> : null}
 
-        <section aria-label="Comments" className="flex flex-col gap-3" onDragOver={(e) => e.preventDefault()} onDrop={onDropFiles}>
-          <span className="text-[13px] font-semibold">Comments{d.comments.length ? <span className="ml-1.5 font-normal text-text-3">{d.comments.length}</span> : null}</span>
-          {d.comments.map((c) => (
-            <div key={c.id} className="flex gap-3">
+        <section aria-label="Comments" className="card flex flex-col gap-3.5 p-[22px]" onDragOver={(e) => e.preventDefault()} onDrop={onDropFiles}>
+          <h2 className="m-0 text-[16px]">Comments{d.comments.length ? <span className="ml-1.5 text-text-3">{d.comments.length}</span> : null}</h2>
+          {d.comments.map((c, ci) => (
+            <div key={c.id} className="rv flex gap-3" style={rv(Math.min(ci, 8))}>
               <Avatar id={c.userId} name={c.userName} size={26} />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex flex-wrap gap-2 text-[12px] text-text-3">
@@ -506,10 +510,10 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
                   {c.editedAt ? " · edited" : ""}
                   {c.userId === user.id ? (
                     <>
-                      <button type="button" className="text-cyan" onClick={() => setEditing({ id: c.id, body: c.body })}>
+                      <button type="button" className="font-medium text-lime hover:text-text" onClick={() => setEditing({ id: c.id, body: c.body })}>
                         Edit
                       </button>
-                      <button type="button" className="text-coral" onClick={() => window.confirm("Delete this comment?") && run(() => data.deleteComment(c.id))}>
+                      <button type="button" className="font-medium text-peach-2 hover:text-text" onClick={() => window.confirm("Delete this comment?") && run(() => data.deleteComment(c.id))}>
                         Delete
                       </button>
                     </>
@@ -526,17 +530,17 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
                   >
                     <textarea className="input h-16" value={editing.body} onChange={(e) => setEditing({ id: c.id, body: e.target.value })} />
                     <span className="flex gap-2">
-                      <button type="submit" className="btn-outline h-8 text-[11px]">
+                      <button type="submit" className="btn-outline btn-sm">
                         Save
                       </button>
-                      <button type="button" className="btn-ghost h-8 text-[11px]" onClick={() => setEditing(null)}>
+                      <button type="button" className="btn-ghost" onClick={() => setEditing(null)}>
                         Cancel
                       </button>
                     </span>
                   </form>
                 ) : (
-                  <span className="whitespace-pre-wrap text-[14px]">
-                    {c.body.split(/(@[\p{L}]+(?: [\p{L}]+)?)/u).map((part, i) => (part.startsWith("@") ? <span key={i} className="text-cyan">{part}</span> : part))}
+                  <span className="whitespace-pre-wrap rounded-[14px] bg-glass px-3 py-2 text-[14px]">
+                    {c.body.split(/(@[\p{L}]+(?: [\p{L}]+)?)/u).map((part, i) => (part.startsWith("@") ? <span key={i} className="font-medium text-lime">{part}</span> : part))}
                   </span>
                 )}
               </div>
@@ -545,12 +549,12 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
           {d.attachments.length ? (
             <div className="flex flex-wrap gap-2">
               {d.attachments.map((a) => (
-                <span key={a.id} className="flex items-center gap-2 border border-line px-2.5 py-1.5 text-[12px]">
+                <span key={a.id} className="pop-in flex items-center gap-2 rounded-full border border-line bg-glass px-3 py-1.5 text-[12.5px]">
                   <a href={a.url} download={a.fileName}>
                     {a.fileName}
                   </a>
                   <span className="text-text-3">{Math.ceil(a.size / 1024)} KB</span>
-                  <button type="button" aria-label={`Remove ${a.fileName}`} className="text-text-3 hover:text-coral" onClick={() => run(() => data.removeAttachment(a.id))}>
+                  <button type="button" aria-label={`Remove ${a.fileName}`} className="text-text-3 hover:text-peach-2" onClick={() => run(() => data.removeAttachment(a.id))}>
                     ×
                   </button>
                 </span>
@@ -568,34 +572,33 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
           >
             <span className="flex items-start gap-3">
               <Avatar id={user.id} name={user.name} size={26} />
-              <textarea aria-label="Write a comment" rows={1} className={`min-w-0 flex-1 resize-none border-0 bg-transparent p-0 pt-1 text-[14px] text-text placeholder:text-text-3 focus:outline-none ${comment ? "min-h-[64px]" : ""}`} placeholder="Add a comment… (@ to mention, drop files to attach)" value={comment} onChange={(e) => setComment(e.target.value)} onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "Enter" && (e.currentTarget.form?.requestSubmit())} />
+              <textarea aria-label="Write a comment" rows={1} className={`input min-w-0 flex-1 resize-none rounded-[16px] text-[14px] ${comment ? "min-h-[72px]" : ""}`} placeholder="Add a comment… (@ to mention, drop files to attach)" value={comment} onChange={(e) => setComment(e.target.value)} onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "Enter" && (e.currentTarget.form?.requestSubmit())} />
             </span>
             <span className="flex items-center gap-3 pl-[38px]">
-              <button type="submit" className="btn-outline h-8 text-[11px]" disabled={!comment.trim()}>
+              <button type="submit" className="btn-light btn-sm" disabled={!comment.trim()}>
                 Comment
               </button>
-              <label className="cursor-pointer text-[11px] text-cyan">
+              <label className="btn-ghost cursor-pointer">
                 Attach file
                 <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && attach(e.target.files[0])} />
               </label>
-              <span className="text-[11px] text-text-3">{home.users.map((u) => `@${u.name.split(" ")[0]}`).join(" ")}</span>
+              <span className="text-[12px] text-text-3">{home.users.map((u) => `@${u.name.split(" ")[0]}`).join(" ")}</span>
             </span>
           </form>
         </section>
 
 
-        <hr className="my-1 border-0 border-t border-line" />
-
-        <section aria-label="Description" className="group/desc flex flex-col gap-2">
-          <div className="flex min-h-6 items-center justify-end gap-3 text-[12px]">
+        <section aria-label="Description" className="card group/desc flex flex-col gap-2 p-[22px]">
+          <div className="flex min-h-6 items-center justify-end gap-3 text-[12.5px]">
+            <h2 className="m-0 mr-auto text-[16px]">Description</h2>
             {editDesc ? (
-              <button type="button" className="text-cyan" onClick={() => setDesc((x) => (x.trim() ? `${x}\n\n${DESCRIPTION_TEMPLATE}` : DESCRIPTION_TEMPLATE))}>
+              <button type="button" className="btn-ghost" onClick={() => setDesc((x) => (x.trim() ? `${x}\n\n${DESCRIPTION_TEMPLATE}` : DESCRIPTION_TEMPLATE))}>
                 Template
               </button>
             ) : null}
             <button
               type="button"
-              className={`text-cyan ${editDesc ? "" : "opacity-60 group-hover/desc:opacity-100"}`}
+              className={`btn-ghost ${editDesc ? "" : "opacity-60 group-hover/desc:opacity-100"}`}
               onClick={() => {
                 if (editDesc && desc !== t.descriptionMd) patch({ descriptionMd: desc });
                 setEditDesc((x) => !x);
@@ -605,7 +608,7 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
             </button>
           </div>
           {editDesc ? (
-            <textarea aria-label="Description (Markdown)" className="input min-h-[220px] rounded-lg font-mono text-[13px]" value={desc} onChange={(e) => setDesc(e.target.value)} />
+            <textarea aria-label="Description (Markdown)" className="input min-h-[220px] rounded-[16px] font-mono text-[13px]" value={desc} onChange={(e) => setDesc(e.target.value)} />
           ) : (
             <div onDoubleClick={() => setEditDesc(true)} title="Double-click to edit">
               <Markdown text={t.descriptionMd} />
@@ -614,13 +617,14 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
         </section>
 
         {!t.parentId ? (
-          <section aria-label="Subtasks" className="overflow-hidden rounded-xl bg-surface">
-            <div className="flex justify-between border-b border-line px-4 py-3 text-[11px] tracking-[0.22em] text-label">
-              <span>
-                Subtasks · {d.subtasks.filter((s) => s.task.status === "done").length} of {d.subtasks.length}
-              </span>
-              <button type="button" className="text-cyan hover:text-text" onClick={startSplit} disabled={splitting === "loading"}>
-                {splitting === "loading" ? "Splitting…" : "Split with AI ↗"}
+          <section aria-label="Subtasks" className="card flex flex-col px-[18px] py-3.5">
+            <div className="flex items-center justify-between gap-3 px-1 pb-2">
+              <h2 className="m-0 text-[16px]">
+                Subtasks <span className="text-text-3">· {d.subtasks.filter((s) => s.task.status === "done").length} of {d.subtasks.length}</span>
+              </h2>
+              <button type="button" className="btn-outline btn-sm" onClick={startSplit} disabled={splitting === "loading"}>
+                <Icon d={ICONS.sparkle} size={14} />
+                {splitting === "loading" ? <span className="typing">Splitting</span> : "Split with AI"}
               </button>
             </div>
             {d.subtasks.map((s) => (
@@ -636,18 +640,18 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
                   const prev = d.subtasks[idx - 1]?.task.position ?? s.task.position - 1000;
                   await run(() => data.updateTask(from, { position: (prev + s.task.position) / 2 }));
                 }}
-                className="grid h-[42px] grid-cols-[20px_minmax(0,1fr)_90px_56px] items-center gap-3 border-b border-line-soft px-4 text-[13px] last:border-b-0"
+                className={`grid h-[44px] cursor-grab grid-cols-[20px_minmax(0,1fr)_90px_56px] items-center gap-3 border-t border-line-soft px-1 text-[13.5px] transition-[background-color,opacity] duration-300 hover:bg-glass ${s.task.status === "done" ? "opacity-70" : ""}`}
               >
-                <input type="checkbox" aria-label={`Done: ${s.task.title}`} checked={s.task.status === "done"} onChange={(e) => run(() => data.updateTask(s.task.id, { status: e.target.checked ? "done" : "todo" }))} className="accent-[var(--mint)]" />
-                <button type="button" className={`truncate text-left ${s.task.status === "done" ? "text-text-3 line-through" : ""}`} onClick={() => openTask(s.task.id)}>
+                <Tick done={s.task.status === "done"} label={`Done: ${s.task.title}`} onClick={() => run(() => data.updateTask(s.task.id, { status: s.task.status === "done" ? "todo" : "done" }))} />
+                <button type="button" className={`truncate text-left transition-colors duration-300 ${s.task.status === "done" ? "text-text-3 line-through" : ""}`} onClick={() => openTask(s.task.id)}>
                   {s.task.title}
                 </button>
-                <span className="truncate text-[11px] text-text-3">{s.assignees.map((a) => a.name.split(" ")[0]).join(", ") || "—"}</span>
-                <span className="font-mono text-[12px] text-text-2">{hours(s.task.estimateMinutes)}</span>
+                <span className="truncate text-[12px] text-text-3">{s.assignees.map((a) => a.name.split(" ")[0]).join(", ") || "—"}</span>
+                <span className="text-right text-[12.5px] tabular-nums text-text-2">{hours(s.task.estimateMinutes)}</span>
               </div>
             ))}
             <form
-              className="flex gap-2 px-4 py-2"
+              className="flex gap-2 border-t border-line-soft px-1 pt-2.5"
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!newSub.trim()) return;
@@ -655,21 +659,21 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
                 setNewSub("");
               }}
             >
-              <input className="input h-8 flex-1" placeholder="+ Add subtask" value={newSub} onChange={(e) => setNewSub(e.target.value)} />
+              <input className="input h-10 flex-1 rounded-full px-4" placeholder="+ Add subtask" value={newSub} onChange={(e) => setNewSub(e.target.value)} />
             </form>
           </section>
         ) : null}
 
-        <section aria-label="Checklist" className="flex flex-col gap-1.5">
-          <span className="label-caps">Checklist · {d.checklist.filter((c) => c.done).length}/{d.checklist.length}</span>
+        <section aria-label="Checklist" className="card flex flex-col gap-1.5 p-[22px]">
+          <h2 className="m-0 pb-1 text-[16px]">
+            Checklist <span className="text-text-3">· {d.checklist.filter((c) => c.done).length}/{d.checklist.length}</span>
+          </h2>
           {d.checklist.map((c) => (
-            <div key={c.id} className="group flex items-center gap-2.5 text-[13px]">
-              <input type="checkbox" aria-label={c.text} checked={c.done} onChange={(e) => run(() => data.updateChecklistItem(c.id, { done: e.target.checked }))} className="accent-[var(--mint)]" />
-              <span className={c.done ? "text-text-3 line-through" : ""}>{c.text}</span>
-              <button type="button" aria-label={`Remove ${c.text}`} className="ml-auto text-[11px] text-text-3 opacity-0 hover:text-coral group-hover:opacity-100" onClick={() => run(() => data.deleteChecklistItem(c.id))}>
+            <CheckRow key={c.id} done={c.done} ariaLabel={c.text} label={c.text} onToggle={(next) => run(() => data.updateChecklistItem(c.id, { done: next }))}>
+              <button type="button" aria-label={`Remove ${c.text}`} className="ml-auto self-center text-[12px] text-text-3 opacity-0 transition-opacity hover:text-peach-2 group-hover/ck:opacity-100" onClick={(e) => (e.preventDefault(), run(() => data.deleteChecklistItem(c.id)))}>
                 Remove
               </button>
-            </div>
+            </CheckRow>
           ))}
           <form
             onSubmit={async (e) => {
@@ -679,18 +683,19 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
               setNewCheck("");
             }}
           >
-            <input className="input h-8 w-full" placeholder="+ Add item" value={newCheck} onChange={(e) => setNewCheck(e.target.value)} />
+            <input className="input h-10 w-full rounded-full px-4" placeholder="+ Add item" value={newCheck} onChange={(e) => setNewCheck(e.target.value)} />
           </form>
         </section>
 
-        <section aria-label="Activity log" className="flex flex-col gap-1.5">
-          <button type="button" className="label-caps self-start" onClick={() => setShowLog((x) => !x)} aria-expanded={showLog}>
-            Activity · {d.activity.length} {showLog ? "▴" : "▾"}
+        <section aria-label="Activity log" className="flex flex-col gap-1.5 px-1">
+          <button type="button" className="flex items-center gap-1.5 self-start text-[13px] font-medium text-text-3 hover:text-text" onClick={() => setShowLog((x) => !x)} aria-expanded={showLog}>
+            <Icon d={ICONS.chevronRight} size={14} className={`transition-transform duration-300 ease-spring ${showLog ? "rotate-90" : ""}`} />
+            Activity · {d.activity.length}
           </button>
           {showLog
-            ? d.activity.map((a) => (
-                <span key={a.id} className="text-[12px] text-text-2">
-                  <span className="num font-mono text-text-3">{new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(a.at))}</span> · {a.userName ?? "Atlas"} · {a.text}
+            ? d.activity.map((a, ai) => (
+                <span key={a.id} className="rv text-[12.5px] text-text-2" style={rv(Math.min(ai, 10))}>
+                  <span className="num text-text-3">{new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(a.at))}</span> · {a.userName ?? "Atlas"} · {a.text}
                 </span>
               ))
             : null}
@@ -702,22 +707,22 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
           label={
             <span className="flex justify-between">
               <span>Time</span>
-              <span className="font-mono tracking-normal">
+              <span className="tabular-nums text-text-2">
                 {hours(d.spentMinutes)} / {hours(t.estimateMinutes)}
               </span>
             </span>
           }
         >
-          <div className="h-[3px] bg-line">
-            <div className={`h-[3px] ${t.estimateMinutes && d.spentMinutes > t.estimateMinutes ? "bg-amber" : "bg-cyan"}`} style={{ width: `${t.estimateMinutes ? Math.min(100, (d.spentMinutes / t.estimateMinutes) * 100) : 0}%` }} />
+          <div className="track h-1.5">
+            <div className={`fill ${t.estimateMinutes && d.spentMinutes > t.estimateMinutes ? "bg-gold" : "bg-lime"}`} style={{ width: `${t.estimateMinutes ? Math.min(100, (d.spentMinutes / t.estimateMinutes) * 100) : 0}%` }} />
           </div>
           <button
             type="button"
-            className={`flex h-10 items-center justify-between border px-3.5 text-[11px] tracking-[0.22em] ${runningHere ? "border-cyan text-cyan" : "border-line-button text-text"}`}
+            className={`${runningHere ? "btn-primary" : "btn-outline"} justify-between px-4`}
             onClick={() => run(() => (runningHere ? data.stopTimer() : data.startTimer(t.id)), runningHere ? "Time logged" : undefined)}
           >
             <span>{runningHere ? "Stop timer" : myTimer ? "Switch timer here" : "Start timer"}</span>
-            <span className="font-mono tracking-normal">{runningHere ? elapsed(myTimer!.startedAt) : "00:00:00"}</span>
+            <span className="font-display text-[16px] tabular-nums">{runningHere ? elapsed(myTimer!.startedAt) : "00:00:00"}</span>
           </button>
           {timeForm ? (
             <form
@@ -731,12 +736,12 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
               <input autoFocus aria-label="Hours" className="input h-8 w-16" placeholder="h" inputMode="decimal" value={timeForm.h} onChange={(e) => setTimeForm({ ...timeForm, h: e.target.value })} />
               <input type="date" aria-label="Date" className="input h-8 w-36" value={timeForm.date} onChange={(e) => setTimeForm({ ...timeForm, date: e.target.value })} />
               <input aria-label="Note" className="input h-8 min-w-0 flex-1" placeholder="Note" value={timeForm.note} onChange={(e) => setTimeForm({ ...timeForm, note: e.target.value })} />
-              <button type="submit" className="btn-outline h-8 text-[11px]">
+              <button type="submit" className="btn-outline btn-sm">
                 Add
               </button>
             </form>
           ) : (
-            <button type="button" className="self-start text-[12px] text-cyan" onClick={() => setTimeForm({ h: "", date: todayKey(), note: "" })}>
+            <button type="button" className="btn-ghost self-start" onClick={() => setTimeForm({ h: "", date: todayKey(), note: "" })}>
               + Add time
             </button>
           )}
@@ -747,9 +752,9 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
                 {e.note ? ` · ${e.note}` : ""}
               </span>
               <span className="flex shrink-0 gap-2">
-                <span className="font-mono">{hours(e.minutes)}</span>
+                <span className="tabular-nums">{hours(e.minutes)}</span>
                 {e.userId === user.id ? (
-                  <button type="button" aria-label="Remove entry" className="text-text-3 hover:text-coral" onClick={() => run(() => data.deleteTimeEntry(e.id))}>
+                  <button type="button" aria-label="Remove entry" className="text-text-3 hover:text-peach-2" onClick={() => run(() => data.deleteTimeEntry(e.id))}>
                     ×
                   </button>
                 ) : null}
@@ -761,7 +766,7 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
         <Card label="Blocks">
           {d.blocks.length ? (
             d.blocks.map((b) => (
-              <button key={b.task.id} type="button" className="flex items-center gap-2 text-left text-text-2 hover:text-text" onClick={() => openTask(b.task.id)}>
+              <button key={b.task.id} type="button" className="flex items-center gap-2 rounded-[12px] px-1.5 py-1 text-left text-text-2 transition-colors hover:bg-glass hover:text-text" onClick={() => openTask(b.task.id)}>
                 <StatusBox status={b.task.status} label={b.task.title} />
                 {b.task.title}
               </button>
@@ -769,14 +774,14 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
           ) : (
             <span className="text-text-3">Nothing waits on this.</span>
           )}
-          <span className="label-caps mt-1.5">Waiting on</span>
+          <span className="mt-1.5 text-[13px] font-medium text-text-3">Waiting on</span>
           {d.waitingOn.map((w) => (
             <span key={w.task.id} className="flex items-center gap-2 text-text-2">
               <StatusBox status={w.task.status} label={w.task.title} />
               <button type="button" className="min-w-0 flex-1 truncate text-left hover:text-text" onClick={() => openTask(w.task.id)}>
                 {w.task.title}
               </button>
-              <button type="button" aria-label={`Stop waiting on ${w.task.title}`} title="Remove this dependency" className="shrink-0 px-1 text-text-3 hover:text-coral" onClick={() => run(() => data.removeDependency(w.depId), `No longer waiting on "${w.task.title}"`)}>
+              <button type="button" aria-label={`Stop waiting on ${w.task.title}`} title="Remove this dependency" className="shrink-0 px-1 text-text-3 hover:text-peach-2" onClick={() => run(() => data.removeDependency(w.depId), `No longer waiting on "${w.task.title}"`)}>
                 ×
               </button>
             </span>
@@ -791,7 +796,7 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
         <Card label="AI planner" accent>
           <span className="text-text-2">{fit?.text ?? "Checking capacity…"}</span>
           {fit?.risks.map((r) => (
-            <span key={r} className="text-amber">
+            <span key={r} className="text-gold">
               Risk: {r}
             </span>
           ))}
@@ -802,9 +807,9 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
             <div className="flex flex-col gap-3 text-[13px]">
               <span className="text-text-2">A draft of {splitDraft.rows.length} subtasks ({splitDraft.rows.reduce((n, r) => n + r.estimateHours, 0)} h for a {hours(t.estimateMinutes)} task). Nothing is added until you accept.</span>
               {splitDraft.rows.map((r) => (
-                <div key={r.key} className="flex justify-between gap-3 border-b border-line-soft pb-1.5">
+                <div key={r.key} className="pop-in flex justify-between gap-3 rounded-[14px] bg-glass px-3 py-2">
                   <span>{r.title}</span>
-                  <span className="font-mono text-text-2">{r.estimateHours} h</span>
+                  <span className="tabular-nums text-text-2">{r.estimateHours} h</span>
                 </div>
               ))}
               <div className="flex justify-end gap-3">
@@ -829,10 +834,10 @@ const TaskDetailView = ({ id, panel = false, onChanged }: { id: string; panel?: 
         ) : null}
 
         <div className="flex justify-between gap-2">
-          <span className="text-[11px] text-text-3">Updated {dueLabel(t.updatedAt.slice(0, 10))}</span>
+          <span className="text-[12px] text-text-3">Updated {dueLabel(t.updatedAt.slice(0, 10))}</span>
           <button
             type="button"
-            className="btn-ghost h-8 text-[11px] text-coral"
+            className="btn-danger btn-sm"
             onClick={() =>
               window.confirm("Move this task (and its subtasks) to the trash? Admins can restore it for 30 days.") &&
               run(async () => {

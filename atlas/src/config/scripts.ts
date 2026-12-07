@@ -44,6 +44,47 @@ export const SCRIPTS: Record<ListType, Script> = {
       { label: "Not the right time", answer: TO_WRITE },
     ],
   },
+  law: {
+    draft: true,
+    offerName: "Never miss a client",
+    opener:
+      "Hi {{contact}}, it's {{bdr}} with Gllarix. Quick heads-up, this call is recorded. Quick one: when a new client calls while you're in court or with someone, who picks up?",
+    questions: ["How many new-client calls go to voicemail in a week?", "What is a new case worth to the firm?", "Who handles intake after hours?"],
+    objections: [
+      { label: "Clients want a person", answer: TO_WRITE },
+      { label: "We have an intake team", answer: TO_WRITE },
+      { label: "Confidentiality", answer: TO_WRITE },
+      { label: "Send me info", answer: TO_WRITE },
+      { label: "Too expensive", answer: TO_WRITE },
+    ],
+  },
+  dental: {
+    draft: true,
+    offerName: "Never miss a patient",
+    opener:
+      "Hi {{contact}}, it's {{bdr}} with Gllarix. Quick heads-up, this call is recorded. Quick one: when the front desk is busy with a patient, what happens to the next call?",
+    questions: ["How many calls go unanswered at lunch or after hours?", "What is a new patient worth in the first year?", "Can patients book online today?"],
+    objections: [
+      { label: "Our front desk handles it", answer: TO_WRITE },
+      { label: "Patients want a person", answer: TO_WRITE },
+      { label: "We use a booking system", answer: TO_WRITE },
+      { label: "Send me info", answer: TO_WRITE },
+      { label: "Too expensive", answer: TO_WRITE },
+    ],
+  },
+  realtors: {
+    draft: true,
+    offerName: "Never miss a buyer",
+    opener:
+      "Hi {{contact}}, it's {{bdr}} with Gllarix. Quick heads-up, this call is recorded. Quick one: when you're at a showing and a new buyer calls about a listing, who answers?",
+    questions: ["How many listing calls do you miss in a week?", "What is an average commission worth?", "How fast do you call back new inquiries?"],
+    objections: [
+      { label: "I answer my own phone", answer: TO_WRITE },
+      { label: "My brokerage handles it", answer: TO_WRITE },
+      { label: "Send me info", answer: TO_WRITE },
+      { label: "Too expensive", answer: TO_WRITE },
+    ],
+  },
 };
 
 export const fillScript = (text: string, contact: string, bdr: string) =>

@@ -8,20 +8,35 @@
   /* color-scheme comes from the theme in tokens.css */
   html {
     scrollbar-color: var(--line-strong) transparent;
+    background: var(--bg);
   }
   body {
-    @apply bg-bg font-sans text-text antialiased;
+    @apply font-sans text-text antialiased;
     margin: 0;
-    /* Inter: straight-legged l/I and open digits read better in dense tables. */
-    font-feature-settings: "cv11", "ss01", "ss03";
-    letter-spacing: 0.1px;
+    min-height: 100vh;
+    background: var(--page-gradient) fixed, var(--bg);
+    font-size: 15px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--display);
+    font-weight: 500;
+    letter-spacing: -0.025em;
   }
   input[type="search"]::-webkit-search-cancel-button {
     appearance: none;
   }
   :focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--app) 70%, transparent);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -29,6 +44,7 @@
     *::after {
       transition-duration: 0ms !important;
       animation-duration: 0ms !important;
+      animation-delay: 0ms !important;
     }
   }
 }
@@ -36,59 +52,425 @@
 @layer components {
   /* Section label: small, medium weight, muted. (Name kept for history; it is no longer upper case.) */
   .label-caps {
-    @apply text-[12px] font-medium text-label;
+    @apply text-[12.5px] font-medium text-text-3;
   }
+  /* Page title (the mockups' .ph h1): Inter Tight, big and tight. */
   .page-title {
-    @apply text-[26px] font-semibold leading-tight tracking-[-0.015em] text-text;
+    font-family: var(--display);
+    font-weight: 500;
+    font-size: clamp(36px, 4.5vw, 52px);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--text);
   }
   .num {
-    @apply font-mono tabular-nums;
+    @apply tabular-nums;
   }
 
+  /* Pill buttons with a spring lift and a ripple (src/lib/motion.ts). */
   .btn {
-    @apply inline-flex h-9 select-none items-center justify-center gap-2 rounded-lg border px-3.5 text-[13px] font-medium transition-[background-color,border-color,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
+    @apply relative inline-flex h-11 select-none items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full border px-[18px] text-[13.5px] font-medium disabled:cursor-not-allowed disabled:opacity-45;
+    transition: transform 0.2s var(--spring), background-color 0.2s, border-color 0.2s, box-shadow 0.25s, color 0.2s;
   }
-  /* Light button on dark (the one main action on a screen). */
+  .btn:not(:disabled):hover {
+    transform: translateY(-2px);
+  }
+  .btn:not(:disabled):active {
+    transform: scale(0.95);
+  }
+  /* The one main action on a screen: lime. */
   .btn-primary {
-    @apply btn border-transparent bg-ice text-ice-ink hover:opacity-90;
+    @apply btn border-transparent font-semibold;
+    background: var(--accent);
+    color: var(--accent-ink);
   }
-  /* Dark glossy button with an inset edge (everything else). */
+  .btn-primary:not(:disabled):hover {
+    background: var(--accent-hover);
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  /* Glass pill (everything else). */
   .btn-outline {
-    @apply btn border-line-strong text-text hover:border-line-button;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--text) 3%, transparent), color-mix(in srgb, var(--text) 8%, transparent));
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent);
+    @apply btn text-text;
+    background: var(--glass);
+    border-color: var(--line-strong);
+  }
+  .btn-outline:not(:disabled):hover {
+    background: var(--glass-2);
+    border-color: var(--line-button);
+  }
+  /* Ink pill (secondary emphasis, the mockups' .btn.light). */
+  .btn-light {
+    @apply btn border-transparent font-semibold;
+    background: var(--text);
+    color: var(--bg);
+  }
+  .btn-light:not(:disabled):hover {
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--text) 18%, transparent);
   }
   .btn-danger {
     @apply btn border-coral/50 bg-coral-tint text-coral hover:bg-coral/25;
   }
   .btn-ghost {
-    @apply inline-flex items-center gap-1.5 rounded-md border-0 bg-transparent p-0 text-[13px] font-medium text-cyan hover:text-text;
+    @apply inline-flex items-center gap-1.5 rounded-md border-0 bg-transparent p-0 text-[13px] font-medium text-lime transition-colors hover:text-text;
+  }
+  /* Small size for any button: .btn-outline.btn-sm */
+  .btn-sm {
+    @apply h-9 px-3.5 text-[12.5px];
   }
 
   .field-label {
-    @apply text-[13px] font-medium text-text-2;
+    @apply text-[12.5px] font-medium text-text-3;
   }
+  /* Rounded field with a lime focus ring (the mockups' .fld). */
   .input {
-    @apply h-9 w-full rounded-lg border border-line-strong bg-inset px-3 font-sans text-[14px] text-text placeholder:text-text-3 focus:border-cyan focus:outline-none;
+    @apply h-11 w-full rounded-[12px] border border-line bg-inset px-3 font-sans text-[14px] text-text placeholder:text-text-3 focus:outline-none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input:focus {
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+  textarea.input {
+    @apply h-auto py-2.5 leading-normal;
   }
 
   .chip {
-    @apply inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-medium leading-none;
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-transparent px-2.5 py-[3px] text-[11.5px] font-semibold leading-[1.4];
   }
 
-  /* Dark-metal card: diagonal gradient, hairline edge, inset top highlight. */
+  /* Frosted glass card. Add .hov for the lift on hover. */
   .card {
-    @apply rounded-xl border border-line shadow-card;
+    @apply rounded-2xl border border-line;
     background: var(--card-gradient);
+    box-shadow: var(--card-shadow);
+    transition: transform 0.3s var(--ease), border-color 0.3s, box-shadow 0.3s, background-color 0.3s;
+  }
+  .hov:hover,
+  button.card:hover,
+  a.card:hover {
+    transform: translateY(-3px);
+    border-color: var(--line-strong);
+    box-shadow: var(--card-hover-shadow);
+  }
+  /* Big tinted panel at the top of a page (queue hero, call timer). */
+  .hero-card {
+    @apply rounded-3xl border border-line;
+    background: var(--hero-gradient);
+  }
+  /* Inner tile inside a card. */
+  .mini {
+    @apply rounded-[18px] border border-line-soft p-4;
+    background: var(--glass-2);
   }
 
   /* Keyboard key (shortcut hints). */
   .kbd {
-    @apply inline-flex h-5 min-w-5 items-center justify-center rounded-[5px] border border-line px-1 font-mono text-[10px] font-medium text-text-3;
-    background: radial-gradient(100% 100% at 50% 0, var(--surface-2) 0, var(--inset) 100%);
+    @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full px-2 text-[11px] font-medium text-text-2;
+    background: var(--glass-2);
+  }
+
+  /* Segmented pill tabs. Buttons inside get aria-pressed / aria-selected or .on. */
+  .seg {
+    @apply inline-flex flex-wrap gap-0.5 rounded-full border border-line p-1;
+    background: var(--glass);
+  }
+  .seg > button,
+  .seg > a {
+    @apply h-[34px] rounded-full px-3.5 text-[13px] font-medium text-text-2;
+    transition: background-color 0.25s, color 0.2s, transform 0.15s;
+  }
+  .seg > button:hover,
+  .seg > a:hover {
+    @apply text-text;
+  }
+  .seg > button:active {
+    transform: scale(0.95);
+  }
+  .seg > .on,
+  .seg > [aria-pressed="true"],
+  .seg > [aria-selected="true"],
+  .seg > [aria-current="page"] {
+    @apply text-text;
+    background: var(--glass-3);
+  }
+
+  /* Progress track + animated fill. */
+  .track {
+    @apply h-2 overflow-hidden rounded-full;
+    background: var(--glass-2);
+  }
+  .fill {
+    @apply h-full rounded-full;
+    transform-origin: left;
+    animation: grow-x 1.2s var(--ease) both;
   }
 
   .skeleton {
     @apply animate-pulse rounded-md bg-line-soft;
   }
+
+  /* Count badge in the sidebar (peach, pulsing). */
+  .badge {
+    @apply ml-auto grid h-[22px] min-w-[22px] place-items-center rounded-full px-[7px] text-[11px] font-bold;
+    background: var(--peach);
+    color: #2a1610;
+    animation: pulse-ring 2.4s ease-in-out infinite;
+  }
+}
+
+@layer utilities {
+  /* Staggered rise: style={{ "--i": n }} */
+  .rv {
+    animation: rise 0.6s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  .pop-in {
+    animation: pop 0.5s var(--spring) both;
+  }
+  .fade-up {
+    animation: rise 0.45s var(--ease) both;
+  }
+  .glass {
+    background: var(--glass);
+  }
+  .glass-2 {
+    background: var(--glass-2);
+  }
+  .pop-surface {
+    background: var(--pop);
+    box-shadow: var(--pop-shadow);
+  }
+}
+
+/* ---------- Motion (mirrors the mockups' prototype) ---------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+@keyframes pulse-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--peach) 50%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--peach) 0%, transparent);
+  }
+}
+@keyframes call-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(232, 149, 122, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 22px rgba(232, 149, 122, 0);
+  }
+}
+@keyframes ripple {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+@keyframes thpop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(0.82);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes view-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Overlays: scrim fades, dialogs spring in, drawers slide from the right, toasts rise with a spring. */
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes modal-in {
+  from {
+    transform: scale(0.95) translateY(10px);
+    opacity: 0;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(112%);
+  }
+}
+@keyframes toast-in {
+  from {
+    transform: translateY(30px);
+    opacity: 0;
+  }
+}
+.overlay-in {
+  animation: overlay-in 0.25s ease both;
+}
+.modal-in {
+  animation: modal-in 0.35s var(--spring) both;
+}
+.drawer-in {
+  animation: drawer-in 0.45s var(--ease) both;
+}
+.toast-in {
+  animation: toast-in 0.4s var(--spring) both;
+}
+
+/* Ripple dot (src/lib/motion.ts adds it on pointer down). */
+.rip {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  background: rgba(255, 255, 255, 0.4);
+  animation: ripple 0.6s ease-out forwards;
+  pointer-events: none;
+}
+.btn-primary .rip,
+.btn-light .rip {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+/* Every page opens with a short staggered rise: the page root's sections come in one after another. */
+.page-enter > * {
+  animation: rise 0.6s var(--ease) both;
+}
+.page-enter > *:only-child {
+  animation: none;
+}
+.page-enter > *:only-child > * {
+  animation: rise 0.6s var(--ease) both;
+}
+.page-enter > *:nth-child(2),
+.page-enter > *:only-child > *:nth-child(2) { animation-delay: 70ms; }
+.page-enter > *:nth-child(3),
+.page-enter > *:only-child > *:nth-child(3) { animation-delay: 140ms; }
+.page-enter > *:nth-child(4),
+.page-enter > *:only-child > *:nth-child(4) { animation-delay: 210ms; }
+.page-enter > *:nth-child(5),
+.page-enter > *:only-child > *:nth-child(5) { animation-delay: 280ms; }
+.page-enter > *:nth-child(6),
+.page-enter > *:only-child > *:nth-child(6) { animation-delay: 350ms; }
+.page-enter > *:nth-child(7),
+.page-enter > *:only-child > *:nth-child(7) { animation-delay: 420ms; }
+.page-enter > *:nth-child(n + 8),
+.page-enter > *:only-child > *:nth-child(n + 8) { animation-delay: 490ms; }
+
+/* Progress bars across the app grow in from the left. */
+[role="progressbar"] > * {
+  transform-origin: left;
+  animation: grow-x 1.2s var(--ease) both;
+}
+
+/* Theme switch: a circle wipes out from the button (view transitions), or a colour wash where unsupported. */
+html.vt-theme::view-transition-old(root),
+html.vt-theme::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.vt-dark::view-transition-old(root) {
+  z-index: 2;
+}
+html.vt-dark::view-transition-new(root) {
+  z-index: 1;
+}
+.themewash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+}
+.thpop {
+  animation: thpop 0.6s var(--spring);
+}
+/* Sun / moon icon that morphs with the theme. */
+.thm-ic {
+  overflow: visible;
+  transition: transform 0.7s var(--spring);
+}
+.sm-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.56);
+  transition: transform 0.7s var(--spring);
+}
+.sm-cut {
+  transform: translate(10px, -10px);
+  transition: transform 0.6s var(--ease);
+}
+.sm-rays {
+  transform-origin: 12px 12px;
+  transition: transform 0.6s var(--spring), opacity 0.35s var(--ease);
+}
+html[data-theme="light"] .thm-ic {
+  transform: rotate(-25deg);
+}
+html[data-theme="light"] .sm-core {
+  transform: scale(1);
+}
+html[data-theme="light"] .sm-cut {
+  transform: none;
+}
+html[data-theme="light"] .sm-rays {
+  transform: rotate(90deg) scale(0.3);
+  opacity: 0;
+}
+
+/* Tables: muted headers, hairline rows, soft hover. */
+.glass-table th {
+  @apply px-2 py-3 text-left text-[12px] font-medium text-text-3;
+}
+.glass-table td {
+  @apply border-t border-line-soft px-2 py-[11px];
+}
+.glass-table tbody tr {
+  transition: background-color 0.2s;
+}
+.glass-table tbody tr:hover {
+  background: var(--glass);
+}
+
+.typing::after {
+  content: "▍";
+  color: var(--accent);
+  animation: blink 1s steps(2) infinite;
 }

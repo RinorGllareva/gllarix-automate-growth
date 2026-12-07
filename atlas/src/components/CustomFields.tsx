@@ -20,7 +20,7 @@ export const formatValue = (f: FieldDef, v: FieldValue | undefined, users: User[
 
 /** One field, edited in place. Saves on change (select, date, checkbox) or on leaving the box (text, number). */
 const FieldInput = ({ f, value, users, disabled, onSave }: { f: FieldDef; value: FieldValue | undefined; users: User[]; disabled: boolean; onSave: (v: FieldValue) => void }) => {
-  const cls = "input h-8 w-full min-w-0 text-[13px]";
+  const cls = "input h-9 w-full min-w-0 !rounded-[10px] text-[13px]";
   const v = value ?? null;
   switch (f.type) {
     case "select":
@@ -41,7 +41,7 @@ const FieldInput = ({ f, value, users, disabled, onSave }: { f: FieldDef; value:
           {f.options.map((o) => {
             const on = have.includes(o);
             return (
-              <button key={o} type="button" disabled={disabled} aria-pressed={on} onClick={() => onSave(on ? have.filter((x) => x !== o) : [...have, o])} className={`h-6 rounded-full border px-2 text-[11px] ${on ? "border-ice bg-ice text-ice-ink" : "border-line-strong text-text-3 hover:text-text"}`}>
+              <button key={o} type="button" disabled={disabled} aria-pressed={on} onClick={() => onSave(on ? have.filter((x) => x !== o) : [...have, o])} className={`h-7 rounded-full border px-2.5 text-[11.5px] font-medium transition-colors duration-200 ${on ? "border-lime/45 bg-lime/15 text-lime" : "border-line-strong bg-glass text-text-3 hover:text-text"}`}>
                 {o}
               </button>
             );
@@ -50,7 +50,7 @@ const FieldInput = ({ f, value, users, disabled, onSave }: { f: FieldDef; value:
       );
     }
     case "checkbox":
-      return <input type="checkbox" aria-label={f.label} disabled={disabled} checked={v === true} onChange={(e) => onSave(e.target.checked)} />;
+      return <input type="checkbox" aria-label={f.label} className="h-[18px] w-[18px] accent-[var(--accent)]" disabled={disabled} checked={v === true} onChange={(e) => onSave(e.target.checked)} />;
     case "date":
       return <input type="date" aria-label={f.label} className={cls} disabled={disabled} value={(v as string) ?? ""} onChange={(e) => onSave(e.target.value || null)} />;
     case "person":
@@ -135,18 +135,18 @@ export const CustomFieldsPanel = ({ entity, id, canEdit = true, title = "More fi
   if (!defs?.length) return null;
   const editable = canEdit && me.role !== "viewer";
   return (
-    <section aria-label={title} className="card flex flex-col gap-3 p-4">
-      <span className="flex items-center justify-between text-[12px] font-medium text-text-3">
-        {title}
+    <section aria-label={title} className="card flex flex-col gap-3 p-[22px]">
+      <span className="flex items-center justify-between gap-3">
+        <h2 className="m-0 text-[16px]">{title}</h2>
         {me.role === "admin" ? (
-          <Link to="/admin/fields" className="text-cyan hover:underline">
+          <Link to="/admin/fields" className="btn-ghost text-[12.5px]">
             Manage fields
           </Link>
         ) : null}
       </span>
       {defs.map((f) => (
         <label key={f.id} className="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-3 text-[13px]">
-          <span className="truncate text-text-2" title={f.label}>
+          <span className="truncate text-text-3" title={f.label}>
             {f.label}
           </span>
           {editable ? (

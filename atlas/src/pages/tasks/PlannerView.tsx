@@ -2,19 +2,21 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useUser } from "@/auth/AuthContext";
 import { useToast } from "@/components/ui/overlay";
-import { EmptyState } from "@/components/ui/primitives";
+import { EmptyState, Icon, ICONS } from "@/components/ui/primitives";
 import { OWNER_KEYS, OWNER_LABEL, type OwnerKey } from "@/config/ai";
 import { PRIORITY_META } from "@/config/tasks";
 import { data, type PlanLog, type PlannerSettings, type PlanView } from "@/data";
 import { fmtRange } from "@/services/planner";
 import { fmtH } from "@/services/scheduler";
-import { useTasks } from "./shared";
+import { pillt, useTasks } from "./shared";
+import { CountUp, rv } from "@/lib/motion";
 
-const OWNER_COLOR: Record<OwnerKey, string> = { rinor: "var(--lavender)", cofounder: "var(--cyan)", bdr: "var(--amber)", codex: "var(--mint)", freelancer: "var(--text-3)" };
+const OWNER_COLOR: Record<OwnerKey, string> = { rinor: "var(--lilac)", cofounder: "var(--lime)", bdr: "var(--gold)", codex: "var(--mint)", freelancer: "var(--text-3)" };
 const CONTEXTS: [string, string][] = [["price_book", "Price book"], ["sales_plan", "Sales plan"], ["calendar", "Calendar"], ["country_rules", "Country rules"]];
 const IDEA_EXAMPLE = "Launch a 3D showcase for developer outreach: one demo building with a unit picker, a landing page, and outreach to 20 Dubai developers. Done by 31 Oct.";
 const NOTES_EXAMPLE = "Call with Artin, 1 Oct\n- Send the Stripe checklist @rinor\n- Ask Lena for the onboarding form draft\nTODO: Book the lawyer for UAE rules";
 type Tab = "plan" | "notes" | "weekly" | "log";
+const DEMO_NOTE = "Demo mode uses a fake AI provider. In Supabase mode the planner runs in an Edge Function with the Anthropic API; your browser never holds the key or the prompt.";
 
 const dayLabel = (d: string | null) => (d ? new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`)) : "—");
 
@@ -43,39 +45,39 @@ const Draft = ({ plan, setPlan, onAccepted }: { plan: PlanView; setPlan: (p: Pla
 
   return (
     <div className="flex flex-col gap-3.5">
-      {plan.outcome ? <p className="m-0 text-[14px]">Outcome: {plan.outcome}</p> : null}
+      {plan.outcome ? <p className="m-0 font-display text-[18px] leading-snug">Outcome: {plan.outcome}</p> : null}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {[
-          { k: "TASKS", v: String(s.summary.tasks), c: "var(--text)" },
-          { k: "Team hours", v: `${fmtH(s.summary.teamHours)} h`, c: "var(--cyan)" },
-          { k: "FREELANCER", v: `${fmtH(s.summary.externalHours)} h`, c: "var(--text-3)" },
-          { k: "FINISHES", v: s.summary.finish ? `${dayLabel(s.summary.finish)}${s.summary.beforeDeadline === false ? " · after deadline" : s.summary.beforeDeadline ? " ✓" : ""}` : "—", c: s.summary.beforeDeadline === false ? "var(--coral)" : "var(--mint)" },
-        ].map((x) => (
-          <div key={x.k} className="flex flex-col gap-1.5 border border-line rounded-lg bg-surface px-3.5 py-3">
-            <span className="text-[10px] tracking-[0.2em] text-label">{x.k}</span>
-            <span className="text-[22px] font-light" style={{ color: x.c }}>
-              {x.v}
+          { k: "Tasks", v: String(s.summary.tasks), c: "var(--text)" },
+          { k: "Team hours", v: `${fmtH(s.summary.teamHours)} h`, c: "var(--lime)" },
+          { k: "Freelancer", v: `${fmtH(s.summary.externalHours)} h`, c: "var(--text-3)" },
+          { k: "Finishes", v: s.summary.finish ? `${dayLabel(s.summary.finish)}${s.summary.beforeDeadline === false ? " · after deadline" : s.summary.beforeDeadline ? " ✓" : ""}` : "—", c: s.summary.beforeDeadline === false ? "var(--peach-2)" : "var(--mint)" },
+        ].map((x, i) => (
+          <div key={x.k} className="mini rv flex flex-col gap-1" style={rv(i)}>
+            <span className="text-[12px] text-text-3">{x.k}</span>
+            <span className="font-display text-[24px] font-medium leading-tight tracking-[-0.02em]" style={{ color: x.c }}>
+              {x.k === "Finishes" ? x.v : <CountUp value={x.v} />}
             </span>
           </div>
         ))}
       </div>
 
-      <section aria-label="Proposed tasks" className="min-w-0 overflow-x-auto border border-line rounded-lg bg-surface">
-        <div className="grid min-w-[720px] grid-cols-[28px_minmax(0,1fr)_130px_70px_120px_70px_28px] gap-2.5 border-b border-line px-3.5 py-2.5 text-[10px] tracking-[0.2em] text-text-3 bg-surface-2">
+      <section aria-label="Proposed tasks" className="min-w-0 overflow-x-auto rounded-[18px] border border-line-soft bg-glass">
+        <div className="grid min-w-[720px] grid-cols-[28px_minmax(0,1fr)_130px_70px_120px_70px_28px] gap-2.5 border-b border-line-soft px-3.5 py-2.5 text-[12px] font-medium text-text-3">
           <span>#</span>
-          <span>TASK</span>
-          <span>OWNER</span>
-          <span>EST.</span>
-          <span>SCHEDULED</span>
-          <span>AFTER</span>
+          <span>Task</span>
+          <span>Owner</span>
+          <span>Est.</span>
+          <span>Scheduled</span>
+          <span>After</span>
           <span />
         </div>
-        {plan.rows.map((r) => {
+        {plan.rows.map((r, ri) => {
           const sch = s.rows.find((x) => x.key === r.key);
           return (
-            <div key={r.key} className="border-b border-line-soft last:border-b-0">
-              <div className="grid min-w-[720px] grid-cols-[28px_minmax(0,1fr)_130px_70px_120px_70px_28px] items-center gap-2.5 px-3.5 text-[13px]" style={{ minHeight: 38 }}>
-                <span className="font-mono text-text-3">{r.key}</span>
+            <div key={r.key} className="rv border-b border-line-soft last:border-b-0" style={rv(Math.min(ri, 10))}>
+              <div className="grid min-w-[720px] grid-cols-[28px_minmax(0,1fr)_130px_70px_120px_70px_28px] items-center gap-2.5 px-3.5 text-[13px] transition-colors hover:bg-glass" style={{ minHeight: 42 }}>
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-glass-2 text-[11.5px] font-semibold text-text-2">{r.key}</span>
                 {editing && isDraft ? (
                   <input aria-label="Title" className="input h-8" defaultValue={r.title} onBlur={(e) => e.target.value !== r.title && run(() => data.updatePlanRow(plan.id, r.key, { title: e.target.value }))} />
                 ) : (
@@ -96,16 +98,16 @@ const Draft = ({ plan, setPlan, onAccepted }: { plan: PlanView; setPlan: (p: Pla
                   <span style={{ color: OWNER_COLOR[r.owner] }}>{OWNER_LABEL[r.owner]}</span>
                 )}
                 {editing && isDraft ? (
-                  <input aria-label="Estimate hours" className="input h-8 font-mono" inputMode="decimal" defaultValue={r.estimateHours} onBlur={(e) => Number(e.target.value) !== r.estimateHours && run(() => data.updatePlanRow(plan.id, r.key, { estimateHours: Number(e.target.value) }))} />
+                  <input aria-label="Estimate hours" className="input h-8" inputMode="decimal" defaultValue={r.estimateHours} onBlur={(e) => Number(e.target.value) !== r.estimateHours && run(() => data.updatePlanRow(plan.id, r.key, { estimateHours: Number(e.target.value) }))} />
                 ) : (
-                  <span className="font-mono text-text-2">
+                  <span className="tabular-nums text-text-2">
                     {fmtH(r.estimateHours)}h{r.owner === "codex" ? " rev" : ""}
                   </span>
                 )}
-                <span className="font-mono text-[12px] text-text-2">{fmtRange(sch?.start ?? null, sch?.finish ?? null)}</span>
-                <span className="font-mono text-[12px] text-text-3">{after(r.key)}</span>
+                <span className="text-[12.5px] text-text-2">{fmtRange(sch?.start ?? null, sch?.finish ?? null)}</span>
+                <span className="text-[12.5px] text-text-3">{after(r.key)}</span>
                 {editing && isDraft ? (
-                  <button type="button" aria-label={`Remove ${r.title}`} className="text-text-3 hover:text-coral" onClick={() => run(() => data.updatePlanRow(plan.id, r.key, { remove: true }))}>
+                  <button type="button" aria-label={`Remove ${r.title}`} className="grid h-7 w-7 place-items-center rounded-full text-text-3 transition-colors hover:bg-peach/15 hover:text-peach-2" onClick={() => run(() => data.updatePlanRow(plan.id, r.key, { remove: true }))}>
                     ×
                   </button>
                 ) : (
@@ -113,7 +115,7 @@ const Draft = ({ plan, setPlan, onAccepted }: { plan: PlanView; setPlan: (p: Pla
                 )}
               </div>
               {open === r.key ? (
-                <div className="flex flex-col gap-1.5 bg-bg-deep px-12 py-3 text-[13px] text-text-2">
+                <div className="fade-up flex flex-col gap-1.5 bg-glass px-12 py-3 text-[13px] text-text-2">
                   <span>{r.description}</span>
                   <ul className="m-0 pl-5">
                     {r.acceptance.map((a) => (
@@ -138,7 +140,7 @@ const Draft = ({ plan, setPlan, onAccepted }: { plan: PlanView; setPlan: (p: Pla
               run(() => data.addPlanRow(plan.id, { title: adding.title, owner: adding.owner, estimateHours: Number(adding.hours) })).then(() => setAdding({ ...adding, title: "" }));
             }}
           >
-            <span className="text-text-3">+</span>
+            <span className="text-lime">+</span>
             <input className="input h-8" placeholder="Add a task" value={adding.title} onChange={(e) => setAdding({ ...adding, title: e.target.value })} />
             <select className="input h-8" value={adding.owner} onChange={(e) => setAdding({ ...adding, owner: e.target.value as OwnerKey })}>
               {owners.map((o) => (
@@ -147,8 +149,8 @@ const Draft = ({ plan, setPlan, onAccepted }: { plan: PlanView; setPlan: (p: Pla
                 </option>
               ))}
             </select>
-            <input className="input h-8 font-mono" value={adding.hours} onChange={(e) => setAdding({ ...adding, hours: e.target.value })} aria-label="Hours" />
-            <button type="submit" className="btn-outline h-8 text-[11px]">
+            <input className="input h-8" value={adding.hours} onChange={(e) => setAdding({ ...adding, hours: e.target.value })} aria-label="Hours" />
+            <button type="submit" className="btn-outline btn-sm">
               Add
             </button>
           </form>
@@ -156,17 +158,17 @@ const Draft = ({ plan, setPlan, onAccepted }: { plan: PlanView; setPlan: (p: Pla
       </section>
 
       <div className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_250px]">
-        <section aria-label="Checks" className="flex flex-col gap-1.5 border border-amber-line px-3.5 py-3 text-[12px]">
-          <span className="text-[12px] font-medium text-amber">What the planner changed or flagged</span>
+        <section aria-label="Checks" className="flex flex-col gap-1.5 rounded-[18px] border border-gold/30 bg-gold/[0.07] px-4 py-3.5 text-[13px]">
+          <span className="text-[13px] font-medium text-gold">What the planner changed or flagged</span>
           {s.flags.length ? s.flags.map((f) => <span key={f} className="text-text-2">{f}</span>) : <span className="text-text-3">Nothing to flag: it fits.</span>}
           {plan.openQuestions.length ? <span className="mt-1 text-text-3">Open questions: {plan.openQuestions.join(" · ")}</span> : null}
         </section>
         <div className="flex flex-col gap-2">
           {isDraft ? (
             <>
-              <label className="flex flex-col gap-1 text-[11px] text-text-3">
+              <label className="flex flex-col gap-1.5 text-[12.5px] text-text-3">
                 Save to
-                <select className="input h-9" value={plan.settings.targetListId ?? ""} onChange={(e) => run(() => data.updatePlanSettings(plan.id, { targetListId: e.target.value || null }))}>
+                <select className="input h-10" value={plan.settings.targetListId ?? ""} onChange={(e) => run(() => data.updatePlanSettings(plan.id, { targetListId: e.target.value || null }))}>
                   <option value="">{plan.listName ?? "Default list"}</option>
                   {home.spaces.flatMap((x) =>
                     x.lists.map((l) => (
@@ -179,7 +181,7 @@ const Draft = ({ plan, setPlan, onAccepted }: { plan: PlanView; setPlan: (p: Pla
               </label>
               <button
                 type="button"
-                className="btn-primary h-11 justify-between"
+                className="btn-primary justify-between"
                 onClick={async () => {
                   try {
                     const r = await data.acceptPlan(plan.id);
@@ -194,10 +196,10 @@ const Draft = ({ plan, setPlan, onAccepted }: { plan: PlanView; setPlan: (p: Pla
                 <span>Accept {plan.rows.length} tasks</span>
                 <span aria-hidden="true">→</span>
               </button>
-              <button type="button" className="btn-outline h-10 text-[11px]" aria-pressed={editing} onClick={() => setEditing((x) => !x)}>
+              <button type="button" className="btn-outline btn-sm" aria-pressed={editing} onClick={() => setEditing((x) => !x)}>
                 {editing ? "Done editing" : "Edit before saving"}
               </button>
-              <button type="button" className="btn-ghost h-8 text-[11px]" onClick={() => data.rejectPlan(plan.id).then(onAccepted)}>
+              <button type="button" className="btn-ghost self-center" onClick={() => data.rejectPlan(plan.id).then(onAccepted)}>
                 Discard draft
               </button>
             </>
@@ -206,7 +208,7 @@ const Draft = ({ plan, setPlan, onAccepted }: { plan: PlanView; setPlan: (p: Pla
               {plan.status === "accepted" ? `Accepted · ${plan.createdTaskIds.length} tasks created.` : `This plan is ${plan.status}.`}
             </span>
           )}
-          <span className="text-[11px] text-text-3">
+          <span className="text-[12px] text-text-3">
             {plan.model} · {plan.attempts > 1 ? `${plan.attempts} attempts · ` : ""}${(plan.costMinor / 100).toFixed(3)}
           </span>
         </div>
@@ -260,96 +262,130 @@ const PlannerView = () => {
   const people: OwnerKey[] = user.role === "admin" ? ["rinor", "cofounder", "bdr", "codex", "freelancer"] : ownKey ? [ownKey] : [];
   if (!people.length) return <EmptyState title="The planner is for founders and the sales team." />;
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="page-title m-0">AI planner</h1>
+  const header = (
+    <>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <h1 className="m-0 text-[36px] leading-none">AI planner</h1>
         {log ? (
-          <span className={`text-[12px] ${log.blocked ? "text-coral" : "text-text-3"}`}>
+          <span className={`chip ml-auto ${log.blocked ? "bg-peach/15 text-peach-2" : "bg-lime/15 text-lime"}`}>
             AI this month €{(log.monthSpendEurMinor / 100).toFixed(2)} of €{(log.capEurMinor / 100).toFixed(0)}
             {log.blocked ? " · cap reached" : ""}
           </span>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-1 border-b border-line">
+      <div className="seg self-start" role="group" aria-label="Planner mode">
         {tabs.map(([t, label]) => (
-          <button key={t} type="button" onClick={() => setTab(t)} aria-pressed={tab === t} className={`-mb-px border-b px-3 pb-2.5 text-[13px] ${tab === t ? "border-ice text-text" : "border-transparent text-text-3 hover:text-text"}`}>
+          <button key={t} type="button" onClick={() => setTab(t)} aria-pressed={tab === t}>
             {label}
           </button>
         ))}
       </div>
+    </>
+  );
 
+  return (
+    <div className="flex flex-col gap-[18px]">
       {tab === "plan" || tab === "notes" ? (
-        <>
-          <section aria-label={tab === "notes" ? "Notes" : "Your idea"} className="grid gap-3.5 lg:grid-cols-[minmax(0,1fr)_260px]">
-            <label className="flex flex-col gap-2">
-              <span className="label-caps">{tab === "notes" ? "Paste meeting or call notes" : "Your idea"}</span>
-              <textarea className="input min-h-[96px] text-[14px] leading-relaxed" value={tab === "notes" ? notes : idea} onChange={(e) => (tab === "notes" ? setNotes(e.target.value) : setIdea(e.target.value))} />
-              {tab === "notes" ? <span className="text-[11px] text-text-3">Lines starting with -, TODO or Action: become tasks; @name picks the owner.</span> : null}
+        <div className="flex flex-wrap items-start gap-[18px]">
+          <section aria-label={tab === "notes" ? "Notes" : "Your idea"} className="card flex min-w-0 flex-[1.3_1_460px] flex-col gap-4 p-[22px]">
+            {header}
+            <label className="flex flex-col gap-2 text-[13px] text-text-3">
+              {tab === "notes" ? "Paste meeting or call notes" : "Your idea"}
+              <textarea
+                rows={5}
+                className="min-h-[128px] w-full resize-y rounded-[16px] border border-line bg-inset p-3.5 font-display text-[16px] leading-relaxed text-text outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-text-3 focus:border-lime/50 focus:shadow-[0_0_0_4px_color-mix(in_srgb,var(--lime)_10%,transparent)]"
+                value={tab === "notes" ? notes : idea}
+                onChange={(e) => (tab === "notes" ? setNotes(e.target.value) : setIdea(e.target.value))}
+              />
+              {tab === "notes" ? <span className="text-[12px] text-text-3">Lines starting with -, TODO or Action: become tasks; @name picks the owner.</span> : null}
             </label>
-            <div className="flex flex-col gap-2 text-[12px] text-text-2">
-              <span className="label-caps">Settings</span>
-              <label className="flex items-center justify-between gap-2">
+            <div className="grid gap-3.5 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
+              <label className="flex flex-col gap-2 text-[12.5px] text-text-3">
                 Deadline
-                <input type="date" className="input h-8 w-36" value={settings.deadline ?? ""} onChange={(e) => setSettings({ ...settings, deadline: e.target.value || null })} />
+                <input type="date" className="input h-10" value={settings.deadline ?? ""} onChange={(e) => setSettings({ ...settings, deadline: e.target.value || null })} />
               </label>
-              <label className="flex items-center justify-between gap-2">
+              <div className="flex flex-col gap-2 text-[12.5px] text-text-3">
                 Buffer
-                <select className="input h-8 w-36" value={settings.buffer === null ? "real" : String(settings.buffer)} onChange={(e) => setSettings({ ...settings, buffer: e.target.value === "real" ? null : Number(e.target.value) })}>
-                  <option value="0.3">+30%</option>
-                  <option value="0.2">+20%</option>
-                  <option value="0.5">+50%</option>
-                  <option value="real">Each person's real ratio</option>
-                </select>
-              </label>
-              <span>People</span>
-              <span className="flex flex-wrap gap-1">
+                <div className="seg self-start" role="group" aria-label="Buffer">
+                  {(
+                    [
+                      ["0.2", "+20%"],
+                      ["0.3", "+30%"],
+                      ["0.5", "+50%"],
+                      ["real", "Real ratio"],
+                    ] as const
+                  ).map(([v, label]) => {
+                    const cur = settings.buffer === null ? "real" : String(settings.buffer);
+                    return (
+                      <button key={v} type="button" aria-pressed={cur === v} title={v === "real" ? "Each person's real ratio" : undefined} onClick={() => setSettings({ ...settings, buffer: v === "real" ? null : Number(v) })}>
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 text-[12.5px] text-text-3">
+              People
+              <span className="flex flex-wrap gap-2">
                 {people.map((p) => {
                   const on = settings.people.includes(p);
                   return (
-                    <button key={p} type="button" aria-pressed={on} disabled={user.role !== "admin"} onClick={() => setSettings({ ...settings, people: on ? settings.people.filter((x) => x !== p) : [...settings.people, p] })} className={`h-7 border px-2 text-[11px] ${on ? "border-ice bg-ice text-ice-ink" : "border-line-strong text-text-3"}`}>
+                    <button key={p} type="button" aria-pressed={on} disabled={user.role !== "admin"} onClick={() => setSettings({ ...settings, people: on ? settings.people.filter((x) => x !== p) : [...settings.people, p] })} className={pillt(on)}>
                       {OWNER_LABEL[p]}
                     </button>
                   );
                 })}
               </span>
-              <span>Uses</span>
-              <span className="flex flex-wrap gap-1">
+            </div>
+            <div className="flex flex-col gap-2 text-[12.5px] text-text-3">
+              Uses
+              <span className="flex flex-wrap gap-2">
                 {CONTEXTS.map(([k, label]) => {
                   const on = settings.context.includes(k);
                   return (
-                    <button key={k} type="button" aria-pressed={on} onClick={() => setSettings({ ...settings, context: on ? settings.context.filter((x) => x !== k) : [...settings.context, k] })} className={`h-7 border px-2 text-[11px] ${on ? "border-cyan text-cyan" : "border-line-strong text-text-3"}`}>
+                    <button key={k} type="button" aria-pressed={on} onClick={() => setSettings({ ...settings, context: on ? settings.context.filter((x) => x !== k) : [...settings.context, k] })} className={pillt(on)}>
                       {label}
                     </button>
                   );
                 })}
               </span>
-              <button type="button" className="btn-primary h-9 text-[11px]" disabled={busy || !settings.people.length} onClick={() => generate(tab === "notes" ? "notes" : "idea")}>
-                {busy ? "Planning…" : plan ? "Regenerate plan" : "Plan it"}
-              </button>
             </div>
+            <button type="button" className="btn-primary self-start" disabled={busy || !settings.people.length} onClick={() => generate(tab === "notes" ? "notes" : "idea")}>
+              <Icon d={ICONS.sparkle} size={16} />
+              {busy ? "Planning…" : plan ? "Regenerate plan" : "Plan it"}
+            </button>
+            <p className="m-0 text-[12px] text-text-3">{DEMO_NOTE}</p>
           </section>
-          {plan && plan.mode === "plan" ? (
-            <Draft
-              key={plan.id}
-              plan={plan}
-              setPlan={setPlan}
-              onAccepted={() => {
-                loadLog();
-                data.getPlan(plan.id).then(setPlan);
-              }}
-            />
-          ) : (
-            <p className="m-0 text-[13px] text-text-3">The plan appears here as a draft. Nothing is saved until you accept it.</p>
-          )}
-        </>
+          <section aria-label="Draft plan" className={`card flex min-w-0 flex-col gap-3 p-[22px] ${plan && plan.mode === "plan" ? "basis-full" : "min-h-[420px] flex-[1_1_380px]"}`}>
+            <h2 className="m-0 text-[16px]">Draft plan</h2>
+            {busy ? (
+              <div className="grid flex-1 place-items-center rounded-[18px] border border-dashed border-lime/35 bg-lime/[0.04] p-[30px] text-center font-display text-[18px] text-text-2">
+                <span className="typing">Planning your idea into tasks</span>
+              </div>
+            ) : plan && plan.mode === "plan" ? (
+              <Draft
+                key={plan.id}
+                plan={plan}
+                setPlan={setPlan}
+                onAccepted={() => {
+                  loadLog();
+                  data.getPlan(plan.id).then(setPlan);
+                }}
+              />
+            ) : (
+              <div className="grid flex-1 place-items-center rounded-[18px] border border-dashed border-line-strong p-[30px] text-center text-[14px] text-text-3">The plan appears here as a draft. Nothing is saved until you accept it.</div>
+            )}
+          </section>
+        </div>
       ) : tab === "weekly" ? (
-        <section aria-label="This week" className="flex flex-col gap-3">
+        <section aria-label="This week" className="card flex flex-col gap-4 p-[22px]">
+          {header}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-[13px] text-text-2">What should we do this week? Picks that fit each person's free hours, highest value first. Nothing is changed.</span>
+            <span className="text-[13.5px] text-text-2">What should we do this week? Picks that fit each person's free hours, highest value first. Nothing is changed.</span>
             <button
               type="button"
-              className="btn-primary h-9 text-[11px]"
+              className="btn-primary"
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
@@ -366,10 +402,11 @@ const PlannerView = () => {
               {busy ? "Thinking…" : "What should we do this week?"}
             </button>
           </div>
+          {busy ? <span className="typing text-[14px] text-text-2">Looking at this week's free hours</span> : null}
           {weekly ? (
-            <div className="card flex flex-col">
-              {weekly.rows.map((r) => (
-                <Link key={r.key} to={`/tasks/${r.reusesTaskId}`} className="flex flex-wrap justify-between gap-3 border-b border-line-soft px-4 py-2.5 text-[13px] last:border-b-0 hover:bg-surface-2">
+            <div className="flex flex-col gap-1.5">
+              {weekly.rows.map((r, i) => (
+                <Link key={r.key} to={`/tasks/${r.reusesTaskId}`} style={rv(i)} className="rv flex flex-wrap justify-between gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[13px] text-text transition-[background-color,transform] duration-200 hover:translate-x-1 hover:bg-glass-2">
                   <span>
                     <span style={{ color: OWNER_COLOR[r.owner] }}>{OWNER_LABEL[r.owner]}</span> · {r.title}
                   </span>
@@ -378,31 +415,32 @@ const PlannerView = () => {
                   </span>
                 </Link>
               ))}
-              {!weekly.rows.length ? <span className="px-4 py-3 text-[13px] text-text-3">Nothing fits this week's free hours.</span> : null}
+              {!weekly.rows.length ? <span className="px-1 text-[13px] text-text-3">Nothing fits this week's free hours.</span> : null}
             </div>
           ) : null}
         </section>
       ) : (
-        <section aria-label="Plans log" className="card flex flex-col">
+        <section aria-label="Plans log" className="card flex flex-col gap-1.5 p-[22px]">
+          {header}
           {log?.plans.length ? (
-            log.plans.map((p) => (
-              <Link key={p.id} to={p.mode === "plan" ? `/tasks/planner/${p.id}` : "#"} onClick={() => p.mode === "plan" && setTab("plan")} className="grid grid-cols-[90px_minmax(0,1fr)_90px_120px_90px] gap-3 border-b border-line-soft px-4 py-2.5 text-[12px] last:border-b-0 hover:bg-surface-2">
-                <span className="font-mono text-text-3">{p.createdAt.slice(5, 16).replace("T", " ")}</span>
+            log.plans.map((p, i) => (
+              <Link key={p.id} to={p.mode === "plan" ? `/tasks/planner/${p.id}` : "#"} onClick={() => p.mode === "plan" && setTab("plan")} style={rv(Math.min(i, 10))} className="rv grid grid-cols-[90px_minmax(0,1fr)_90px_120px_90px] gap-3 rounded-[14px] bg-glass px-3 py-2.5 text-[12.5px] text-text transition-[background-color,transform] duration-200 hover:translate-x-1 hover:bg-glass-2">
+                <span className="text-text-3">{p.createdAt.slice(5, 16).replace("T", " ")}</span>
                 <span className="truncate">
                   <span className="text-text-3">{p.mode} · </span>
                   {p.idea}
                 </span>
-                <span className={p.status === "accepted" ? "text-mint" : p.status === "failed" ? "text-coral" : "text-text-2"}>{p.status}</span>
+                <span className={p.status === "accepted" ? "text-lime" : p.status === "failed" ? "text-peach-2" : "text-text-2"}>{p.status}</span>
                 <span className="truncate text-text-3">{p.model}</span>
-                <span className="text-right font-mono text-text-2">${(p.costMinor / 100).toFixed(3)}</span>
+                <span className="text-right tabular-nums text-text-2">${(p.costMinor / 100).toFixed(3)}</span>
               </Link>
             ))
           ) : (
-            <span className="px-4 py-3 text-[13px] text-text-3">No plans yet.</span>
+            <span className="px-1 text-[13px] text-text-3">No plans yet.</span>
           )}
         </section>
       )}
-      <p className="m-0 text-[11px] text-text-3">Demo mode uses a fake AI provider. In Supabase mode the planner runs in an Edge Function with the Anthropic API; your browser never holds the key or the prompt.</p>
+      {tab === "plan" || tab === "notes" ? null : <p className="m-0 px-1 text-[12px] text-text-3">{DEMO_NOTE}</p>}
     </div>
   );
 };
