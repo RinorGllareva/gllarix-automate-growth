@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, useParams } from "react-router-dom";
 import { data, type AuditEntry, type User } from "@/data";
-import { EmptyState, SkeletonRows } from "@/components/ui/primitives";
+import { EmptyState, Icon, ICONS, SkeletonRows } from "@/components/ui/primitives";
 import { Drawer } from "@/components/ui/overlay";
 import CadencesSection from "./admin/CadencesSection";
 import IntegrationsSection from "./admin/IntegrationsSection";
@@ -19,27 +19,54 @@ import EventsSection from "./admin/EventsSection";
 import ImportCenter from "./admin/ImportCenter";
 import { CommissionsSection, CompanySection } from "./admin/CompanySection";
 
-const SECTIONS = [
-  { id: "users", label: "Users and roles", milestone: "M0" },
-  { id: "settings", label: "Settings", milestone: "M1" },
-  { id: "company", label: "Company profile", milestone: "Apps" },
-  { id: "commissions", label: "Commission rules", milestone: "Apps" },
-  { id: "fields", label: "Fields", milestone: "Apps" },
-  { id: "import", label: "Import Center", milestone: "Apps" },
-  { id: "events", label: "Events and webhooks", milestone: "Apps" },
-  { id: "country-rules", label: "Country rules", milestone: "M2" },
-  { id: "scoring", label: "Scoring models", milestone: "M2" },
-  { id: "cadences", label: "Cadences", milestone: "M3" },
-  { id: "price-book", label: "Price book", milestone: "M6" },
-  { id: "opt-out", label: "Opt-out list", milestone: "M1" },
-  { id: "jobs", label: "Background jobs", milestone: "M1" },
-  { id: "advisor", label: "AI co-founder", milestone: "M14" },
-  { id: "integrations", label: "Integrations", milestone: "M3" },
-  { id: "audit", label: "Audit log", milestone: "M0" },
-  { id: "trash", label: "Trash", milestone: "Apps" },
+/** Admin sections, grouped for the left rail. `d` is the rail icon's path. */
+const GROUPS = [
+  {
+    label: "Team",
+    items: [
+      { id: "users", label: "Users and roles", milestone: "M0", d: "M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8M2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-4-6.3" },
+      { id: "commissions", label: "Commission rules", milestone: "Apps", d: "M19 5L5 19M7 9a2 2 0 1 0 0-4a2 2 0 0 0 0 4M17 19a2 2 0 1 0 0-4a2 2 0 0 0 0 4" },
+      { id: "advisor", label: "AI co-founder", milestone: "M14", d: ICONS.sparkle },
+    ],
+  },
+  {
+    label: "Company",
+    items: [
+      { id: "company", label: "Company profile", milestone: "Apps", d: "M4 21V5l8-2v18M12 8h8v13M3 21h18M8 8h.01M8 12h.01M8 16h.01M16 12h.01M16 16h.01" },
+      { id: "settings", label: "Settings", milestone: "M1", d: "M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4" },
+      { id: "price-book", label: "Price book", milestone: "M6", d: ICONS.tag },
+      { id: "country-rules", label: "Country rules", milestone: "M2", d: "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" },
+    ],
+  },
+  {
+    label: "Selling",
+    items: [
+      { id: "scoring", label: "Scoring models", milestone: "M2", d: ICONS.workload },
+      { id: "cadences", label: "Cadences", milestone: "M3", d: "M4 12a8 8 0 0 1 14-5.3M20 4v5h-5M20 12a8 8 0 0 1-14 5.3M4 20v-5h5" },
+      { id: "fields", label: "Fields", milestone: "Apps", d: ICONS.list },
+    ],
+  },
+  {
+    label: "Data",
+    items: [
+      { id: "import", label: "Import Center", milestone: "Apps", d: "M12 4v11M7 10l5 5 5-5M5 20h14" },
+      { id: "opt-out", label: "Opt-out list", milestone: "M1", d: "M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18M5.6 5.6l12.8 12.8" },
+      { id: "trash", label: "Trash", milestone: "Apps", d: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" },
+    ],
+  },
+  {
+    label: "System",
+    items: [
+      { id: "integrations", label: "Integrations", milestone: "M3", d: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4" },
+      { id: "events", label: "Events and webhooks", milestone: "Apps", d: "M13 3L5 14h6l-1 7 8-11h-6z" },
+      { id: "jobs", label: "Background jobs", milestone: "M1", d: ICONS.clock },
+      { id: "audit", label: "Audit log", milestone: "M0", d: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" },
+    ],
+  },
 ] as const;
-
-type SectionId = (typeof SECTIONS)[number]["id"];
+type Section = (typeof GROUPS)[number]["items"][number];
+type SectionId = Section["id"];
+const SECTIONS: readonly Section[] = GROUPS.flatMap((g): readonly Section[] => g.items);
 
 const formatTime = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(
@@ -127,17 +154,36 @@ const Admin = () => {
   }, [section]);
 
   return (
-    <div className="flex flex-col gap-[18px]">
-      <nav aria-label="Admin sections" className="seg self-start">
-        {SECTIONS.map((s) => (
-          <NavLink key={s.id} to={`/admin/${s.id}`} className={({ isActive }) => `inline-flex items-center ${isActive ? "on" : ""}`}>
-            {s.label}
-          </NavLink>
+    <div className="grid items-start gap-[18px] lg:grid-cols-[228px_minmax(0,1fr)] xl:gap-7">
+      {/* A grouped rail on wide screens; one scrolling row of pills on narrow ones. */}
+      <nav aria-label="Admin sections" className="card flex min-w-0 gap-1 overflow-x-auto p-1.5 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:flex-col lg:gap-2 lg:overflow-y-auto lg:overflow-x-hidden lg:p-2">
+        {GROUPS.map((g) => (
+          <div key={g.label} className="contents lg:flex lg:flex-col lg:gap-0.5">
+            <span className="hidden px-3 pb-0.5 pt-1 text-[11.5px] font-medium text-text-3 lg:block">{g.label}</span>
+            {g.items.map((s) => (
+              <NavLink
+                key={s.id}
+                to={`/admin/${s.id}`}
+                className={({ isActive }) =>
+                  `group flex h-9 shrink-0 lg:h-[34px] items-center gap-2.5 whitespace-nowrap rounded-full px-3 text-[13px] transition-colors duration-150 lg:rounded-[12px] ${
+                    isActive ? "bg-glass-3 text-text" : "text-text-2 hover:bg-glass-2 hover:text-text"
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon d={s.d} size={16} className={`hidden shrink-0 lg:block ${isActive ? "text-lime" : "text-text-3 group-hover:text-text-2"}`} />
+                    <span className="min-w-0 flex-1 truncate">{s.label}</span>
+                    {s.id === "opt-out" && optOut ? <span className="num text-[11.5px] text-text-3">{optOut}</span> : null}
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
 
-      <div className="grid items-start gap-[18px] 2xl:grid-cols-[minmax(0,1fr)_300px]">
-        <section className="min-w-0">
+      <section className="min-w-0">
           {section === "users" ? (
             <UsersSection />
           ) : section === "audit" ? (
@@ -180,41 +226,7 @@ const Admin = () => {
           ) : (
             <EmptyState title="There's no admin section with that name." />
           )}
-        </section>
-
-        <aside className="grid content-start gap-3.5 md:grid-cols-3 2xl:flex 2xl:flex-col">
-          <section aria-label="Background jobs" className="card flex flex-col gap-2 p-[18px]">
-            <h2 className="m-0 text-[15px]">Background jobs</h2>
-            <p className="m-0 text-[13px] text-text-3">
-              List build and enrichment runs, logs and retries are in{" "}
-              <NavLink to="/admin/jobs" className="text-lime hover:underline">
-                Background jobs
-              </NavLink>
-              .
-            </p>
-          </section>
-          <section aria-label="Paid API caps" className="card flex flex-col gap-2 p-[18px]">
-            <h2 className="m-0 text-[15px]">Paid API caps</h2>
-            <p className="m-0 text-[13px] text-text-3">
-              Places and registry caps are in{" "}
-              <NavLink to="/admin/integrations" className="text-lime hover:underline">
-                Integrations
-              </NavLink>
-              ; hitting one pauses the list build and alerts admins.
-            </p>
-          </section>
-          <section
-            aria-label="Opt-out list"
-            className="card flex flex-col gap-1.5 border-lime/[0.22] p-[18px] text-[13px]"
-            style={{ background: "color-mix(in srgb, var(--lime) 8%, transparent)" }}
-          >
-            <h2 className="m-0 text-[15px]">Opt-out list</h2>
-            <span className="text-text-2">
-              <span className="num font-display text-[22px] font-medium text-text">{optOut ?? "—"}</span> entries · checked before every queue and send
-            </span>
-          </section>
-        </aside>
-      </div>
+      </section>
     </div>
   );
 };

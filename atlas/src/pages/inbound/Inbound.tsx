@@ -4,6 +4,7 @@ import { useUser } from "@/auth/AuthContext";
 import { usePageChrome } from "@/components/shell/PageChrome";
 import { Modal, useToast } from "@/components/ui/overlay";
 import { Avatar, EmptyState, Icon, ICONS, Pill, SkeletonRows } from "@/components/ui/primitives";
+import SelectChip, { HueDot } from "@/components/ui/SelectChip";
 import type { Hue } from "@/config/colors";
 import { data, type InboundChannel, type InboundHome, type InboundStatus } from "@/data";
 import { maybeCount, rv } from "@/lib/motion";
@@ -162,23 +163,18 @@ const Inbound = () => {
           <Icon d={ICONS.search} size={15} className="pointer-events-none absolute left-3.5 text-text-3" />
           <input type="search" className="input h-10 rounded-full pl-10" placeholder="Name, company, message" aria-label="Search requests" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
-        <select className="input h-9 w-auto rounded-full pr-8 text-[12.5px] font-medium" aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value as InboundChannel | "")}>
-          <option value="">Every channel</option>
-          {(Object.keys(CHANNEL) as InboundChannel[]).map((c) => (
-            <option key={c} value={c}>
-              {CHANNEL[c].label}
-            </option>
-          ))}
-        </select>
-        <select className="input h-9 w-auto rounded-full pr-8 text-[12.5px] font-medium" aria-label="Owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
-          <option value="">Every owner</option>
-          <option value="none">Nobody yet</option>
-          {home.people.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        <SelectChip
+          label="Channel"
+          value={channel}
+          onChange={(v) => setChannel(v as InboundChannel | "")}
+          options={[{ value: "", label: "All" }, ...(Object.keys(CHANNEL) as InboundChannel[]).map((c) => ({ value: c, label: CHANNEL[c].label, lead: <HueDot hue={CHANNEL[c].hue} /> }))]}
+        />
+        <SelectChip
+          label="Owner"
+          value={owner}
+          onChange={setOwner}
+          options={[{ value: "", label: "All" }, { value: "none", label: "Nobody yet" }, ...home.people.map((p) => ({ value: p.id, label: p.name, lead: <Avatar id={p.id} name={p.name} size={18} /> }))]}
+        />
       </div>
 
       <section aria-label="Inbound requests" className="flex flex-col gap-3">
