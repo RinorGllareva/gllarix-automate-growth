@@ -175,7 +175,7 @@ const Meetings = () => {
   const [calendarKey, setCalendarKey] = useState(0);
   const [booking, setBooking] = useState<{ date: string; time: string } | null | false>(false);
   const canBook = ["admin", "bdr", "closer"].includes(user.role);
-  const [statusFilter, setStatusFilter] = useState<MeetingStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<MeetingStatus | "all">(params.get("status") === "to_approve" ? "to_approve" : "all");
   const [q, setQ] = useState("");
   const [team, setTeam] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => {
@@ -282,6 +282,28 @@ const Meetings = () => {
           ) : null}
         </div>
       </section>
+
+      {view.waitingElsewhere?.length && user.role !== "viewer" ? (
+        <div role="status" className="rv flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[18px] border border-lavender/30 bg-lavender/10 px-4 py-3 text-[13.5px]" style={rv(0)}>
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-lavender/20 text-[12px] font-semibold text-lavender">
+            {view.waitingElsewhere.reduce((n, w) => n + w.count, 0)}
+          </span>
+          <span className="text-text-2">{isAdmin ? "Meetings from other weeks still need your approval:" : "Your meetings from other weeks still waiting for approval:"}</span>
+          {view.waitingElsewhere.map((w) => (
+            <button
+              key={w.week}
+              type="button"
+              className="chip bg-lavender/15 text-lavender transition-colors hover:bg-lavender/25"
+              onClick={() => {
+                setStatusFilter("to_approve");
+                setParams({ week: w.week, view: "list" });
+              }}
+            >
+              Week {Number(w.week.split("W")[1])} · {w.count}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3.5">
         <KpiCard title="Booked" value={s.booked} caption="This week · target 4+" />

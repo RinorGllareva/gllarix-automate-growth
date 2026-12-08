@@ -92,7 +92,7 @@ const RoleKpis = () => {
         </div>
       </section>
 
-      <div className="grid gap-[18px] xl:grid-cols-2">
+      <div className="grid gap-[18px] 2xl:grid-cols-2">
         {blocks.map((b, bi) => {
           const measured = b.lines.filter((l) => l.status !== null);
           const onTrack = measured.filter((l) => l.status === "on_track").length;

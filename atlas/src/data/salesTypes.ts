@@ -107,6 +107,8 @@ export interface MeetingsWeek {
     bonusMinor: number;
   };
   closedMonths: string[];
+  /** Meetings still waiting for approval in other weeks, oldest first, so a week view never hides them. */
+  waitingElsewhere?: { week: string; count: number }[];
 }
 
 export interface Commission {

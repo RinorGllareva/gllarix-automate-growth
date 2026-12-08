@@ -71,7 +71,7 @@ const Stat = ({ index, title, value, valueClass = "text-text", caption, children
 
 const OnTarget = ({ ok, yes = "on target" }: { ok: boolean; yes?: string }) => <span className={`chip self-start ${ok ? "bg-lime/15 text-lime" : "bg-peach/15 text-peach-2"}`}>{ok ? yes : "below"}</span>;
 
-const UpNext = ({ rows, onOpen, onRebuild, building }: { rows: QueueRow[]; onOpen: (row: QueueRow) => void; onRebuild?: () => void; building?: boolean }) => {
+const UpNext = ({ rows, onOpen, onRebuild, building, noLeads = false }: { rows: QueueRow[]; onOpen: (row: QueueRow) => void; onRebuild?: () => void; building?: boolean; /** Nothing callable is assigned to this person at all (a new BDR). */ noLeads?: boolean }) => {
   const open = rows.filter((r) => r.status === "open");
   const first = open.find((r) => r.windowName) ?? open[0];
   return (
@@ -85,13 +85,12 @@ const UpNext = ({ rows, onOpen, onRebuild, building }: { rows: QueueRow[]; onOpe
       </div>
       {open.length ? (
         <div className="-mx-1 overflow-x-auto px-1">
-          <table className="glass-table w-full min-w-[620px] border-collapse text-[14px]">
+          <table className="glass-table w-full min-w-[520px] border-collapse text-[14px]">
             <thead>
               <tr>
                 <th>Tier</th>
                 <th>Company</th>
-                <th>Location</th>
-                <th>Local</th>
+                <th>Location · local time</th>
                 <th>Why now</th>
                 <th>Step</th>
               </tr>
@@ -102,10 +101,10 @@ const UpNext = ({ rows, onOpen, onRebuild, building }: { rows: QueueRow[]; onOpe
                   <td>
                     <TierBadge tier={r.lead.tier} score={r.lead.score} />
                   </td>
-                  <td className="max-w-[220px]">
+                  <td className="max-w-[200px]">
                     <button
                       type="button"
-                      className="block max-w-full truncate text-left font-medium text-text hover:text-lime"
+                      className="line-clamp-2 max-w-full text-left font-medium leading-[1.3] text-text hover:text-lime"
                       onClick={(e) => {
                         e.stopPropagation();
                         onOpen(r);
@@ -114,9 +113,11 @@ const UpNext = ({ rows, onOpen, onRebuild, building }: { rows: QueueRow[]; onOpe
                       {r.company.name}
                     </button>
                   </td>
-                  <td className="whitespace-nowrap text-[13px] text-text-2">{[r.company.city, r.company.country === "US" ? r.company.region : r.company.country].filter(Boolean).join(", ")}</td>
-                  <td className="text-[13px] tabular-nums">{r.company.timezone ? localHHMM(Date.now(), r.company.timezone) : "—"}</td>
-                  <td className="max-w-[240px] truncate text-[13px] text-text-2">{r.whyNow}</td>
+                  <td className="whitespace-nowrap text-[13px] text-text-2">
+                    {[r.company.city, r.company.country === "US" ? r.company.region : r.company.country].filter(Boolean).join(", ")}
+                    {r.company.timezone ? <span className="text-text tabular-nums"> · {localHHMM(Date.now(), r.company.timezone)}</span> : null}
+                  </td>
+                  <td className="min-w-[120px] text-[13px] leading-[1.35] text-text-2">{r.whyNow}</td>
                   <td className="whitespace-nowrap text-[13px] text-text-2">{stepText(r)}</td>
                 </tr>
               ))}
@@ -126,7 +127,7 @@ const UpNext = ({ rows, onOpen, onRebuild, building }: { rows: QueueRow[]; onOpe
       ) : (
         <div className="pb-3 pt-2">
           <EmptyState
-            title="No calls due right now."
+            title={noLeads ? "No leads are assigned to you yet. An admin assigns them from Leads, then your queue fills itself." : "No calls due right now."}
             action={
               <span className="flex flex-wrap justify-center gap-2">
                 {onRebuild ? (
@@ -344,7 +345,8 @@ const Today = () => {
     try {
       const v = await data.buildQueue();
       setView(v);
-      toast(`Queue rebuilt · ${v.queue.items.length} items in ${v.queue.summary.buildMs} ms`, "good");
+      if (v.queue.items.length) toast(`Queue rebuilt · ${v.queue.items.length} items in ${v.queue.summary.buildMs} ms`, "good");
+      else toast(v.queue.summary.shortfall ? "Queue rebuilt, still empty: no callable leads are assigned to you yet" : "Queue rebuilt · nothing is due right now", "info");
       queueUpdated();
     } catch (e) {
       toast((e as Error).message, "error");
@@ -405,12 +407,37 @@ const Today = () => {
           </div>
         </section>
       ) : (
-        <section className="hero-card flex flex-col gap-2.5 px-7 py-[26px]">
-          <div className="flex items-center gap-2.5 text-[13px] text-text-3">
-            <span className="h-px w-7 bg-dim" />
-            <span>Team today</span>
+        // Founders without a queue of their own get the team's queue in the same shape as a BDR's hero.
+        <section aria-label="Team progress" className="hero-card flex flex-wrap items-end gap-x-12 gap-y-5 px-7 py-[26px]">
+          <h1 className="sr-only">Today</h1>
+          <div>
+            <div className="flex items-center gap-2.5 text-[13px] text-text-3">
+              <span className="h-px w-7 bg-dim" />
+              <span>Team dials today</span>
+            </div>
+            <p className="m-0 mt-2.5 font-display text-[clamp(56px,7vw,88px)] font-medium leading-[0.9] tracking-[-0.045em] tabular-nums">
+              <CountUp value={teamDials} />
+              {teamCapacity ? (
+                <>
+                  <span className="text-dim"> of </span>
+                  {teamCapacity}
+                </>
+              ) : null}
+            </p>
           </div>
-          <h1 className="m-0 font-display text-[clamp(56px,7vw,80px)] font-medium leading-[0.9] tracking-[-0.045em]">Today</h1>
+          {teamCapacity ? (
+            <div className="flex flex-[1_1_320px] flex-col gap-2.5 pb-1.5">
+              <div className="track h-2.5" role="progressbar" aria-label="Team dials" aria-valuemin={0} aria-valuemax={teamCapacity} aria-valuenow={teamDials}>
+                <div className="fill bg-lime" style={{ width: `${Math.max(2, Math.min(100, (teamDials / teamCapacity) * 100))}%` }} />
+              </div>
+              <div className="flex justify-between gap-3 text-[13px] text-text-3">
+                <span>
+                  {Math.round((teamDials / teamCapacity) * 100)}% of today's queues · {team.length} {team.length === 1 ? "person" : "people"} calling
+                </span>
+                <b className="shrink-0 font-semibold tabular-nums text-text">{teamConv} conversations</b>
+              </div>
+            </div>
+          ) : null}
         </section>
       )}
 
@@ -462,7 +489,7 @@ const Today = () => {
 
       <div className="grid gap-[18px] xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]">
         {hasQueue && view ? (
-          <UpNext rows={view.rows} onOpen={(r) => navigate(r.channel === "call" ? `/call/${r.leadId}` : `/leads/${r.leadId}`)} onRebuild={build} building={building} />
+          <UpNext rows={view.rows} onOpen={(r) => navigate(r.channel === "call" ? `/call/${r.leadId}` : `/leads/${r.leadId}`)} onRebuild={build} building={building} noLeads={!view.queue.items.length && view.queue.summary.shortfall >= view.queue.summary.capacity} />
         ) : (
           <TeamToday team={team} />
         )}

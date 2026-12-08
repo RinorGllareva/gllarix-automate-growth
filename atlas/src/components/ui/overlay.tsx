@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Icon, ICONS } from "./primitives";
 
 /** Closes on Escape and returns focus to whatever opened the overlay. */
@@ -39,7 +40,8 @@ export const Modal = ({
 }) => {
   const ref = useOverlayFocus(open, onClose);
   if (!open) return null;
-  return (
+  // Portalled to <body>: a lifted card or an animating page would otherwise become the containing block of this fixed layer.
+  return createPortal(
     // Scrolls when the dialog is taller than the window (short screens), so every button stays reachable.
     <div className="overlay-in fixed inset-0 z-[90] flex items-start justify-center overflow-y-auto px-4 py-[min(6rem,8vh)] backdrop-blur-[6px]" style={{ background: "var(--scrim)" }} onMouseDown={onClose}>
       <div
@@ -59,7 +61,8 @@ export const Modal = ({
         </div>
         <div className="px-6 pb-6 pt-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
@@ -80,7 +83,7 @@ export const Drawer = ({
 }) => {
   const ref = useOverlayFocus(open, onClose);
   if (!open) return null;
-  return (
+  return createPortal(
     <div className="overlay-in fixed inset-0 z-[85]" style={{ background: "color-mix(in srgb, var(--scrim) 60%, transparent)" }} onMouseDown={onClose}>
       <div
         ref={ref}
@@ -102,7 +105,8 @@ export const Drawer = ({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

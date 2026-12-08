@@ -138,7 +138,7 @@ const LeadsList = () => {
         <div className="min-w-0">
           <h1 className="page-title m-0">Leads</h1>
           <p className="m-0 mt-2 max-w-[660px] text-[14px] text-text-3">
-            {selected.size ? `${count(selected.size)} selected` : "Select rows to assign, add to a cadence or rescore."}
+            {selected.size ? `${count(selected.size)} selected` : isAdmin ? "Select rows to assign, add to a cadence or rescore." : "Select rows to add them to a cadence."}
           </p>
         </div>
         <span className="flex-1" />
@@ -342,14 +342,18 @@ const LeadsList = () => {
             width: "minmax(80px,0.9fr)",
             sortable: true,
             hideable: true,
-            render: (r) => (
-              <span className="flex min-w-0 items-center gap-1.5 text-text-2">
-                <Avatar id={r.lead.ownerId} name={r.ownerName ?? "Unassigned"} size={20} />
-                <span className="truncate" title={r.ownerName ?? undefined}>
-                  {r.ownerName?.split(" ")[0] ?? "Unassigned"}
+            render: (r) =>
+              r.lead.ownerId ? (
+                <span className="flex min-w-0 items-center gap-1.5 text-text-2">
+                  <Avatar id={r.lead.ownerId} name={r.ownerName ?? "?"} size={20} />
+                  <span className="truncate" title={r.ownerName ?? undefined}>
+                    {r.ownerName?.split(" ")[0]}
+                  </span>
                 </span>
-              </span>
-            ),
+              ) : (
+                // No avatar for nobody: a "U" bubble reads like a person called U.
+                <span className="truncate text-text-3">Nobody</span>
+              ),
           },
           {
             key: "next",
@@ -480,7 +484,7 @@ const LeadsList = () => {
         onClose={() => setAssignOpen(false)}
         onAssign={(ownerId, listType) => {
           setAssignOpen(false);
-          runBulk(async () => `Assigned ${count(await data.bulkAssign([...selected], ownerId, listType))} leads`);
+          runBulk(async () => `Assigned ${count(await data.bulkAssign([...selected], ownerId, listType))} leads ${ownerId ? `to ${ownerLabels[ownerId] ?? "the new owner"}` : "back to nobody"}`);
         }}
       />
     </div>

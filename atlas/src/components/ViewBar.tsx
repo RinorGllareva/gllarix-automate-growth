@@ -201,7 +201,7 @@ export const ViewBar = <T,>({ page, fields, rows, value, onChange, placeholder =
         ) : null}
       </div>
 
-      <input type="search" className="input h-9 w-48 rounded-full px-4" placeholder={placeholder} aria-label={placeholder} value={value.q} onChange={(e) => onChange({ ...value, q: e.target.value })} />
+      <input type="search" className="input h-9 w-[min(220px,100%)] rounded-full px-4" placeholder={placeholder} aria-label={placeholder} value={value.q} onChange={(e) => onChange({ ...value, q: e.target.value })} />
 
       {chips.map((f) => {
         const field = fields.find((x) => x.key === f.key);
