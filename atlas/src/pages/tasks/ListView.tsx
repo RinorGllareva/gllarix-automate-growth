@@ -42,7 +42,7 @@ const taskColumns = (home: ReturnType<typeof useTasks>["home"], onPatch: (id: st
     {
       key: "task",
       header: "Task",
-      width: "minmax(260px,1fr)",
+      width: "minmax(320px,1fr)",
       render: (row) => {
         const t = row.task;
         const closed = t.status === "done" || t.status === "cancelled";
@@ -53,7 +53,7 @@ const taskColumns = (home: ReturnType<typeof useTasks>["home"], onPatch: (id: st
               {taskEmoji(t)}
             </span>
             <button type="button" onClick={() => onOpen(t.id)} className="flex min-w-0 items-center gap-2 text-left text-[13.5px]">
-              <span className={`truncate font-medium transition-colors duration-300 ${closed ? "text-text-3 line-through" : ""}`}>{t.title}</span>
+              <span title={t.title} className={`truncate font-medium transition-colors duration-300 ${closed ? "text-text-3 line-through" : ""}`}>{t.title}</span>
               {row.subtasks.total ? <span className="num shrink-0 text-[11.5px] text-text-3">☰ {row.subtasks.done}/{row.subtasks.total}</span> : null}
               {t.createdByAi ? <AiTag /> : null}
               {row.waitingOnOpen ? <span className="chip shrink-0 bg-gold/15 text-gold" title="Waiting on unfinished tasks">waiting</span> : null}
@@ -234,7 +234,7 @@ const FilterPanel = ({ f, setF, onClose }: { f: TaskFilters; setF: (f: TaskFilte
   const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const chip = (on: boolean) => pillt(on, true);
   return (
-    <div className="pop-surface pop-in absolute right-0 top-11 z-30 flex w-[min(92vw,420px)] origin-top-right flex-col gap-4 rounded-[22px] border border-line-strong p-4 text-[12px]" role="dialog" aria-label="Filter tasks">
+    <div className="pop-surface pop-in absolute left-0 top-11 z-30 flex w-[min(92vw,420px)] origin-top-left flex-col gap-4 rounded-[22px] border border-line-strong p-4 text-[12px]" role="dialog" aria-label="Filter tasks">
       <input className="input h-10 rounded-full px-4" placeholder="Search titles, descriptions, tags" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
       <div className="flex flex-col gap-2">
         <span className="label-caps">Owner</span>

@@ -182,7 +182,7 @@ const DealsList = () => {
           style={{ ...rv(0), background: "linear-gradient(160deg,color-mix(in srgb,var(--blue) 16%,transparent),color-mix(in srgb,var(--blue) 3%,transparent))" }}
         >
           <span className="text-[12.5px] text-blue">Open pipeline · setup</span>
-          <span className="font-display text-[34px] font-medium leading-[1.05] tracking-[-0.03em] tabular-nums">{maybeCount(formatByCurrency(summary.openSetup, true))}</span>
+          <span className={`font-display ${formatByCurrency(summary.openSetup, true).length > 8 ? "text-[30px]" : "text-[34px]"} font-medium leading-[1.05] tracking-[-0.03em] tabular-nums`}>{maybeCount(formatByCurrency(summary.openSetup, true))}</span>
           <span className="text-[12px] leading-[1.4] text-blue">
             {summary.openCount} open deals · {formatByCurrency(summary.openMonthly, true)}/mo recurring
           </span>

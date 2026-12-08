@@ -53,7 +53,7 @@ const AdvisorSection = () => {
           {(["bdr", "closer", "implementer", "viewer"] as const).map((r, i) => (
             <div key={r} className="rv flex items-center justify-between gap-3 rounded-[14px] bg-glass px-3 py-2 text-[14px]" style={rv(i)}>
               <span>{{ bdr: "BDR", closer: "Closer", implementer: "Implementer", viewer: "Viewer (off by default)" }[r]}</span>
-              <Toggle checked={settings.roles[r]} onChange={(v) => save({ roles: { ...settings.roles, [r]: v } })} label={settings.roles[r] ? "On" : "Off"} />
+              <Toggle checked={settings.roles[r]} onChange={(v) => save({ roles: { ...settings.roles, [r]: v } })} label={settings.roles[r] ? "On" : "Off"} ariaLabel={`${{ bdr: "BDRs", closer: "Closers", implementer: "Implementers", viewer: "Viewers" }[r]} can ask the AI co-founder`} />
             </div>
           ))}
           <span className="text-[12px] text-text-3">Tools still follow each role's access: a BDR never gets finance or other people's data.</span>

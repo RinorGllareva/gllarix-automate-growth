@@ -37,7 +37,7 @@ export const ICONS = {
   workload: "M5 19V11M10 19V6M15 19v-9M20 19v-5",
   sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z",
   plus: "M12 5v14M5 12h14",
-  more: "M6 12h.01M12 12h.01M18 12h.01",
+  more: "M5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M17 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
   inbox: "M4 13l2.5-7h11l2.5 7v6H4zM4 13h5l1 2h4l1-2h5",
   user: "M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M5 20a7 7 0 0 1 14 0",
   calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
@@ -184,7 +184,7 @@ export const KpiCard = ({
         {index ? <span className="text-dim">{index}</span> : null}
         <span>{title}</span>
       </div>
-      <span className={`my-1.5 font-display text-[38px] font-medium leading-[1.05] tracking-[-0.03em] tabular-nums ${toneClass}`}>{maybeCount(value)}</span>
+      <span className={`my-1.5 font-display ${typeof value === "string" && value.length > 8 ? "text-[30px]" : "text-[38px]"} font-medium leading-[1.05] tracking-[-0.03em] tabular-nums ${toneClass}`}>{maybeCount(value)}</span>
       {caption ? <span className="text-[12.5px] text-text-3">{caption}</span> : null}
     </>
   );

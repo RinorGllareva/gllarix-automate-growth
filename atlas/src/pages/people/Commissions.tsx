@@ -130,8 +130,10 @@ const Commissions = () => {
 
       <div className="flex flex-wrap items-start gap-[18px]">
         {everyone ? (
-          <section aria-label="By person" className="card flex flex-[1_1_300px] flex-col gap-3.5 p-[22px]">
+          <section aria-label="By person" className="card flex w-full flex-col gap-3.5 p-[22px]">
             <h2 className="m-0 text-[16px]">By person</h2>
+            {/* A row across the page, so the lines table below keeps its full width (Amount stays visible). */}
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-8 gap-y-3.5">
             {personTotals.map((p, i) => (
               <div key={p.id} className="rv" style={rv(i)}>
                 <div className="flex items-center gap-2.5 text-[13.5px]">
@@ -144,11 +146,12 @@ const Commissions = () => {
                 </div>
               </div>
             ))}
+            </div>
             {!personTotals.length ? <span className="text-[13px] text-text-3">No lines in this view.</span> : null}
           </section>
         ) : null}
 
-        <section aria-label="Commission lines" className="card flex min-w-0 flex-[2_1_520px] flex-col gap-3 px-3.5 pb-2.5 pt-4">
+        <section aria-label="Commission lines" className="card flex w-full min-w-0 flex-col gap-3 px-3.5 pb-2.5 pt-4">
           <div className="flex flex-wrap items-center gap-2.5 px-1.5">
             <h2 className="m-0 text-[16px]">
               {shown.length} lines · {byCurrency(shown)}

@@ -128,13 +128,19 @@ const ObjectionAnswer = ({ answer }: { answer: string }) =>
 
 const Finished = ({ onPull }: { onPull: () => void }) => {
   const [stats, setStats] = useState<TodayStats | null>(null);
+  // An empty queue (nothing assigned yet) is not a finished one: don't congratulate a new BDR on 0 calls.
+  const [empty, setEmpty] = useState(false);
   useEffect(() => {
     data.todayStats().then(setStats);
+    data.getQueue().then((v) => setEmpty(!v || !v.queue.items.length));
   }, []);
   return (
     <div className="hero-card flex flex-col gap-6 px-7 py-[26px]">
-      <h1 className="m-0 font-display text-[clamp(40px,5vw,56px)] font-medium leading-[0.95] tracking-[-0.04em]">Queue done. Great work.</h1>
-      {stats ? (
+      <h1 className="m-0 font-display text-[clamp(40px,5vw,56px)] font-medium leading-[0.95] tracking-[-0.04em]">{empty ? "Nothing in your queue yet." : "Queue done. Great work."}</h1>
+      {empty ? (
+        <p className="m-0 max-w-[560px] text-[15px] text-text-2">Your queue fills from the leads assigned to you. Once an admin assigns some from Leads, pull them in here.</p>
+      ) : null}
+      {stats && !empty ? (
         <p className="m-0 text-[15px] text-text-2">
           Today: <span className="font-semibold tabular-nums text-text"><CountUp value={stats.dials} /></span> dials · <span className="font-semibold tabular-nums text-text"><CountUp value={stats.conversations} /></span> conversations ·{" "}
           <span className="font-semibold tabular-nums text-text"><CountUp value={stats.meetingsBookedWeek} /></span> meetings booked this week.
@@ -142,7 +148,7 @@ const Finished = ({ onPull }: { onPull: () => void }) => {
       ) : null}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-primary" onClick={onPull}>
-          Pull more leads →
+          {empty ? "Check for new leads" : "Pull more leads →"}
         </button>
         <Link to="/today" className="btn-outline">
           Back to Today
@@ -735,7 +741,7 @@ const CallWorkspace = () => {
             <span className="text-[12px] text-text-3">Offer</span>
             <h2 className="m-0 mt-1 text-[18px]">{script.offerName}</h2>
           </div>
-          <OfferPrices listType={lead.listType} country={company.country} />
+          <OfferPrices listType={lead.listType} country={company.country} heading={script.offerName} />
           <Link to={`/deals/new?lead=${lead.id}`} className="btn-light">
             Create quote <span aria-hidden="true">→</span>
           </Link>

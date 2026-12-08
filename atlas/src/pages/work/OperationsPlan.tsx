@@ -333,12 +333,13 @@ const OperationsPlan = () => {
       </Modal>
 
       <Card title="Who does what" help="Stage 1.">
-        <Table cols="grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)_minmax(0,0.9fr)_minmax(0,1fr)]" head={["Person", "Owns", "Hours", "Tools"]} rows={PEOPLE_STAGE1.map((p) => [p.who, p.owns, p.hours, p.tools])} />
+        <Table minW="min-w-[460px]" cols="grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)_minmax(0,0.9fr)_minmax(0,1fr)]" head={["Person", "Owns", "Hours", "Tools"]} rows={PEOPLE_STAGE1.map((p) => [p.who, p.owns, p.hours, p.tools])} />
       </Card>
 
       <div className="grid gap-[18px] xl:grid-cols-2">
         <Card title="Compliance operations">
           <Table
+            minW="min-w-[460px]"
             cols="grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)_minmax(0,0.7fr)_minmax(0,0.8fr)]"
             head={["Area", "Rule", "Owner", "Where"]}
             rows={COMPLIANCE_OPS.map((c) => [
@@ -356,7 +357,7 @@ const OperationsPlan = () => {
           />
         </Card>
         <Card title="Vendors">
-          <Table cols="grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,0.6fr)_minmax(0,0.9fr)]" head={["Vendor", "Use", "Owner", "Review"]} rows={VENDORS.map((v) => [v.vendor, v.use, v.owner, v.review])} />
+          <Table minW="min-w-[460px]" cols="grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,0.6fr)_minmax(0,0.9fr)]" head={["Vendor", "Use", "Owner", "Review"]} rows={VENDORS.map((v) => [v.vendor, v.use, v.owner, v.review])} />
         </Card>
       </div>
 

@@ -422,7 +422,7 @@ const AdvisorPage = () => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [view?.messages.length, pending]);
 
-  usePageChrome({ context: "AI CO-FOUNDER · ADVISES, NEVER ACTS ALONE", action: { label: "New question", to: "/advisor" } });
+  usePageChrome({ context: "AI co-founder · advises, never acts alone", action: { label: "New question", to: "/advisor" } });
 
   const answers = useMemo(() => view?.messages.filter((m) => m.role === "assistant") ?? [], [view]);
   const selected = answers.find((m) => m.id === selectedId) ?? answers[answers.length - 1] ?? null;

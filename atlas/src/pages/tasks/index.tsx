@@ -223,7 +223,7 @@ const ListsRow = ({ spaceId, activeList }: { spaceId: string; activeList: string
   );
 };
 
-/** View row: icon tabs on the left, the current view's filters (portal slot), New task on the right. */
+/** View row: icon tabs on the left, New task on the right, then the current view's controls (portal slot) on their own row. */
 const ViewRow = ({ onNew, slotRef }: { onNew: () => void; slotRef: (el: HTMLDivElement | null) => void }) => {
   const [params] = useSearchParams();
   const qs = params.toString() ? `?${params}` : "";
@@ -242,12 +242,15 @@ const ViewRow = ({ onNew, slotRef }: { onNew: () => void; slotRef: (el: HTMLDivE
         {tab("/tasks/workload", "Workload", ICONS.workload, false, false)}
         {tab("/tasks/planner", "AI planner", ICONS.sparkle, false, false)}
       </nav>
-      <div ref={slotRef} className="relative flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2" />
-      <MoreMenu />
-      <button type="button" className="btn-light btn-sm shrink-0" onClick={onNew} title="New task (T)">
-        <Icon d={ICONS.plus} size={14} />
-        New task
-      </button>
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <MoreMenu />
+        <button type="button" className="btn-light btn-sm shrink-0" onClick={onNew} title="New task (T)">
+          <Icon d={ICONS.plus} size={14} />
+          New task
+        </button>
+      </div>
+      {/* The current view's own controls get a full row of their own, so they never stack into a ragged pile. */}
+      <div ref={slotRef} className="relative flex w-full min-w-0 flex-wrap items-center gap-2 empty:hidden" />
     </div>
   );
 };

@@ -10,6 +10,10 @@
     scrollbar-color: var(--line-strong) transparent;
     background: var(--bg);
   }
+  /* Inner scrollers (pipeline columns, calendar, tables) keep the thin themed bar too. */
+  * {
+    scrollbar-width: thin;
+  }
   body {
     @apply font-sans text-text antialiased;
     margin: 0;
@@ -219,16 +223,18 @@
 }
 
 @layer utilities {
-  /* Staggered rise: style={{ "--i": n }} */
+  /* Staggered rise: style={{ "--i": n }}
+     Fill is "backwards", not "both": a finished animation must not leave a transform or filter behind,
+     or every position:fixed child (dialogs, the bulk bar) gets trapped inside the animated box. */
   .rv {
-    animation: rise 0.6s var(--ease) both;
+    animation: rise 0.6s var(--ease) backwards;
     animation-delay: calc(var(--i, 0) * 70ms);
   }
   .pop-in {
-    animation: pop 0.5s var(--spring) both;
+    animation: pop 0.5s var(--spring) backwards;
   }
   .fade-up {
-    animation: rise 0.45s var(--ease) both;
+    animation: rise 0.45s var(--ease) backwards;
   }
   .glass {
     background: var(--glass);
@@ -372,13 +378,13 @@
 
 /* Every page opens with a short staggered rise: the page root's sections come in one after another. */
 .page-enter > * {
-  animation: rise 0.6s var(--ease) both;
+  animation: rise 0.6s var(--ease) backwards;
 }
 .page-enter > *:only-child {
   animation: none;
 }
 .page-enter > *:only-child > * {
-  animation: rise 0.6s var(--ease) both;
+  animation: rise 0.6s var(--ease) backwards;
 }
 .page-enter > *:nth-child(2),
 .page-enter > *:only-child > *:nth-child(2) { animation-delay: 70ms; }

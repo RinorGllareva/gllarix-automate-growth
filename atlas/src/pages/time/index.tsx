@@ -478,10 +478,10 @@ const MyWeekPage = () => {
         </section>
       ) : null}
 
-      <div className="grid gap-[18px] xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
+      <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
         <section aria-label="Timesheet" className="card overflow-x-auto px-3.5 py-2.5">
-          <div className="min-w-[720px]">
-            <div className="grid grid-cols-[1.7fr_repeat(7,54px)_60px] gap-1.5 px-1.5 py-3 text-[12px] font-medium text-text-3">
+          <div className="min-w-[620px]">
+            <div className="grid grid-cols-[1.7fr_repeat(7,48px)_60px] gap-1.5 px-1.5 py-3 text-[12px] font-medium text-text-3">
               <span />
               {w.days.map((d) => (
                 <span key={d.date} className="text-center uppercase" title={d.date}>
@@ -492,7 +492,7 @@ const MyWeekPage = () => {
             </div>
             {w.rows.length ? (
               w.rows.map((r, i) => (
-                <div key={r.key} style={rv(Math.min(i, 10))} className="rv grid min-h-12 grid-cols-[1.7fr_repeat(7,54px)_60px] items-center gap-1.5 border-t border-line-soft px-1.5 py-1.5 text-[13px] transition-colors hover:bg-glass">
+                <div key={r.key} style={rv(Math.min(i, 10))} className="rv grid min-h-12 grid-cols-[1.7fr_repeat(7,48px)_60px] items-center gap-1.5 border-t border-line-soft px-1.5 py-1.5 text-[13px] transition-colors hover:bg-glass">
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="truncate font-medium" title={r.sub}>
                       {r.link?.type === "task" ? <Link to={`/tasks/${r.link.id}`} className="text-text transition-colors hover:text-lime">{r.label}</Link> : r.label}
@@ -522,7 +522,7 @@ const MyWeekPage = () => {
             ) : (
               <p className="m-0 border-t border-line-soft px-1.5 py-6 text-[13px] text-text-3">No time this week yet. Start a timer or add a manual entry.</p>
             )}
-            <div className="grid h-12 grid-cols-[1.7fr_repeat(7,54px)_60px] items-center gap-1.5 border-t border-line px-1.5 text-[13px]">
+            <div className="grid h-12 grid-cols-[1.7fr_repeat(7,48px)_60px] items-center gap-1.5 border-t border-line px-1.5 text-[13px]">
               <span className="font-medium">Day total</span>
               {w.dayTotals.map((d, i) => (
                 <span key={i} className="text-center tabular-nums text-text-2">

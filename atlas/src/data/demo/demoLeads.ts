@@ -1984,6 +1984,13 @@ export const createDemoLeads = ({ currentUser, users, audit, notify, now = Date.
       const due = scheduled.filter((m) => new Date(m.scheduledAt).getTime() <= now());
       const marked = due.filter((m) => m.attended !== null);
       const rows = scheduled.map((m) => meetingRow(s, m));
+      const elsewhere = new Map<string, number>();
+      if (user.role !== "viewer")
+        for (const m of visible) {
+          if (inWeek(m.scheduledAt) || meetingRow(s, m).status !== "to_approve") continue;
+          const wk = isoWeekKey(localDateKey(new Date(m.scheduledAt), tz));
+          elsewhere.set(wk, (elsewhere.get(wk) ?? 0) + 1);
+        }
       return {
         week: key,
         start,
@@ -2001,6 +2008,7 @@ export const createDemoLeads = ({ currentUser, users, audit, notify, now = Date.
           bonusMinor: bonusTotalMinor(scheduled),
         },
         closedMonths: s.closedMonths,
+        waitingElsewhere: [...elsewhere].sort(([a], [b]) => a.localeCompare(b)).map(([week, count]) => ({ week, count })),
       };
     },
 
